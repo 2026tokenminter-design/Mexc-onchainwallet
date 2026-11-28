@@ -296,7 +296,7 @@ app.post('/api/auth/register', (req, res) => {
     return res.status(201).json({
       success: true,
       ok: true,
-      redirectTo: '/home.html',
+      redirectTo: '/home',
       user: {
         id: newUser.id,
         accountId: newUser.accountId,
@@ -356,7 +356,7 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(200).json({
       success: true,
       ok: true,
-      redirectTo: '/home.html',
+      redirectTo: '/home',
       user: {
         id: user.id,
         accountId: user.accountId || user.id,
@@ -720,6 +720,47 @@ app.post('/api/sms/send', async (req, res) => {
       message: err.message
     });
   }
+});
+
+// 1. 301 Redirect any .html request to its clean extensionless URL (preserving query string)
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return next();
+  }
+
+  const cleanPath = decodeURIComponent(req.path || '/');
+  if (cleanPath.startsWith('/api/') || !cleanPath.toLowerCase().endsWith('.html')) {
+    return next();
+  }
+
+  const withoutHtml = cleanPath.slice(0, -5);
+  const targetPath = withoutHtml === '/index' ? '/' : withoutHtml || '/';
+  const search = req.originalUrl.includes('?')
+    ? req.originalUrl.slice(req.originalUrl.indexOf('?'))
+    : '';
+
+  return res.redirect(301, `${targetPath}${search}`);
+});
+
+// 2. Serve extensionless page routes (e.g. /home -> public/home.html, /market -> public/market.html)
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return next();
+  }
+
+  const cleanPath = decodeURIComponent(req.path || '/');
+  if (cleanPath === '/' || cleanPath.startsWith('/api/') || path.extname(cleanPath)) {
+    return next();
+  }
+
+  const relativePath = cleanPath.replace(/^\/+/, '');
+  const candidateFile = path.resolve(PUBLIC_DIR, `${relativePath}.html`);
+
+  if (candidateFile.startsWith(PUBLIC_DIR + path.sep) && fs.existsSync(candidateFile)) {
+    return res.sendFile(candidateFile);
+  }
+
+  next();
 });
 
 app.use(express.static(PUBLIC_DIR));
