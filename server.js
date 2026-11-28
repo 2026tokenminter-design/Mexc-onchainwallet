@@ -1,4 +1,5 @@
-﻿const crypto = require('crypto');
+const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 require('dotenv').config();
@@ -7,6 +8,8 @@ const app = express();
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'users.json');
 const PRIMARY_HOST = (process.env.PRIMARY_HOST || 'mexc-onchainwallet.com').toLowerCase();
 const ENFORCE_DOMAIN = process.env.ENFORCE_DOMAIN === 'true';
 
@@ -21,11 +24,95 @@ const config = {
 const emailOtpStore = new Map();
 const OTP_TTL_MS = 10 * 60 * 1000;
 
-// Account holdings store (defaults to empty => 0 balance when no assets exist)
-const accountHoldingsStore = new Map();
-
 app.set('trust proxy', 1);
 app.use(express.json());
+
+// --- Persistent JSON Database Helpers ---
+function ensureDbFile() {
+  const dir = path.dirname(DB_FILE);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  if (!fs.existsSync(DB_FILE)) {
+    fs.writeFileSync(
+      DB_FILE,
+      JSON.stringify({ users: [], nextAccountId: 108000 }, null, 2),
+      'utf8'
+    );
+  }
+}
+
+function readDb() {
+  ensureDbFile();
+  try {
+    const raw = fs.readFileSync(DB_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return {
+      users: Array.isArray(parsed.users) ? parsed : [],
+      nextAccountId: Number.isFinite(Number(parsed.nextAccountId))
+        ? Number(parsed.nextAccountId)
+        : 108000
+    };
+  } catch (err) {
+    console.error('[DB Read Error]:', err.message);
+    return { users: [], nextAccountId: 108000 };
+  }
+}
+
+function writeDb(dbData) {
+  ensureDbFile();
+  fs.writeFileSync(DB_FILE, JSON.stringify(dbData, null, 2), 'utf8');
+}
+
+function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function normalizePhone(phone) {
+  return String(phone || '').replace(/[^\d+]/g, '').trim();
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derivedKey = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${derivedKey}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, originalHex] = storedHash.split(':');
+  const derivedBuf = crypto.scryptSync(String(password), salt, 64);
+  const originalBuf = Buffer.from(originalHex, 'hex');
+  if (derivedBuf.length !== originalBuf.length) return false;
+  return crypto.timingSafeEqual(derivedBuf, originalBuf);
+}
+
+function findUserByIdentifier(users, rawIdentifier, method = '') {
+  const clean = String(rawIdentifier || '').trim();
+  const cleanLower = clean.toLowerCase();
+  const cleanDigits = normalizePhone(clean);
+
+  return users.find((u) => {
+    const uEmail = normalizeEmail(u.email);
+    const uPhone = normalizePhone(u.phone);
+    const uFullPhone = normalizePhone(`${u.phoneCode || ''}${u.phone || ''}`);
+
+    if (method === 'email') {
+      return Boolean(uEmail && uEmail === cleanLower);
+    }
+    if (method === 'phone') {
+      return Boolean(
+        cleanDigits &&
+          ((uPhone && uPhone === cleanDigits) || (uFullPhone && uFullPhone === cleanDigits))
+      );
+    }
+    return Boolean(
+      (uEmail && uEmail === cleanLower) ||
+        (cleanDigits &&
+          ((uPhone && uPhone === cleanDigits) || (uFullPhone && uFullPhone === cleanDigits)))
+    );
+  });
+}
 
 function getClientIp(req) {
   const cfIp = req.headers['cf-connecting-ip'];
@@ -33,11 +120,6 @@ function getClientIp(req) {
     return cfIp.trim();
   }
   return req.ip;
-}
-
-function getAccountIdFromRequest(req) {
-  const headerAccountId = String(req.headers['x-account-id'] || req.query.accountId || '').trim();
-  return headerAccountId || 'default';
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
@@ -73,6 +155,163 @@ app.use((req, res, next) => {
   next();
 });
 
+// --- Auth Endpoints ---
+app.post('/api/auth/register', (req, res) => {
+  try {
+    const type = req.body?.type === 'email' ? 'email' : 'phone';
+    const email = normalizeEmail(req.body?.email);
+    const phoneCode = String(req.body?.phoneCode || '').trim();
+    const phone = normalizePhone(req.body?.phoneNumber || req.body?.phone);
+    const password = String(req.body?.password || '');
+    const referralCode = String(req.body?.referralCode || '').trim() || null;
+
+    if (type === 'email' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      return res.status(400).json({
+        success: false,
+        ok: false,
+        code: 'INVALID_EMAIL',
+        error: '[INVALID_EMAIL] Please enter a valid email address.'
+      });
+    }
+
+    if (type === 'phone' && (!phone || phone.length < 6)) {
+      return res.status(400).json({
+        success: false,
+        ok: false,
+        code: 'INVALID_PHONE',
+        error: '[INVALID_PHONE] Please enter a valid phone number.'
+      });
+    }
+
+    if (!password || password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        ok: false,
+        code: 'WEAK_PASSWORD',
+        error: '[WEAK_PASSWORD] Password must be at least 6 characters.'
+      });
+    }
+
+    const db = readDb();
+    const existingByEmail = email ? db.users.find((u) => normalizeEmail(u.email) === email) : null;
+    const existingByPhone = phone
+      ? db.users.find(
+          (u) =>
+            normalizePhone(u.phone) === phone ||
+            normalizePhone(`${u.phoneCode || ''}${u.phone || ''}`) ===
+              normalizePhone(`${phoneCode}${phone}`)
+        )
+      : null;
+
+    if (existingByEmail || existingByPhone) {
+      return res.status(409).json({
+        success: false,
+        ok: false,
+        code: 'ACCOUNT_EXISTS',
+        error: '[ACCOUNT_EXISTS] An account with this email or phone number already exists.'
+      });
+    }
+
+    const accountId = db.nextAccountId;
+    db.nextAccountId = accountId + 1;
+
+    const newUser = {
+      id: accountId,
+      accountId,
+      email: email || null,
+      phoneCode: phone ? phoneCode || '+1' : null,
+      phone: phone || null,
+      passwordHash: hashPassword(password),
+      referralCode,
+      createdAt: new Date().toISOString()
+    };
+
+    db.users.push(newUser);
+    writeDb(db);
+
+    return res.status(201).json({
+      success: true,
+      ok: true,
+      redirectTo: '/home.html',
+      user: {
+        id: newUser.id,
+        accountId: newUser.accountId,
+        email: newUser.email,
+        phone: newUser.phone,
+        phoneCode: newUser.phoneCode
+      }
+    });
+  } catch (err) {
+    console.error('[/api/auth/register error]:', err);
+    return res.status(500).json({
+      success: false,
+      ok: false,
+      code: 'SERVER_ERROR',
+      error: '[SERVER_ERROR] Unable to create account right now.'
+    });
+  }
+});
+
+app.post('/api/auth/login', (req, res) => {
+  try {
+    const method =
+      req.body?.method === 'phone' ? 'phone' : req.body?.method === 'email' ? 'email' : '';
+    const identifier = req.body?.identifier || req.body?.email || req.body?.phone || '';
+    const password = String(req.body?.password || '');
+
+    if (!String(identifier).trim() || !password) {
+      return res.status(400).json({
+        success: false,
+        ok: false,
+        code: 'MISSING_FIELDS',
+        error: '[MISSING_FIELDS] Please enter your account identifier and password.'
+      });
+    }
+
+    const db = readDb();
+    const user = findUserByIdentifier(db.users, identifier, method);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        ok: false,
+        code: 'ACCOUNT_NOT_FOUND',
+        error: "[ACCOUNT_NOT_FOUND] You don't have an account yet. Please sign up first."
+      });
+    }
+
+    if (!verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({
+        success: false,
+        ok: false,
+        code: 'WRONG_PASSWORD',
+        error: '[WRONG_PASSWORD] Wrong password. Please check and try again.'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      ok: true,
+      redirectTo: '/home.html',
+      user: {
+        id: user.id,
+        accountId: user.accountId || user.id,
+        email: user.email || null,
+        phone: user.phone || null,
+        phoneCode: user.phoneCode || null
+      }
+    });
+  } catch (err) {
+    console.error('[/api/auth/login error]:', err);
+    return res.status(500).json({
+      success: false,
+      ok: false,
+      code: 'SERVER_ERROR',
+      error: '[SERVER_ERROR] Unable to sign in right now.'
+    });
+  }
+});
+
 // Health & integration readiness check (boolean flags only, never raw keys)
 app.get('/api/health', (req, res) => {
   res.json({
@@ -91,10 +330,10 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Live crypto market prices via CoinGecko (top 25 in order + official logos, no hardcoded fallback)
+// Live crypto market prices via CoinGecko (no hardcoded fallback data)
 app.get('/api/market/prices', async (req, res) => {
   const defaultCoinGeckoUrl =
-    'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=25&page=1&sparkline=false&price_change_percentage=24h';
+    'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,binancecoin,solana,tether,usd-coin&order=market_cap_desc&per_page=20&page=1&sparkline=false&price_change_percentage=24h';
   const upstreamUrl = process.env.MARKET_PRICES_URL || defaultCoinGeckoUrl;
 
   try {
@@ -115,17 +354,14 @@ app.get('/api/market/prices', async (req, res) => {
     const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
 
     const prices = list
-      .map((coin, index) => ({
-        rank: Number(coin.market_cap_rank ?? coin.rank) || index + 1,
+      .map((coin) => ({
         id: coin.id,
         symbol: String(coin.symbol || '').toUpperCase(),
         name: coin.name,
-        image: coin.image || '',
         price: Number(coin.current_price ?? coin.price),
         change24h: Number(coin.price_change_percentage_24h ?? coin.change24h ?? 0)
       }))
-      .filter((coin) => coin.id && coin.symbol && Number.isFinite(coin.price) && coin.price > 0)
-      .sort((a, b) => a.rank - b.rank);
+      .filter((coin) => coin.id && coin.symbol && Number.isFinite(coin.price) && coin.price > 0);
 
     if (prices.length === 0) {
       return res.status(502).json({
@@ -208,8 +444,6 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
   }
 
   const defaultSymbols = ['SPY', 'QQQ', 'AAPL', 'MSFT', 'NVDA', 'GLD', 'SLV', 'USO'];
-  const commoditySet = new Set(['GLD', 'SLV', 'USO', 'UNG', 'CPER']);
-
   const requested = String(req.query.symbols || '')
     .split(',')
     .map((s) => s.trim().toUpperCase())
@@ -235,16 +469,13 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
       const price = Number(q?.['05. price']);
 
       if (q && Number.isFinite(price) && price > 0) {
-        const cleanSym = String(q['01. symbol'] || symbol).toUpperCase();
         const rawChangePct = String(q['10. change percent'] || '0').replace('%', '');
-        const changeNum = Number(rawChangePct) || 0;
         quotes.push({
-          id: cleanSym.toLowerCase(),
-          symbol: cleanSym,
-          name: cleanSym,
+          id: symbol.toLowerCase(),
+          symbol: q['01. symbol'] || symbol,
+          name: q['01. symbol'] || symbol,
           price,
-          change24h: changeNum,
-          change: changeNum,
+          change24h: Number(rawChangePct) || 0,
           changePercent: q['10. change percent'] || null,
           latestTradingDay: q['07. latest trading day'] || null
         });
@@ -257,13 +488,8 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
       });
     }
 
-    const stocks = quotes.filter((item) => !commoditySet.has(item.symbol));
-    const commodities = quotes.filter((item) => commoditySet.has(item.symbol));
-
     res.json({
       data: quotes,
-      stocks,
-      commodities,
       updatedAt: new Date().toISOString()
     });
   } catch (err) {
@@ -275,52 +501,21 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
   }
 });
 
-// Account holdings endpoint (defaults to {} => 0 balance when no assets exist)
-app.get('/api/account/assets', (req, res) => {
-  const accountId = getAccountIdFromRequest(req);
-  const holdings = accountHoldingsStore.get(accountId) || {};
-
-  res.json({
-    accountId,
-    holdings,
-    defaultBalance: 0
-  });
-});
-
-app.post('/api/account/assets/sync', (req, res) => {
-  const accountId = getAccountIdFromRequest(req);
-  const incoming = req.body?.holdings;
-
-  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
-    return res.status(400).json({ error: 'holdings object is required' });
-  }
-
-  const sanitized = {};
-  for (const [asset, qty] of Object.entries(incoming)) {
-    const cleanKey = String(asset || '').trim().toLowerCase();
-    const numQty = Number(qty);
-    if (cleanKey && Number.isFinite(numQty) && numQty > 0) {
-      sanitized[cleanKey] = numQty;
-    }
-  }
-
-  accountHoldingsStore.set(accountId, sanitized);
-  res.json({
-    ok: true,
-    accountId,
-    holdings: sanitized
-  });
-});
-
 // Send OTP verification email via Resend
 app.post('/api/otp/email/send', async (req, res) => {
   if (!config.resendApiKey) {
-    return res.status(503).json({ error: 'RESEND_API_KEY is not configured' });
+    return res.status(503).json({
+      ok: false,
+      error: '[RESEND_NOT_CONFIGURED] RESEND_API_KEY is not configured on the server.'
+    });
   }
 
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return res.status(400).json({ error: 'Valid recipient email is required' });
+    return res.status(400).json({
+      ok: false,
+      error: '[INVALID_EMAIL] Valid recipient email is required.'
+    });
   }
 
   const code = String(crypto.randomInt(100000, 999999));
@@ -340,23 +535,25 @@ app.post('/api/otp/email/send', async (req, res) => {
           from: config.resendFromEmail,
           to: [email],
           subject: 'Your MEXC Onchain Wallet Verification Code',
-          html: `<p>Your verification code is <strong>${code}</strong>. It expires in 10 minutes.</p>`
+          html: `<p>Your MEXC Onchain Wallet verification code is <strong>${code}</strong>. It expires in 10 minutes.</p>`
         })
       },
       8000
     );
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       emailOtpStore.delete(email);
       return res.status(response.status).json({
-        error: 'Failed to send verification email via Resend',
+        ok: false,
+        error: data?.message || 'Failed to send verification email via Resend',
         detail: data
       });
     }
 
     res.json({
       ok: true,
+      success: true,
       id: data?.id || null,
       expiresInSeconds: OTP_TTL_MS / 1000
     });
@@ -364,6 +561,7 @@ app.post('/api/otp/email/send', async (req, res) => {
     emailOtpStore.delete(email);
     console.error('[/api/otp/email/send error]:', err.message);
     res.status(502).json({
+      ok: false,
       error: 'Unable to reach Resend email API',
       message: err.message
     });
@@ -396,7 +594,10 @@ app.post('/api/otp/email/verify', (req, res) => {
 // Send SMS via TextBee gateway
 app.post('/api/sms/send', async (req, res) => {
   if (!config.textbeeApiKey) {
-    return res.status(503).json({ error: 'TEXTBEE_API_KEY is not configured' });
+    return res.status(503).json({
+      ok: false,
+      error: '[TEXTBEE_NOT_CONFIGURED] TEXTBEE_API_KEY is not configured on the server.'
+    });
   }
 
   const rawRecipients = req.body?.recipients ?? req.body?.to;
@@ -408,7 +609,7 @@ app.post('/api/sms/send', async (req, res) => {
 
   const message = String(req.body?.message || '').trim();
   if (recipients.length === 0 || !message) {
-    return res.status(400).json({ error: 'recipients and message are required' });
+    return res.status(400).json({ ok: false, error: 'recipients and message are required' });
   }
 
   try {
@@ -431,6 +632,7 @@ app.post('/api/sms/send', async (req, res) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       return res.status(response.status).json({
+        ok: false,
         error: 'Failed to send SMS via TextBee',
         detail: data
       });
@@ -438,11 +640,13 @@ app.post('/api/sms/send', async (req, res) => {
 
     res.json({
       ok: true,
+      success: true,
       data
     });
   } catch (err) {
     console.error('[/api/sms/send error]:', err.message);
     res.status(502).json({
+      ok: false,
       error: 'Unable to reach TextBee SMS gateway',
       message: err.message
     });
@@ -453,7 +657,7 @@ app.post('/api/sms/send', async (req, res) => {
 app.use(express.static(PUBLIC_DIR));
 
 app.get('/', (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, 'trade.html'));
+  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
 app.listen(PORT, '0.0.0.0', () => {
