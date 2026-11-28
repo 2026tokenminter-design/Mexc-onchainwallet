@@ -1,65 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MEXC-Onchain | Sign In</title>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="/js/theme.js"></script>
   <style>
-    :root {
-      --bg-page: #07090e;
-      --bg-card: #121620;
-      --bg-input: #1b202d;
-      --bg-pill-track: #0d1017;
-      --bg-pill-inactive: transparent;
-      --bg-btn-secondary: #141822;
-      --bg-btn-secondary-hover: #1b2130;
-      --bg-status: #121620;
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-input: rgba(255, 255, 255, 0.1);
-      --border-focus: #2563eb;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --text-placeholder: #6b7280;
-      --accent-blue: #2563eb;
-      --accent-blue-hover: #1d4ed8;
-      --accent-link: #3b82f6;
-      --accent-green: #22c55e;
-      --accent-key: #10b981;
-      --top-bar-grad: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 55%, #10b981 100%);
-      --icon-box-bg: #17223b;
-      --icon-box-border: rgba(59, 130, 246, 0.25);
-      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.65);
-    }
-
-    /* Normal / White Theme when toggled */
-    body.light-theme {
-      --bg-page: #f4f6fa;
-      --bg-card: #ffffff;
-      --bg-input: #f8fafc;
-      --bg-pill-track: #eef2f6;
-      --bg-pill-inactive: transparent;
-      --bg-btn-secondary: #ffffff;
-      --bg-btn-secondary-hover: #f8fafc;
-      --bg-status: #ffffff;
-      --border-subtle: rgba(15, 23, 42, 0.1);
-      --border-input: #cbd5e1;
-      --border-focus: #2563eb;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --text-placeholder: #94a3b8;
-      --accent-blue: #2563eb;
-      --accent-blue-hover: #1d4ed8;
-      --accent-link: #2563eb;
-      --accent-green: #16a34a;
-      --accent-key: #059669;
-      --top-bar-grad: linear-gradient(90deg, #2563eb 0%, #0ea5e9 55%, #10b981 100%);
-      --icon-box-bg: #eff6ff;
-      --icon-box-border: rgba(37, 99, 235, 0.2);
-      --shadow-card: 0 18px 45px rgba(15, 23, 42, 0.08);
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
@@ -69,14 +16,10 @@
     body {
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
       display: flex;
       flex-direction: column;
-      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* Header */
     .topbar {
       width: 100%;
       padding: 18px 28px;
@@ -131,7 +74,6 @@
       color: var(--text-secondary);
       font-size: 12.5px;
       font-weight: 500;
-      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
     }
 
     .status-dot {
@@ -142,33 +84,6 @@
       box-shadow: 0 0 8px var(--accent-green);
     }
 
-    .theme-toggle-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-status);
-      color: #eab308;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-    }
-
-    body.light-theme .theme-toggle-btn {
-      color: #334155;
-    }
-
-    .theme-toggle-btn:hover {
-      background-color: var(--bg-btn-secondary-hover);
-      border-color: var(--border-input);
-    }
-
-    .theme-toggle-btn:active {
-      transform: scale(0.96);
-    }
-
-    /* Main Card */
     .main-container {
       flex: 1;
       display: flex;
@@ -187,7 +102,6 @@
       padding: 36px 32px 32px;
       box-shadow: var(--shadow-card);
       overflow: hidden;
-      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
     .auth-card::before {
@@ -229,7 +143,6 @@
       color: var(--text-secondary);
     }
 
-    /* Segmented Auth Switch */
     .auth-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -239,19 +152,17 @@
       background-color: var(--bg-pill-track);
       border: 1px solid var(--border-subtle);
       margin-bottom: 20px;
-      transition: background-color 0.25s ease, border-color 0.25s ease;
     }
 
     .auth-tab {
       border: none;
-      background: var(--bg-pill-inactive);
+      background: transparent;
       color: var(--text-secondary);
       font-size: 13px;
       font-weight: 600;
       padding: 9px 12px;
       border-radius: 8px;
       cursor: pointer;
-      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .auth-tab.active {
@@ -259,7 +170,6 @@
       color: #ffffff;
     }
 
-    /* Form Fields */
     .form-group {
       margin-bottom: 16px;
     }
@@ -297,7 +207,6 @@
       color: var(--text-primary);
       font-size: 13.5px;
       outline: none;
-      transition: border-color 0.2s ease, background-color 0.25s ease, color 0.25s ease;
     }
 
     .form-input.no-right-icon {
@@ -330,7 +239,6 @@
       color: var(--text-primary);
     }
 
-    /* Options Row */
     .form-options {
       display: flex;
       align-items: center;
@@ -370,7 +278,6 @@
       text-decoration: underline;
     }
 
-    /* Buttons */
     .btn-primary {
       width: 100%;
       height: 44px;
@@ -385,15 +292,15 @@
       justify-content: center;
       gap: 8px;
       cursor: pointer;
-      transition: background-color 0.2s ease, transform 0.15s ease;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background-color: var(--accent-blue-hover);
     }
 
-    .btn-primary:active {
-      transform: scale(0.99);
+    .btn-primary:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
     }
 
     .divider-text {
@@ -417,7 +324,6 @@
       justify-content: center;
       gap: 9px;
       cursor: pointer;
-      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.25s ease;
     }
 
     .btn-secondary:hover {
@@ -440,9 +346,11 @@
     .feedback-msg {
       margin-top: 12px;
       font-size: 12.5px;
+      font-weight: 600;
       text-align: center;
       min-height: 18px;
       color: var(--accent-link);
+      word-break: break-word;
     }
 
     @media (max-width: 480px) {
@@ -454,12 +362,10 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="/css/theme.css" />
-  <script src="/js/theme.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a href="#" class="brand" aria-label="MEXC-Onchain Home">
+    <a href="/home" class="brand" aria-label="MEXC-Onchain Home">
       <span class="brand-logo">M</span>
       <span>MEXC<span class="brand-accent">-Onchain</span></span>
     </a>
@@ -470,26 +376,7 @@
         <span>Mainnet On-chain</span>
       </div>
 
-      <button
-        type="button"
-        id="themeToggleBtn"
-        class="theme-toggle-btn"
-        aria-label="Switch to light theme"
-        title="Switch to light theme"
-      >
-        <!-- Sun icon (shown in dark mode; switches to moon in light mode) -->
-        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2"></path>
-          <path d="M12 20v2"></path>
-          <path d="m4.93 4.93 1.41 1.41"></path>
-          <path d="m17.66 17.66 1.41 1.41"></path>
-          <path d="M2 12h2"></path>
-          <path d="M20 12h2"></path>
-          <path d="m6.34 17.66-1.41 1.41"></path>
-          <path d="m19.07 4.93-1.41 1.41"></path>
-        </svg>
-      </button>
+      <button type="button" class="theme-toggle-btn" data-theme-toggle></button>
     </div>
   </header>
 
@@ -569,7 +456,7 @@
             <input type="checkbox" id="rememberPassword" />
             <span>Remember password</span>
           </label>
-          <a href="#forgot-password" id="forgotPasswordLink" class="link-btn">Forgot password?</a>
+          <a href="/forgot-password" id="forgotPasswordLink" class="link-btn">Forgot password?</a>
         </div>
 
         <button type="submit" class="btn-primary">
@@ -582,7 +469,7 @@
 
       <div class="divider-text">Or connect using decentralized key</div>
 
-      <button type="button" id="connectWalletBtn" class="btn-secondary">
+      <button type="button" id="connectWalletBtn" class="btn-secondary" onclick="window.location.href='/home'">
         <span class="key-icon" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="7.5" cy="15.5" r="5.5"></circle>
@@ -594,127 +481,145 @@
       </button>
 
       <p class="card-footer">
-        A new user? <a href="register.html" class="link-btn">Sign up now</a>
+        A new user? <a href="/register" class="link-btn">Sign up now</a>
       </p>
     </section>
   </main>
 
   <script>
     (function () {
-      const THEME_STORAGE_KEY = "mexc_onchain_theme";
-      const body = document.body;
-      const themeToggleBtn = document.getElementById("themeToggleBtn");
-      const themeIcon = document.getElementById("themeIcon");
+      const tabEmail = document.getElementById('tabEmail');
+      const tabPhone = document.getElementById('tabPhone');
+      const identifierLabel = document.getElementById('identifierLabel');
+      const identifierIcon = document.getElementById('identifierIcon');
+      const identifierInput = document.getElementById('identifierInput');
+      const passwordInput = document.getElementById('passwordInput');
+      const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+      const rememberCheckbox = document.getElementById('rememberPassword');
+      const loginForm = document.getElementById('loginForm');
+      const feedbackMsg = document.getElementById('feedbackMsg');
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
 
-      const sunSvg = `
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2v2"></path>
-        <path d="M12 20v2"></path>
-        <path d="m4.93 4.93 1.41 1.41"></path>
-        <path d="m17.66 17.66 1.41 1.41"></path>
-        <path d="M2 12h2"></path>
-        <path d="M20 12h2"></path>
-        <path d="m6.34 17.66-1.41 1.41"></path>
-        <path d="m19.07 4.93-1.41 1.41"></path>
-      `;
+      const savedId = localStorage.getItem('mexc_remembered_id');
+      if (savedId) {
+        identifierInput.value = savedId;
+        rememberCheckbox.checked = true;
+      }
 
-      const moonSvg = `
-        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-      `;
-
-      function applyTheme(mode) {
-        const isLight = mode === "light";
-        body.classList.toggle("light-theme", isLight);
-
-        if (isLight) {
-          themeIcon.innerHTML = moonSvg;
-          themeToggleBtn.setAttribute("aria-label", "Switch to dark mode");
-          themeToggleBtn.setAttribute("title", "Switch to dark mode");
+      function setFeedback(message, type) {
+        feedbackMsg.textContent = message;
+        if (type === 'error') {
+          feedbackMsg.style.color = '#ef4444';
+        } else if (type === 'success') {
+          feedbackMsg.style.color = '#16a34a';
         } else {
-          themeIcon.innerHTML = sunSvg;
-          themeToggleBtn.setAttribute("aria-label", "Switch to light theme");
-          themeToggleBtn.setAttribute("title", "Switch to light theme");
+          feedbackMsg.style.color = 'var(--accent-link)';
         }
       }
 
-      // Default to dark mode unless user previously switched to light ("light")
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
-      applyTheme(savedTheme);
+      tabEmail.addEventListener('click', function () {
+        tabEmail.classList.add('active');
+        tabEmail.setAttribute('aria-selected', 'true');
+        tabPhone.classList.remove('active');
+        tabPhone.setAttribute('aria-selected', 'false');
 
-      themeToggleBtn.addEventListener("click", function () {
-        const nextTheme = body.classList.contains("light-theme") ? "dark" : "light";
-        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-        applyTheme(nextTheme);
+        identifierLabel.textContent = 'Email Address';
+        identifierInput.type = 'email';
+        identifierInput.placeholder = 'Enter your email address';
+        identifierInput.autocomplete = 'email';
+        identifierIcon.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>';
       });
 
-      // Email / Phone tab toggle
-      const tabEmail = document.getElementById("tabEmail");
-      const tabPhone = document.getElementById("tabPhone");
-      const identifierLabel = document.getElementById("identifierLabel");
-      const identifierIcon = document.getElementById("identifierIcon");
-      const identifierInput = document.getElementById("identifierInput");
+      tabPhone.addEventListener('click', function () {
+        tabPhone.classList.add('active');
+        tabPhone.setAttribute('aria-selected', 'true');
+        tabEmail.classList.remove('active');
+        tabEmail.setAttribute('aria-selected', 'false');
 
-      tabEmail.addEventListener("click", function () {
-        tabEmail.classList.add("active");
-        tabEmail.setAttribute("aria-selected", "true");
-        tabPhone.classList.remove("active");
-        tabPhone.setAttribute("aria-selected", "false");
-
-        identifierLabel.textContent = "Email Address";
-        identifierInput.type = "email";
-        identifierInput.placeholder = "Enter your email address";
-        identifierInput.autocomplete = "email";
-        identifierIcon.innerHTML = `
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="20" height="16" x="2" y="4" rx="2"></rect>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-          </svg>
-        `;
+        identifierLabel.textContent = 'Phone Number';
+        identifierInput.type = 'tel';
+        identifierInput.placeholder = 'Enter your phone number';
+        identifierInput.autocomplete = 'tel';
+        identifierIcon.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>';
       });
 
-      tabPhone.addEventListener("click", function () {
-        tabPhone.classList.add("active");
-        tabPhone.setAttribute("aria-selected", "true");
-        tabEmail.classList.remove("active");
-        tabEmail.setAttribute("aria-selected", "false");
-
-        identifierLabel.textContent = "Phone Number";
-        identifierInput.type = "tel";
-        identifierInput.placeholder = "Enter your phone number";
-        identifierInput.autocomplete = "tel";
-        identifierIcon.innerHTML = `
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-          </svg>
-        `;
+      togglePasswordBtn.addEventListener('click', function () {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        togglePasswordBtn.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
       });
 
-      // Password visibility toggle
-      const passwordInput = document.getElementById("passwordInput");
-      const togglePasswordBtn = document.getElementById("togglePasswordBtn");
-
-      togglePasswordBtn.addEventListener("click", function () {
-        const isHidden = passwordInput.type === "password";
-        passwordInput.type = isHidden ? "text" : "password";
-        togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
-        togglePasswordBtn.setAttribute("title", isHidden ? "Hide password" : "Show password");
-      });
-
-      // Form submission hook
-      const loginForm = document.getElementById("loginForm");
-      const feedbackMsg = document.getElementById("feedbackMsg");
-
-      loginForm.addEventListener("submit", function (e) {
+      loginForm.addEventListener('submit', async function (e) {
         e.preventDefault();
+
+        const method = tabPhone.classList.contains('active') ? 'phone' : 'email';
         const identifier = identifierInput.value.trim();
         const password = passwordInput.value;
 
         if (!identifier || !password) {
-          feedbackMsg.textContent = "Please enter your credentials and password.";
+          setFeedback('[MISSING_FIELDS] Please enter your credentials and password.', 'error');
           return;
         }
 
-        feedbackMsg.textContent = "Signing in...";
+        submitBtn.disabled = true;
+        setFeedback('Signing in...', 'info');
+
+        try {
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              method,
+              identifier,
+              email: method === 'email' ? identifier : undefined,
+              phone: method === 'phone' ? identifier : undefined,
+              password
+            })
+          });
+
+          const data = await response.json().catch(function () {
+            return {};
+          });
+
+          if (!response.ok || data.ok === false || data.success === false) {
+            const code =
+              data.code ||
+              (response.status === 404 ? 'ACCOUNT_NOT_FOUND' : 'WRONG_PASSWORD');
+            const fallbackMsg =
+              code === 'ACCOUNT_NOT_FOUND'
+                ? "[ACCOUNT_NOT_FOUND] You don't have an account yet. Please sign up first."
+                : '[WRONG_PASSWORD] Wrong password. Please check and try again.';
+            const displayMsg = data.error
+              ? data.error.startsWith('[')
+                ? data.error
+                : '[' + code + '] ' + data.error
+              : fallbackMsg;
+
+            setFeedback(displayMsg, 'error');
+            submitBtn.disabled = false;
+            return;
+          }
+
+          if (rememberCheckbox.checked) {
+            localStorage.setItem('mexc_remembered_id', identifier);
+          } else {
+            localStorage.removeItem('mexc_remembered_id');
+          }
+
+          if (data.user) {
+            localStorage.setItem('mexc_current_user', JSON.stringify(data.user));
+          }
+
+          setFeedback('Login successful! Redirecting...', 'success');
+          window.location.href = data.redirectTo || '/home';
+        } catch (err) {
+          setFeedback('[NETWORK_ERROR] Unable to reach the server. Please try again.', 'error');
+          submitBtn.disabled = false;
+        }
       });
     })();
   </script>
