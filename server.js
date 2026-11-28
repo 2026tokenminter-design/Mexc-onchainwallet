@@ -21,11 +21,25 @@ const config = {
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>'
 };
 
-const emailOtpStore = new Map();
-const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_TTL_MS = 30 * 60 * 1000;
 
 app.set('trust proxy', 1);
 app.use(express.json());
+
+function pruneExpiredOtps(emailOtps) {
+  const now = Date.now();
+  const cleaned = {};
+  if (!emailOtps || typeof emailOtps !== 'object') return cleaned;
+  for (const [key, record] of Object.entries(emailOtps)) {
+    if (record && Number(record.expiresAt) > now && record.code) {
+      cleaned[key] = {
+        code: String(record.code),
+        expiresAt: Number(record.expiresAt)
+      };
+    }
+  }
+  return cleaned;
+}
 
 function ensureDbFile() {
   const dir = path.dirname(DB_FILE);
@@ -35,7 +49,7 @@ function ensureDbFile() {
   if (!fs.existsSync(DB_FILE)) {
     fs.writeFileSync(
       DB_FILE,
-      JSON.stringify({ users: [], nextAccountId: 108000 }, null, 2),
+      JSON.stringify({ users: [], nextAccountId: 108000, emailOtps: {} }, null, 2),
       'utf8'
     );
   }
@@ -47,20 +61,28 @@ function readDb() {
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = JSON.parse(raw);
     return {
-      users: Array.isArray(parsed.users) ? parsed : [],
+      users: Array.isArray(parsed.users) ? parsed.users : [],
       nextAccountId: Number.isFinite(Number(parsed.nextAccountId))
         ? Number(parsed.nextAccountId)
-        : 108000
+        : 108000,
+      emailOtps: pruneExpiredOtps(parsed.emailOtps)
     };
   } catch (err) {
     console.error('[DB Read Error]:', err.message);
-    return { users: [], nextAccountId: 108000 };
+    return { users: [], nextAccountId: 108000, emailOtps: {} };
   }
 }
 
 function writeDb(dbData) {
   ensureDbFile();
-  fs.writeFileSync(DB_FILE, JSON.stringify(dbData, null, 2), 'utf8');
+  const payload = {
+    users: Array.isArray(dbData.users) ? dbData.users : [],
+    nextAccountId: Number.isFinite(Number(dbData.nextAccountId))
+      ? Number(dbData.nextAccountId)
+      : 108000,
+    emailOtps: pruneExpiredOtps(dbData.emailOtps)
+  };
+  fs.writeFileSync(DB_FILE, JSON.stringify(payload, null, 2), 'utf8');
 }
 
 function normalizeEmail(email) {
@@ -182,8 +204,10 @@ app.post('/api/auth/register', (req, res) => {
       });
     }
 
+    const db = readDb();
+
     if (type === 'email') {
-      const otpRecord = emailOtpStore.get(email);
+      const otpRecord = db.emailOtps[email];
       if (!code || !otpRecord) {
         return res.status(400).json({
           success: false,
@@ -193,7 +217,8 @@ app.post('/api/auth/register', (req, res) => {
         });
       }
       if (Date.now() > otpRecord.expiresAt) {
-        emailOtpStore.delete(email);
+        delete db.emailOtps[email];
+        writeDb(db);
         return res.status(400).json({
           success: false,
           ok: false,
@@ -229,7 +254,6 @@ app.post('/api/auth/register', (req, res) => {
       });
     }
 
-    const db = readDb();
     const existingByEmail = email ? db.users.find((u) => normalizeEmail(u.email) === email) : null;
     const existingByPhone = phone
       ? db.users.find(
@@ -264,11 +288,10 @@ app.post('/api/auth/register', (req, res) => {
     };
 
     db.users.push(newUser);
-    writeDb(db);
-
     if (type === 'email' && email) {
-      emailOtpStore.delete(email);
+      delete db.emailOtps[email];
     }
+    writeDb(db);
 
     return res.status(201).json({
       success: true,
@@ -546,7 +569,7 @@ app.post('/api/otp/email/send', async (req, res) => {
     });
   }
 
-  const email = String(req.body?.email || '').trim().toLowerCase();
+  const email = normalizeEmail(req.body?.email);
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({
       ok: false,
@@ -556,9 +579,12 @@ app.post('/api/otp/email/send', async (req, res) => {
 
   const code = String(crypto.randomInt(100000, 999999));
   const expiresAt = Date.now() + OTP_TTL_MS;
-  emailOtpStore.set(email, { code, expiresAt });
 
   try {
+    const db = readDb();
+    db.emailOtps[email] = { code, expiresAt };
+    writeDb(db);
+
     const response = await fetchWithTimeout(
       'https://api.resend.com/emails',
       {
@@ -571,7 +597,7 @@ app.post('/api/otp/email/send', async (req, res) => {
           from: config.resendFromEmail,
           to: [email],
           subject: 'Your MEXC Onchain Wallet Verification Code',
-          html: `<p>Your MEXC Onchain Wallet verification code is <strong>${code}</strong>. It expires in 10 minutes.</p>`
+          html: `<p>Your MEXC Onchain Wallet verification code is <strong>${code}</strong>. It expires in 30 minutes.</p>`
         })
       },
       8000
@@ -579,7 +605,9 @@ app.post('/api/otp/email/send', async (req, res) => {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      emailOtpStore.delete(email);
+      const latestDb = readDb();
+      delete latestDb.emailOtps[email];
+      writeDb(latestDb);
       return res.status(response.status).json({
         ok: false,
         error: data?.message || 'Failed to send verification email via Resend',
@@ -594,7 +622,11 @@ app.post('/api/otp/email/send', async (req, res) => {
       expiresInSeconds: OTP_TTL_MS / 1000
     });
   } catch (err) {
-    emailOtpStore.delete(email);
+    try {
+      const latestDb = readDb();
+      delete latestDb.emailOtps[email];
+      writeDb(latestDb);
+    } catch (_) {}
     console.error('[/api/otp/email/send error]:', err.message);
     res.status(502).json({
       ok: false,
@@ -605,16 +637,18 @@ app.post('/api/otp/email/send', async (req, res) => {
 });
 
 app.post('/api/otp/email/verify', (req, res) => {
-  const email = String(req.body?.email || '').trim().toLowerCase();
+  const email = normalizeEmail(req.body?.email);
   const code = String(req.body?.code || '').trim();
 
-  const record = emailOtpStore.get(email);
+  const db = readDb();
+  const record = db.emailOtps[email];
   if (!record) {
     return res.status(400).json({ valid: false, error: 'OTP not found or expired' });
   }
 
   if (Date.now() > record.expiresAt) {
-    emailOtpStore.delete(email);
+    delete db.emailOtps[email];
+    writeDb(db);
     return res.status(400).json({ valid: false, error: 'OTP expired' });
   }
 
@@ -622,7 +656,8 @@ app.post('/api/otp/email/verify', (req, res) => {
     return res.status(400).json({ valid: false, error: 'Invalid OTP code' });
   }
 
-  emailOtpStore.delete(email);
+  delete db.emailOtps[email];
+  writeDb(db);
   res.json({ valid: true });
 });
 
