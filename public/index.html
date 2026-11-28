@@ -1,499 +1,722 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
+﻿<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MEXC-Onchain - Login</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tailwind Config -->
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            mexc: {
-              blue: '#2C64E3',
-              hover: '#1B4FC1',
-              green: '#00C076',
-              darkBg: '#0B0E11',
-              cardBg: '#181A20',
-              inputBg: '#2B2F36',
-              border: '#363940',
-              lightBg: '#F5F5F7',
-              lightCard: '#FFFFFF',
-              lightInput: '#F0F2F5'
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif']
-          }
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEXC-Onchain | Sign In</title>
+  <style>
+    :root {
+      --bg-page: #07090e;
+      --bg-card: #121620;
+      --bg-input: #1b202d;
+      --bg-pill-track: #0d1017;
+      --bg-pill-inactive: transparent;
+      --bg-btn-secondary: #141822;
+      --bg-btn-secondary-hover: #1b2130;
+      --bg-status: #121620;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-input: rgba(255, 255, 255, 0.1);
+      --border-focus: #2563eb;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --text-placeholder: #6b7280;
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-link: #3b82f6;
+      --accent-green: #22c55e;
+      --accent-key: #10b981;
+      --top-bar-grad: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 55%, #10b981 100%);
+      --icon-box-bg: #17223b;
+      --icon-box-border: rgba(59, 130, 246, 0.25);
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Normal / White Theme when toggled */
+    body.light-theme {
+      --bg-page: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --bg-pill-track: #eef2f6;
+      --bg-pill-inactive: transparent;
+      --bg-btn-secondary: #ffffff;
+      --bg-btn-secondary-hover: #f8fafc;
+      --bg-status: #ffffff;
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-input: #cbd5e1;
+      --border-focus: #2563eb;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --text-placeholder: #94a3b8;
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-link: #2563eb;
+      --accent-green: #16a34a;
+      --accent-key: #059669;
+      --top-bar-grad: linear-gradient(90deg, #2563eb 0%, #0ea5e9 55%, #10b981 100%);
+      --icon-box-bg: #eff6ff;
+      --icon-box-border: rgba(37, 99, 235, 0.2);
+      --shadow-card: 0 18px 45px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Header */
+    .topbar {
+      width: 100%;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-accent {
+      color: var(--accent-link);
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background-color: var(--bg-status);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .theme-toggle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-status);
+      color: #eab308;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    body.light-theme .theme-toggle-btn {
+      color: #334155;
+    }
+
+    .theme-toggle-btn:hover {
+      background-color: var(--bg-btn-secondary-hover);
+      border-color: var(--border-input);
+    }
+
+    .theme-toggle-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Main Card */
+    .main-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 40px;
+    }
+
+    .auth-card {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 36px 32px 32px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .auth-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--top-bar-grad);
+    }
+
+    .card-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .wallet-badge {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 14px;
+      border-radius: 12px;
+      background-color: var(--icon-box-bg);
+      border: 1px solid var(--icon-box-border);
+      color: var(--accent-link);
+      display: grid;
+      place-items: center;
+    }
+
+    .card-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .card-subtitle {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Segmented Auth Switch */
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 11px;
+      background-color: var(--bg-pill-track);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .auth-tab {
+      border: none;
+      background: var(--bg-pill-inactive);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .auth-tab.active {
+      background-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon-left {
+      position: absolute;
+      left: 13px;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .form-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 42px 0 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-input);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .form-input.no-right-icon {
+      padding-right: 14px;
+    }
+
+    .form-input::placeholder {
+      color: var(--text-placeholder);
+    }
+
+    .form-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .toggle-password-btn {
+      position: absolute;
+      right: 10px;
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+
+    .toggle-password-btn:hover {
+      color: var(--text-primary);
+    }
+
+    /* Options Row */
+    .form-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 14px 0 20px;
+      font-size: 12.5px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    .link-btn {
+      color: var(--accent-link);
+      text-decoration: none;
+      font-weight: 500;
+      background: none;
+      border: none;
+      font-size: inherit;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      background-color: var(--accent-blue);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-blue-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .divider-text {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 22px 0 14px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-input);
+      background-color: var(--bg-btn-secondary);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.25s ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-btn-secondary-hover);
+    }
+
+    .key-icon {
+      color: var(--accent-key);
+      display: grid;
+      place-items: center;
+    }
+
+    .card-footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .feedback-msg {
+      margin-top: 12px;
+      font-size: 12.5px;
+      text-align: center;
+      min-height: 18px;
+      color: var(--accent-link);
+    }
+
+    @media (max-width: 480px) {
+      .topbar {
+        padding: 14px 16px;
+      }
+      .auth-card {
+        padding: 28px 20px 24px;
       }
     }
-  </script>
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Google Fonts: Inter -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <style>
-    body {
-      font-family: 'Inter', sans-serif;
-    }
-    .glow-blue {
-      box-shadow: 0 0 25px -5px rgba(44, 100, 227, 0.3);
-    }
-    .glow-green {
-      box-shadow: 0 0 20px -5px rgba(0, 192, 118, 0.3);
-    }
-    .custom-checkbox:checked {
-      background-color: #2C64E3;
-      border-color: #2C64E3;
-    }
   </style>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="/js/theme.js"></script>
 </head>
-<body class="bg-mexc-darkBg dark:bg-mexc-darkBg text-slate-100 min-h-screen flex flex-col justify-between transition-colors duration-300">
+<body>
+  <header class="topbar">
+    <a href="#" class="brand" aria-label="MEXC-Onchain Home">
+      <span class="brand-logo">M</span>
+      <span>MEXC<span class="brand-accent">-Onchain</span></span>
+    </a>
 
-  <!-- Header / Navigation -->
-  <header class="w-full px-6 py-4 flex justify-between items-center border-b border-mexc-border/40 dark:border-mexc-border/40 light:border-slate-200">
-    <!-- Logo -->
-    <div class="flex items-center space-x-3 cursor-pointer">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-mexc-blue to-mexc-green flex items-center justify-center shadow-lg shadow-mexc-blue/20">
-        <i class="fa-solid font-bold text-white text-xl">M</i>
-      </div>
-      <div class="flex flex-col">
-        <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-mexc-green bg-clip-text text-transparent">
-          MEXC<span class="text-mexc-blue font-light">-Onchain</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- Right Controls -->
-    <div class="flex items-center space-x-4">
-      <!-- Network Indicator -->
-      <div class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-mexc-cardBg border border-mexc-border text-xs text-slate-300">
-        <span class="w-2 h-2 rounded-full bg-mexc-green animate-pulse"></span>
+    <div class="topbar-right">
+      <div class="status-pill">
+        <span class="status-dot"></span>
         <span>Mainnet On-chain</span>
       </div>
 
-      <!-- Theme Switcher -->
-      <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-mexc-cardBg hover:bg-mexc-border text-slate-300 hover:text-white transition-all border border-mexc-border">
-        <i id="themeIcon" class="fa-solid fa-sun text-yellow-400"></i>
+      <button
+        type="button"
+        id="themeToggleBtn"
+        class="theme-toggle-btn"
+        aria-label="Switch to light theme"
+        title="Switch to light theme"
+      >
+        <!-- Sun icon (shown in dark mode; switches to moon in light mode) -->
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
       </button>
     </div>
   </header>
 
-  <!-- Main Login Card Container -->
-  <main class="flex-grow flex items-center justify-center p-4 sm:p-6 my-6">
-    <div class="w-full max-w-md bg-mexc-cardBg border border-mexc-border/60 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden glow-blue">
-      
-      <!-- Top Decorative Accent -->
-      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-mexc-blue via-mexc-green to-mexc-blue"></div>
-
-      <!-- Branding Graphic Top -->
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mexc-blue/10 border border-mexc-blue/30 text-mexc-blue mb-3">
-          <i class="fa-solid fa-wallet text-2xl"></i>
+  <main class="main-container">
+    <section class="auth-card" aria-labelledby="loginHeading">
+      <div class="card-header">
+        <div class="wallet-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+          </svg>
         </div>
-        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Welcome Back</h1>
-        <p class="text-xs text-slate-400 mt-1">Access your decentralized multi-chain assets</p>
+        <h1 id="loginHeading" class="card-title">Welcome Back</h1>
+        <p class="card-subtitle">Access your decentralized multi-chain assets</p>
       </div>
 
-      <!-- Login Tab Selection (Email vs Phone) -->
-      <div class="flex p-1 bg-mexc-darkBg rounded-xl border border-mexc-border/60 mb-6">
-        <button id="tabEmail" type="button" onclick="switchTab('email')" class="flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-mexc-blue shadow transition-all">
-          Email
-        </button>
-        <button id="tabPhone" type="button" onclick="switchTab('phone')" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">
-          Phone Number
-        </button>
+      <div class="auth-tabs" role="tablist" aria-label="Sign in method">
+        <button type="button" id="tabEmail" class="auth-tab active" role="tab" aria-selected="true">Email</button>
+        <button type="button" id="tabPhone" class="auth-tab" role="tab" aria-selected="false">Phone Number</button>
       </div>
 
-      <!-- Server / Authentication Error Alert Box -->
-      <div id="authErrorAlert" class="hidden mb-4 p-3 bg-red-500/10 border border-red-500/40 rounded-xl flex items-center space-x-2 text-xs text-red-400">
-        <i class="fa-solid fa-circle-exclamation text-sm flex-shrink-0"></i>
-        <span id="authErrorText">Invalid credentials. Please check your details.</span>
-      </div>
-
-      <!-- Login Form -->
-      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
-        
-        <!-- Account Field (Email / Phone Input) -->
-        <div>
-          <label id="accountLabel" class="block text-xs font-medium text-slate-300 mb-1.5">
-            Email Address
-          </label>
-          <div class="relative flex items-center">
-            <!-- Country Code Selector Button for Phone tab -->
-            <div id="phonePrefix" class="hidden absolute left-2 z-10 flex items-center">
-              <button 
-                type="button" 
-                onclick="toggleCountryModal()"
-                class="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-mexc-darkBg hover:bg-mexc-border/80 border border-mexc-border text-xs text-slate-200 font-semibold transition-all"
-              >
-                <span id="selectedFlag">🇺🇸</span>
-                <span id="selectedCode">+1</span>
-                <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
-              </button>
-              <div class="h-5 w-[1px] bg-mexc-border mx-2"></div>
-            </div>
-            
-            <input 
-              type="text" 
-              id="accountInput" 
-              placeholder="Enter your email address" 
-              autocomplete="username"
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label id="identifierLabel" for="identifierInput" class="form-label">Email Address</label>
+          <div class="input-wrap">
+            <span id="identifierIcon" class="input-icon-left" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+            </span>
+            <input
+              type="email"
+              id="identifierInput"
+              class="form-input no-right-icon"
+              placeholder="Enter your email address"
+              autocomplete="email"
               required
-              class="w-full bg-mexc-inputBg text-slate-100 text-sm rounded-xl pl-10 pr-4 py-3 border border-mexc-border focus:border-mexc-blue focus:ring-1 focus:ring-mexc-blue outline-none transition-all placeholder:text-slate-500"
             />
-            <div id="accountIcon" class="absolute left-3.5 text-slate-400 pointer-events-none">
-              <i class="fa-solid fa-envelope text-sm"></i>
-            </div>
           </div>
         </div>
 
-        <!-- Password Field -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">
-            Password
-          </label>
-          <div class="relative flex items-center">
-            <input 
-              type="password" 
-              id="passwordInput" 
-              placeholder="Enter login password" 
+        <div class="form-group">
+          <label for="passwordInput" class="form-label">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon-left" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="passwordInput"
+              class="form-input"
+              placeholder="Enter login password"
               autocomplete="current-password"
               required
-              class="w-full bg-mexc-inputBg text-slate-100 text-sm rounded-xl pl-10 pr-10 py-3 border border-mexc-border focus:border-mexc-blue focus:ring-1 focus:ring-mexc-blue outline-none transition-all placeholder:text-slate-500"
             />
-            <div class="absolute left-3.5 text-slate-400 pointer-events-none">
-              <i class="fa-solid fa-lock text-sm"></i>
-            </div>
-            <!-- Password Visibility Toggle -->
-            <button 
-              type="button" 
-              onclick="togglePasswordVisibility()" 
-              class="absolute right-3.5 text-slate-400 hover:text-slate-200 focus:outline-none transition-colors"
-              title="Toggle password view"
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              class="toggle-password-btn"
+              aria-label="Show password"
+              title="Show password"
             >
-              <i id="eyeIcon" class="fa-solid fa-eye text-sm"></i>
+              <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
             </button>
           </div>
         </div>
 
-        <!-- Options: Remember password & Forgot Password -->
-        <div class="flex items-center justify-between pt-1">
-          <label class="flex items-center cursor-pointer space-x-2">
-            <input 
-              type="checkbox" 
-              id="rememberMe" 
-              class="w-4 h-4 rounded bg-mexc-inputBg border-mexc-border text-mexc-blue focus:ring-0 focus:ring-offset-0 cursor-pointer accent-mexc-blue"
-            />
-            <span class="text-xs text-slate-300 font-medium">Remember password</span>
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="rememberPassword" />
+            <span>Remember password</span>
           </label>
-          <a href="#" onclick="showNotice('Password reset link sent to your channel if registered.')" class="text-xs font-semibold text-mexc-blue hover:text-blue-400 transition-colors">
-            Forgot password?
-          </a>
+          <a href="#forgot-password" id="forgotPasswordLink" class="link-btn">Forgot password?</a>
         </div>
 
-        <!-- Sign In Button -->
-        <button 
-          type="submit" 
-          id="signInBtn"
-          class="w-full py-3.5 px-4 bg-gradient-to-r from-mexc-blue to-blue-600 hover:from-mexc-hover hover:to-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-mexc-blue/25 transition-all transform active:scale-[0.99] flex items-center justify-center space-x-2"
-        >
+        <button type="submit" class="btn-primary">
           <span>Sign In</span>
-          <i class="fa-solid fa-arrow-right text-xs"></i>
+          <span aria-hidden="true">→</span>
         </button>
 
+        <div id="feedbackMsg" class="feedback-msg" role="status" aria-live="polite"></div>
       </form>
 
-      <!-- Web3 Connect Alternative Option -->
-      <div class="mt-6 pt-6 border-t border-mexc-border/60 text-center">
-        <p class="text-xs text-slate-400 mb-3">Or connect using decentralized key</p>
-        <button 
-          type="button" 
-          onclick="connectWallet()" 
-          class="w-full py-2.5 px-4 bg-mexc-darkBg hover:bg-mexc-border border border-mexc-border text-slate-200 text-xs font-medium rounded-xl transition-all flex items-center justify-center space-x-2"
-        >
-          <i class="fa-solid fa-key text-mexc-green"></i>
-          <span>Connect Web3 Hardware / Wallet</span>
-        </button>
-      </div>
+      <div class="divider-text">Or connect using decentralized key</div>
 
-      <!-- Sign Up Link -->
-      <div class="mt-6 text-center text-xs text-slate-400">
-        A new user? 
-        <a href="register.html" class="font-bold text-mexc-blue hover:underline ml-1">
-          Sign up now
-        </a>
-      </div>
+      <button type="button" id="connectWalletBtn" class="btn-secondary">
+        <span class="key-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7.5" cy="15.5" r="5.5"></circle>
+            <path d="m21 2-9.6 9.6"></path>
+            <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+          </svg>
+        </span>
+        <span>Connect Web3 Hardware / Wallet</span>
+      </button>
 
-    </div>
+      <p class="card-footer">
+        A new user? <a href="register.html" class="link-btn">Sign up now</a>
+      </p>
+    </section>
   </main>
 
-  <!-- Notification Popup Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 max-w-xs bg-mexc-cardBg border border-mexc-border text-slate-200 text-xs px-4 py-3 rounded-xl shadow-2xl hidden flex items-center space-x-3 transition-all z-50">
-    <i id="toastIcon" class="fa-solid fa-circle-info text-mexc-blue text-base"></i>
-    <span id="toastMessage">Notification message</span>
-  </div>
-
-  <!-- Country Code Selection Modal -->
-  <div id="countryModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="w-full max-w-sm bg-mexc-cardBg border border-mexc-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
-      <!-- Modal Header -->
-      <div class="px-5 py-4 border-b border-mexc-border flex justify-between items-center">
-        <h3 class="text-sm font-bold text-slate-100">Select Country / Region</h3>
-        <button onclick="toggleCountryModal()" class="text-slate-400 hover:text-white p-1">
-          <i class="fa-solid fa-xmark text-base"></i>
-        </button>
-      </div>
-
-      <!-- Search Input -->
-      <div class="p-3 border-b border-mexc-border/60 bg-mexc-darkBg">
-        <div class="relative flex items-center">
-          <i class="fa-solid fa-magnifying-glass absolute left-3 text-slate-400 text-xs"></i>
-          <input 
-            type="text" 
-            id="countrySearch" 
-            oninput="filterCountries()" 
-            placeholder="Search country or code (e.g. +44 or UK)" 
-            class="w-full bg-mexc-inputBg text-slate-100 text-xs rounded-xl pl-9 pr-3 py-2 border border-mexc-border focus:border-mexc-blue outline-none placeholder:text-slate-500"
-          />
-        </div>
-      </div>
-
-      <!-- Country List -->
-      <div id="countryList" class="overflow-y-auto p-2 space-y-1 flex-grow divide-y divide-mexc-border/20">
-        <!-- JS dynamically populates items -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Footer -->
-  <footer class="py-4 text-center text-[11px] text-slate-500 border-t border-mexc-border/30">
-    <p>&copy; 2026 MEXC-Onchain Wallet. Secure Decentralized Ecosystem.</p>
-  </footer>
-
-  <!-- Script Logic -->
   <script>
-    let activeTab = 'email';
-
-    const countries = [
-      { name: "United States", code: "+1", flag: "🇺🇸" },
-      { name: "Canada", code: "+1", flag: "🇨🇦" },
-      { name: "United Kingdom", code: "+44", flag: "🇬🇧" },
-      { name: "Australia", code: "+61", flag: "🇦🇺" },
-      { name: "Singapore", code: "+65", flag: "🇸🇬" },
-      { name: "Japan", code: "+81", flag: "🇯🇵" },
-      { name: "Germany", code: "+49", flag: "🇩🇪" },
-      { name: "France", code: "+33", flag: "🇫🇷" },
-      { name: "India", code: "+91", flag: "🇮🇳" },
-      { name: "China", code: "+86", flag: "🇨🇳" },
-      { name: "Brazil", code: "+55", flag: "🇧🇷" },
-      { name: "Mexico", code: "+52", flag: "🇲🇽" },
-      { name: "United Arab Emirates", code: "+971", flag: "🇦🇪" },
-      { name: "South Korea", code: "+82", flag: "🇰🇷" },
-      { name: "Turkey", code: "+90", flag: "🇹🇷" },
-      { name: "Indonesia", code: "+62", flag: "🇮🇩" },
-      { name: "Vietnam", code: "+84", flag: "🇻🇳" },
-      { name: "Philippines", code: "+63", flag: "🇵🇭" },
-      { name: "Nigeria", code: "+234", flag: "🇳🇬" },
-      { name: "South Africa", code: "+27", flag: "🇿🇦" }
-    ];
-
-    function renderCountries(list = countries) {
-      const container = document.getElementById('countryList');
-      container.innerHTML = '';
-
-      if (list.length === 0) {
-        container.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No countries found</div>`;
-        return;
-      }
-
-      list.forEach(c => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-mexc-inputBg transition-all text-xs text-slate-200 cursor-pointer';
-        item.onclick = () => selectCountry(c);
-        item.innerHTML = `
-          <div class="flex items-center space-x-3">
-            <span class="text-base">${c.flag}</span>
-            <span class="font-medium text-slate-200">${c.name}</span>
-          </div>
-          <span class="font-bold text-mexc-blue">${c.code}</span>
-        `;
-        container.appendChild(item);
-      });
-    }
-
-    function toggleCountryModal() {
-      const modal = document.getElementById('countryModal');
-      modal.classList.toggle('hidden');
-      if (!modal.classList.contains('hidden')) {
-        document.getElementById('countrySearch').value = '';
-        renderCountries(countries);
-        document.getElementById('countrySearch').focus();
-      }
-    }
-
-    function filterCountries() {
-      const query = document.getElementById('countrySearch').value.toLowerCase();
-      const filtered = countries.filter(c => 
-        c.name.toLowerCase().includes(query) || c.code.includes(query)
-      );
-      renderCountries(filtered);
-    }
-
-    function selectCountry(country) {
-      document.getElementById('selectedFlag').innerText = country.flag;
-      document.getElementById('selectedCode').innerText = country.code;
-      toggleCountryModal();
-    }
-
-    function switchTab(tab) {
-      activeTab = tab;
-      hideErrorAlert();
-      const tabEmail = document.getElementById('tabEmail');
-      const tabPhone = document.getElementById('tabPhone');
-      const accountLabel = document.getElementById('accountLabel');
-      const accountInput = document.getElementById('accountInput');
-      const accountIcon = document.getElementById('accountIcon');
-      const phonePrefix = document.getElementById('phonePrefix');
-
-      if (tab === 'email') {
-        tabEmail.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-mexc-blue shadow transition-all";
-        tabPhone.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all";
-        accountLabel.innerText = "Email Address";
-        accountInput.placeholder = "Enter your email address";
-        accountInput.type = "email";
-        accountInput.style.paddingLeft = "2.5rem";
-        accountIcon.style.display = "block";
-        phonePrefix.classList.add('hidden');
-      } else {
-        tabPhone.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-mexc-blue shadow transition-all";
-        tabEmail.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all";
-        accountLabel.innerText = "Phone Number";
-        accountInput.placeholder = "Enter phone number";
-        accountInput.type = "tel";
-        accountInput.style.paddingLeft = "6.2rem";
-        accountIcon.style.display = "none";
-        phonePrefix.classList.remove('hidden');
-      }
-    }
-
-    function togglePasswordVisibility() {
-      const passwordInput = document.getElementById('passwordInput');
-      const eyeIcon = document.getElementById('eyeIcon');
-      if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.className = "fa-solid fa-eye-slash text-sm";
-      } else {
-        passwordInput.type = 'password';
-        eyeIcon.className = "fa-solid fa-eye text-sm";
-      }
-    }
-
-    function showErrorAlert(message) {
-      const alertBox = document.getElementById('authErrorAlert');
-      document.getElementById('authErrorText').innerText = message;
-      alertBox.classList.remove('hidden');
-    }
-
-    function hideErrorAlert() {
-      document.getElementById('authErrorAlert').classList.add('hidden');
-    }
-
-    // Backend Authentication Handler
-    async function handleLogin(event) {
-      event.preventDefault();
-      hideErrorAlert();
-
-      const account = document.getElementById('accountInput').value.trim();
-      const password = document.getElementById('passwordInput').value.trim();
-      const signInBtn = document.getElementById('signInBtn');
-
-      if (!account || !password) {
-        showErrorAlert('Please enter your account and password.');
-        return;
-      }
-
-      let loginIdentifier = account;
-      if (activeTab === 'phone') {
-        const countryCode = document.getElementById('selectedCode').innerText;
-        loginIdentifier = `${countryCode}${account}`;
-      }
-
-      signInBtn.disabled = true;
-      signInBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Authenticating...</span>';
-
-      try {
-        const response = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: loginIdentifier, password: password })
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.success) {
-          // Store user session data (email & accountId) for profile page
-          if (data.user) {
-            localStorage.setItem('mexc_user_email', data.user.email);
-            localStorage.setItem('mexc_user_id', data.user.accountId);
-          }
-
-          showNotice('Login Successful! Redirecting...', 'success');
-          setTimeout(() => {
-            window.location.href = 'home.html';
-          }, 800);
-        } else {
-          // Displays server error if account doesn't exist or incorrect password
-          showErrorAlert(data.message || 'Incorrect password or unregistered account.');
-          signInBtn.disabled = false;
-          signInBtn.innerHTML = '<span>Sign In</span><i class="fa-solid fa-arrow-right text-xs"></i>';
-        }
-      } catch (err) {
-        console.error('Login request error:', err);
-        showErrorAlert('Server connection error. Make sure server.js is running.');
-        signInBtn.disabled = false;
-        signInBtn.innerHTML = '<span>Sign In</span><i class="fa-solid fa-arrow-right text-xs"></i>';
-      }
-    }
-
-    function connectWallet() {
-      showNotice('Connecting to Web3 Hardware Wallet...', 'info');
-      setTimeout(() => {
-        showNotice('Wallet Connected Successfully!', 'success');
-        setTimeout(() => {
-          window.location.href = 'home.html';
-        }, 1000);
-      }, 1200);
-    }
-
-    function showNotice(msg, type = 'info') {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastMessage').innerText = msg;
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 3500);
-    }
-
-    let isDark = true;
-    function toggleTheme() {
-      isDark = !isDark;
+    (function () {
+      const THEME_STORAGE_KEY = "mexc_onchain_theme";
       const body = document.body;
-      const icon = document.getElementById('themeIcon');
-      if (!isDark) {
-        body.classList.remove('dark');
-        body.classList.add('bg-slate-100', 'text-slate-900');
-        icon.className = 'fa-solid fa-moon text-slate-700';
-      } else {
-        body.classList.add('dark');
-        body.classList.remove('bg-slate-100', 'text-slate-900');
-        icon.className = 'fa-solid fa-sun text-yellow-400';
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      const themeIcon = document.getElementById("themeIcon");
+
+      const sunSvg = `
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2"></path>
+        <path d="M12 20v2"></path>
+        <path d="m4.93 4.93 1.41 1.41"></path>
+        <path d="m17.66 17.66 1.41 1.41"></path>
+        <path d="M2 12h2"></path>
+        <path d="M20 12h2"></path>
+        <path d="m6.34 17.66-1.41 1.41"></path>
+        <path d="m19.07 4.93-1.41 1.41"></path>
+      `;
+
+      const moonSvg = `
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+      `;
+
+      function applyTheme(mode) {
+        const isLight = mode === "light";
+        body.classList.toggle("light-theme", isLight);
+
+        if (isLight) {
+          themeIcon.innerHTML = moonSvg;
+          themeToggleBtn.setAttribute("aria-label", "Switch to dark mode");
+          themeToggleBtn.setAttribute("title", "Switch to dark mode");
+        } else {
+          themeIcon.innerHTML = sunSvg;
+          themeToggleBtn.setAttribute("aria-label", "Switch to light theme");
+          themeToggleBtn.setAttribute("title", "Switch to light theme");
+        }
       }
-    }
+
+      // Default to dark mode unless user previously switched to light ("light")
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
+      applyTheme(savedTheme);
+
+      themeToggleBtn.addEventListener("click", function () {
+        const nextTheme = body.classList.contains("light-theme") ? "dark" : "light";
+        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+        applyTheme(nextTheme);
+      });
+
+      // Email / Phone tab toggle
+      const tabEmail = document.getElementById("tabEmail");
+      const tabPhone = document.getElementById("tabPhone");
+      const identifierLabel = document.getElementById("identifierLabel");
+      const identifierIcon = document.getElementById("identifierIcon");
+      const identifierInput = document.getElementById("identifierInput");
+
+      tabEmail.addEventListener("click", function () {
+        tabEmail.classList.add("active");
+        tabEmail.setAttribute("aria-selected", "true");
+        tabPhone.classList.remove("active");
+        tabPhone.setAttribute("aria-selected", "false");
+
+        identifierLabel.textContent = "Email Address";
+        identifierInput.type = "email";
+        identifierInput.placeholder = "Enter your email address";
+        identifierInput.autocomplete = "email";
+        identifierIcon.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+          </svg>
+        `;
+      });
+
+      tabPhone.addEventListener("click", function () {
+        tabPhone.classList.add("active");
+        tabPhone.setAttribute("aria-selected", "true");
+        tabEmail.classList.remove("active");
+        tabEmail.setAttribute("aria-selected", "false");
+
+        identifierLabel.textContent = "Phone Number";
+        identifierInput.type = "tel";
+        identifierInput.placeholder = "Enter your phone number";
+        identifierInput.autocomplete = "tel";
+        identifierIcon.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+        `;
+      });
+
+      // Password visibility toggle
+      const passwordInput = document.getElementById("passwordInput");
+      const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+
+      togglePasswordBtn.addEventListener("click", function () {
+        const isHidden = passwordInput.type === "password";
+        passwordInput.type = isHidden ? "text" : "password";
+        togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+        togglePasswordBtn.setAttribute("title", isHidden ? "Hide password" : "Show password");
+      });
+
+      // Form submission hook
+      const loginForm = document.getElementById("loginForm");
+      const feedbackMsg = document.getElementById("feedbackMsg");
+
+      loginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const identifier = identifierInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!identifier || !password) {
+          feedbackMsg.textContent = "Please enter your credentials and password.";
+          return;
+        }
+
+        feedbackMsg.textContent = "Signing in...";
+      });
+    })();
   </script>
 </body>
 </html>
