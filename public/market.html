@@ -4,22 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MEXC-Onchain - Market</title>
-  <link rel="stylesheet" href="/css/theme.css" />
-  <script src="/js/theme.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
     }
     .custom-scrollbar::-webkit-scrollbar {
       width: 4px;
     }
     .custom-scrollbar::-webkit-scrollbar-track {
-      background: var(--bg-surface);
+      background: #ffffff;
     }
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: var(--border-input);
+      background: #cbd5e1;
       border-radius: 4px;
     }
     .flash-up {
@@ -32,12 +32,12 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto border-x border-[var(--border-subtle)] shadow-2xl">
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-slate-50 text-slate-900 border-x border-slate-200 shadow-2xl">
 
-  <!-- Top App Bar (Matches home.html) -->
-  <header class="px-4 py-3 flex items-center justify-between border-b border-[var(--border-subtle)] mexc-themed-surface">
+  <!-- Top App Bar -->
+  <header class="px-4 py-3 flex items-center justify-between border-b border-slate-200 bg-white">
     <div class="flex items-center space-x-2">
-      <a href="/profile.html" class="w-9 h-9 rounded-full mexc-themed-input border flex items-center justify-center mexc-muted hover:opacity-80 transition" aria-label="Profile">
+      <a href="/profile.html" class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 hover:opacity-80 transition" aria-label="Profile">
         <i class="fa-solid fa-user text-sm"></i>
       </a>
     </div>
@@ -49,20 +49,19 @@
         id="market-search-input"
         placeholder="Search symbol or asset"
         aria-label="Search symbol or asset"
-        class="w-full mexc-themed-input border rounded-full px-4 py-1.5 text-xs focus:outline-none pl-8"
+        class="w-full bg-slate-100 text-slate-900 placeholder-slate-400 border border-slate-200 rounded-full px-4 py-1.5 text-xs focus:outline-none focus:border-emerald-500 pl-8"
       />
-      <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs mexc-muted"></i>
+      <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-400"></i>
     </div>
 
-    <!-- Top Icons & Theme Toggle -->
-    <div class="flex items-center space-x-2 mexc-muted">
+    <!-- Top Icons -->
+    <div class="flex items-center space-x-2 text-slate-500">
       <button type="button" id="refresh-market-btn" class="p-1.5 hover:opacity-80 transition" title="Refresh prices" aria-label="Refresh prices">
         <i class="fa-solid fa-rotate-right text-sm"></i>
       </button>
       <a href="/notifications.html" class="p-1.5 hover:opacity-80 transition" aria-label="Notifications">
         <i class="fa-regular fa-bell text-base"></i>
       </a>
-      <button type="button" class="theme-toggle-btn" data-theme-toggle></button>
     </div>
   </header>
 
@@ -72,14 +71,14 @@
     <!-- Page Title & Live Badge -->
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-xl font-bold tracking-tight">Markets</h1>
-        <p class="text-[11px] mexc-muted">Real-time Crypto, Stocks &amp; Commodities</p>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900">Markets</h1>
+        <p class="text-[11px] text-slate-500">Real-time Crypto, Stocks &amp; Commodities</p>
       </div>
-      <span id="market-updated-at" class="text-[11px] mexc-muted"></span>
+      <span id="market-updated-at" class="text-[11px] text-slate-500"></span>
     </div>
 
     <!-- Category Tabs -->
-    <div class="mexc-themed-input p-1 rounded-xl grid grid-cols-3 gap-1 border">
+    <div class="bg-slate-100 p-1 rounded-xl grid grid-cols-3 gap-1 border border-slate-200">
       <button
         type="button"
         data-category="crypto"
@@ -90,14 +89,14 @@
       <button
         type="button"
         data-category="stocks"
-        class="market-tab py-2 text-xs font-semibold rounded-lg mexc-muted hover:opacity-80 transition"
+        class="market-tab py-2 text-xs font-semibold rounded-lg text-slate-600 hover:opacity-80 transition"
       >
         Stocks
       </button>
       <button
         type="button"
         data-category="commodities"
-        class="market-tab py-2 text-xs font-semibold rounded-lg mexc-muted hover:opacity-80 transition"
+        class="market-tab py-2 text-xs font-semibold rounded-lg text-slate-600 hover:opacity-80 transition"
       >
         Commodities
       </button>
@@ -107,7 +106,7 @@
     <div id="market-status" class="hidden p-2.5 rounded-xl text-xs border"></div>
 
     <!-- Table Header -->
-    <div class="flex items-center justify-between px-2 text-[11px] font-medium mexc-muted">
+    <div class="flex items-center justify-between px-2 text-[11px] font-medium text-slate-500">
       <span>Name / Pair</span>
       <div class="flex items-center space-x-6">
         <span>Last Price</span>
@@ -117,32 +116,32 @@
 
     <!-- Market Rows List -->
     <div id="market-list" class="space-y-2">
-      <div class="p-4 text-xs mexc-muted text-center mexc-themed-surface border rounded-2xl">
+      <div class="p-4 text-xs text-slate-500 text-center bg-white border border-slate-200 rounded-2xl">
         Loading live market data...
       </div>
     </div>
 
   </main>
 
-  <!-- Bottom Navigation Bar (Matches home.html, Market active) -->
-  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto mexc-themed-surface border-t py-2 px-6 flex justify-between items-center text-[10px] mexc-muted z-50">
-    <a href="/home.html" class="flex flex-col items-center hover:opacity-80 transition">
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 py-2 px-6 flex justify-between items-center text-[10px] text-slate-500 z-50">
+    <a href="/home.html" class="flex flex-col items-center hover:text-slate-800 transition">
       <i class="fa-solid fa-house text-base mb-0.5"></i>
       <span>Home</span>
     </a>
-    <a href="/market.html" class="flex flex-col items-center text-emerald-500">
+    <a href="/market.html" class="flex flex-col items-center text-emerald-600 font-medium">
       <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
       <span>Market</span>
     </a>
-    <a href="/trade.html" class="flex flex-col items-center hover:opacity-80 transition">
+    <a href="/trade.html" class="flex flex-col items-center hover:text-slate-800 transition">
       <i class="fa-solid fa-right-left text-base mb-0.5"></i>
       <span>Trade</span>
     </a>
-    <a href="/staking.html" class="flex flex-col items-center hover:opacity-80 transition">
+    <a href="/staking.html" class="flex flex-col items-center hover:text-slate-800 transition">
       <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
       <span>Staking</span>
     </a>
-    <a href="/assets.html" class="flex flex-col items-center hover:opacity-80 transition">
+    <a href="/assets.html" class="flex flex-col items-center hover:text-slate-800 transition">
       <i class="fa-solid fa-wallet text-base mb-0.5"></i>
       <span>Assets</span>
     </a>
@@ -195,9 +194,9 @@
         return;
       }
       const styles = {
-        error: 'bg-red-500/10 text-red-400 border-red-500/30',
-        warn: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
-        info: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+        error: 'bg-red-50 text-red-600 border-red-200',
+        warn: 'bg-amber-50 text-amber-700 border-amber-200',
+        info: 'bg-emerald-50 text-emerald-700 border-emerald-200'
       };
       el.textContent = message;
       el.className = `p-2.5 rounded-xl text-xs border ${styles[type] || styles.info}`;
@@ -209,7 +208,7 @@
         const isCurrent = btn.dataset.category === category;
         btn.className = isCurrent
           ? 'market-tab py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition'
-          : 'market-tab py-2 text-xs font-semibold rounded-lg mexc-muted hover:opacity-80 transition';
+          : 'market-tab py-2 text-xs font-semibold rounded-lg text-slate-600 hover:opacity-80 transition';
       });
       loadMarketCategory(false);
     }
@@ -228,7 +227,7 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-4 text-xs mexc-muted text-center mexc-themed-surface border rounded-2xl">${
+        container.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center bg-white border border-slate-200 rounded-2xl">${
           q ? 'No matching assets found.' : 'No live market quotes available right now.'
         }</div>`;
         return;
@@ -246,25 +245,25 @@
 
           const change = Number(item.change24h ?? 0);
           const isPositive = change >= 0;
-          const badgeBg = isPositive ? 'bg-emerald-500/15 text-emerald-500' : 'bg-red-500/15 text-red-500';
+          const badgeBg = isPositive ? 'bg-emerald-500/15 text-emerald-600' : 'bg-red-500/15 text-red-600';
 
           return `
-            <a href="/trade.html?pair=${encodeURIComponent(item.id)}" class="flex items-center justify-between p-3 mexc-themed-surface border rounded-2xl hover:opacity-90 transition ${flashClass}">
+            <a href="/trade.html?pair=${encodeURIComponent(item.id)}" class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 transition ${flashClass}">
               <div class="flex items-center space-x-3 min-w-0">
-                <div class="w-9 h-9 rounded-full mexc-themed-input border flex items-center justify-center text-xs font-bold text-emerald-500 flex-shrink-0">
+                <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-emerald-600 flex-shrink-0">
                   ${item.symbol.slice(0, 4)}
                 </div>
                 <div class="truncate">
                   <div class="flex items-baseline space-x-1">
-                    <span class="text-sm font-bold">${item.symbol}</span>
-                    <span class="text-[11px] mexc-muted">/USD</span>
+                    <span class="text-sm font-bold text-slate-900">${item.symbol}</span>
+                    <span class="text-[11px] text-slate-500">/USD</span>
                   </div>
-                  <p class="text-[11px] mexc-muted truncate">${item.name}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${item.name}</p>
                 </div>
               </div>
 
               <div class="flex items-center space-x-3 flex-shrink-0">
-                <span class="text-sm font-semibold">${formatUsd(price)}</span>
+                <span class="text-sm font-semibold text-slate-900">${formatUsd(price)}</span>
                 <span class="w-16 text-center py-1 rounded-lg text-[11px] font-bold ${badgeBg}">
                   ${formatChange(change)}
                 </span>
@@ -279,7 +278,7 @@
       const container = document.getElementById('market-list');
       if (itemsData.length === 0 && container) {
         container.innerHTML =
-          '<div class="p-4 text-xs mexc-muted text-center mexc-themed-surface border rounded-2xl">Loading live market data...</div>';
+          '<div class="p-4 text-xs text-slate-500 text-center bg-white border border-slate-200 rounded-2xl">Loading live market data...</div>';
       }
 
       let endpoint = '/api/market/prices';
