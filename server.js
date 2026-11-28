@@ -159,7 +159,9 @@ app.post('/api/auth/register', (req, res) => {
     const email = normalizeEmail(req.body?.email);
     const phoneCode = String(req.body?.phoneCode || '').trim();
     const phone = normalizePhone(req.body?.phoneNumber || req.body?.phone);
+    const code = String(req.body?.code || '').trim();
     const password = String(req.body?.password || '');
+    const confirmPassword = String(req.body?.confirmPassword ?? password);
     const referralCode = String(req.body?.referralCode || '').trim() || null;
 
     if (type === 'email' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
@@ -180,12 +182,50 @@ app.post('/api/auth/register', (req, res) => {
       });
     }
 
+    if (type === 'email') {
+      const otpRecord = emailOtpStore.get(email);
+      if (!code || !otpRecord) {
+        return res.status(400).json({
+          success: false,
+          ok: false,
+          code: 'OTP_REQUIRED',
+          error: '[OTP_REQUIRED] Please request and enter a valid 6-digit verification code.'
+        });
+      }
+      if (Date.now() > otpRecord.expiresAt) {
+        emailOtpStore.delete(email);
+        return res.status(400).json({
+          success: false,
+          ok: false,
+          code: 'OTP_EXPIRED',
+          error: '[OTP_EXPIRED] Verification code expired. Please click Get Code again.'
+        });
+      }
+      if (otpRecord.code !== code) {
+        return res.status(400).json({
+          success: false,
+          ok: false,
+          code: 'INVALID_OTP',
+          error: '[INVALID_OTP] Verification code is incorrect.'
+        });
+      }
+    }
+
     if (!password || password.length < 6) {
       return res.status(400).json({
         success: false,
         ok: false,
         code: 'WEAK_PASSWORD',
         error: '[WEAK_PASSWORD] Password must be at least 6 characters.'
+      });
+    }
+
+    if (password !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        ok: false,
+        code: 'PASSWORD_MISMATCH',
+        error: '[PASSWORD_MISMATCH] Password and confirm password do not match.'
       });
     }
 
@@ -226,6 +266,10 @@ app.post('/api/auth/register', (req, res) => {
     db.users.push(newUser);
     writeDb(db);
 
+    if (type === 'email' && email) {
+      emailOtpStore.delete(email);
+    }
+
     return res.status(201).json({
       success: true,
       ok: true,
@@ -244,7 +288,7 @@ app.post('/api/auth/register', (req, res) => {
       success: false,
       ok: false,
       code: 'SERVER_ERROR',
-      error: '[SERVER_ERROR] Unable to create account right now.'
+      error: `[SERVER_ERROR] ${err.message || 'Unable to create account right now.'}`
     });
   }
 });
