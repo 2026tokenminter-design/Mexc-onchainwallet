@@ -27,7 +27,6 @@ const OTP_TTL_MS = 10 * 60 * 1000;
 app.set('trust proxy', 1);
 app.use(express.json());
 
-// --- Persistent JSON Database Helpers ---
 function ensureDbFile() {
   const dir = path.dirname(DB_FILE);
   if (!fs.existsSync(dir)) {
@@ -132,7 +131,6 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   }
 }
 
-// Enforce HTTPS and primary domain when ENFORCE_DOMAIN=true
 app.use((req, res, next) => {
   req.clientIp = getClientIp(req);
 
@@ -155,7 +153,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// --- Auth Endpoints ---
 app.post('/api/auth/register', (req, res) => {
   try {
     const type = req.body?.type === 'email' ? 'email' : 'phone';
@@ -312,7 +309,6 @@ app.post('/api/auth/login', (req, res) => {
   }
 });
 
-// Health & integration readiness check (boolean flags only, never raw keys)
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -330,7 +326,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Live crypto market prices via CoinGecko (no hardcoded fallback data)
 app.get('/api/market/prices', async (req, res) => {
   const defaultCoinGeckoUrl =
     'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,binancecoin,solana,tether,usd-coin&order=market_cap_desc&per_page=20&page=1&sparkline=false&price_change_percentage=24h';
@@ -382,7 +377,6 @@ app.get('/api/market/prices', async (req, res) => {
   }
 });
 
-// Live stock / commodity quote via Alpha Vantage GLOBAL_QUOTE (no hardcoded fallback data)
 app.get('/api/market/quote', async (req, res) => {
   if (!config.alphaVantageKey) {
     return res.status(503).json({ error: 'ALPHA_VANTAGE_KEY is not configured' });
@@ -437,7 +431,6 @@ app.get('/api/market/quote', async (req, res) => {
   }
 });
 
-// Live stocks & commodities endpoint via Alpha Vantage (no hardcoded fallback data)
 app.get('/api/market/stocks-commodities', async (req, res) => {
   if (!config.alphaVantageKey) {
     return res.status(503).json({ error: 'ALPHA_VANTAGE_KEY is not configured' });
@@ -501,7 +494,6 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
   }
 });
 
-// Send OTP verification email via Resend
 app.post('/api/otp/email/send', async (req, res) => {
   if (!config.resendApiKey) {
     return res.status(503).json({
@@ -568,7 +560,6 @@ app.post('/api/otp/email/send', async (req, res) => {
   }
 });
 
-// Verify OTP email code
 app.post('/api/otp/email/verify', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const code = String(req.body?.code || '').trim();
@@ -591,7 +582,6 @@ app.post('/api/otp/email/verify', (req, res) => {
   res.json({ valid: true });
 });
 
-// Send SMS via TextBee gateway
 app.post('/api/sms/send', async (req, res) => {
   if (!config.textbeeApiKey) {
     return res.status(503).json({
@@ -653,7 +643,6 @@ app.post('/api/sms/send', async (req, res) => {
   }
 });
 
-// Serve static frontend files from ./public
 app.use(express.static(PUBLIC_DIR));
 
 app.get('/', (req, res) => {
