@@ -390,6 +390,7 @@
       const phoneCode = document.getElementById('selected-code').innerText;
       const phoneNumber = document.getElementById('phone-input').value.trim();
       const email = document.getElementById('email-input').value.trim();
+      const code = document.getElementById('code-input').value.trim();
       const password = document.getElementById('password-input').value;
       const confirmPassword = document.getElementById('confirm-password-input').value;
       const referralCode = document.getElementById('referral-input').value.trim();
@@ -405,6 +406,10 @@
       }
       if (currentTab === 'email' && !email) {
         setRegFeedback('Please enter your email address.');
+        return;
+      }
+      if (currentTab === 'email' && !code) {
+        setRegFeedback('Please enter the 6-digit verification code sent to your email.');
         return;
       }
       if (!password || password.length < 6) {
@@ -428,13 +433,15 @@
             phoneCode,
             phoneNumber,
             email,
+            code,
             password,
+            confirmPassword,
             referralCode
           })
         });
 
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
+        if (!res.ok || data.ok === false || data.success === false) {
           setRegFeedback(data.error || '[REGISTER_FAILED] Unable to create account.');
           submitBtn.disabled = false;
           return;
