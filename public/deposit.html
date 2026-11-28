@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEXC-Onchain - Deposit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body {
+      background-color: #0B0E11;
+      color: #EAECEF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #181A20;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #2B313A;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] border-x border-[#2B313A]/40 shadow-2xl">
+
+  <!-- Top App Bar -->
+  <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
+    <div class="flex items-center space-x-2.5">
+      <a href="home.html" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Back to Home">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <h1 class="text-base font-bold text-white">Deposit</h1>
+    </div>
+    <a href="assets.html" class="text-xs font-semibold text-emerald-500 hover:underline">
+      View Assets <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i>
+    </a>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-4 pb-20">
+    <div id="deposit-status" class="hidden p-2.5 rounded-xl text-xs border"></div>
+
+    <!-- Deposit Address Card -->
+    <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-gray-400">Deposit Wallet Address</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">
+          Active
+        </span>
+      </div>
+
+      <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 flex items-center justify-between gap-2">
+        <code id="deposit-address-text" class="text-xs text-white font-mono break-all select-all">5HFAyDiRa9YzNj8FdsLPTiaDWbswwBTzH2SFvsLpvo7</code>
+        <button
+          type="button"
+          id="copy-address-btn"
+          class="shrink-0 px-3 py-1.5 rounded-lg bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] text-xs font-semibold text-emerald-400 transition"
+          aria-label="Copy deposit address"
+        >
+          <i id="copy-address-icon" class="fa-regular fa-copy mr-1"></i>
+          <span id="copy-address-label">Copy</span>
+        </button>
+      </div>
+
+      <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
+        <i class="fa-solid fa-circle-exclamation mr-1"></i>
+        Send assets to <span class="font-semibold">5HFAyDiRa9YzNj8FdsLPTiaDWbswwBTzH2SFvsLpvo7</span> and confirm your transfer below to credit your Assets balance.
+      </p>
+    </div>
+
+    <!-- Record / Confirm Transfer Into Assets -->
+    <form id="deposit-form" class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="text-xs font-bold text-white">Confirm Transfer & Credit Assets</div>
+
+      <div>
+        <label for="deposit-asset-select" class="block text-xs text-gray-400 mb-1">Select Asset</label>
+        <select
+          id="deposit-asset-select"
+          class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+        >
+          <option value="">Loading live assets...</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="deposit-amount-input" class="block text-xs text-gray-400 mb-1">Transferred Amount</label>
+        <input
+          type="number"
+          id="deposit-amount-input"
+          step="any"
+          min="0"
+          placeholder="0.00"
+          class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
+        />
+      </div>
+
+      <div class="flex items-center justify-between bg-[#0B0E11] border border-[#2B313A]/60 rounded-xl px-3 py-2 text-xs">
+        <span class="text-gray-400">Estimated USD Value</span>
+        <span id="deposit-usd-preview" class="font-bold text-white">$0.00</span>
+      </div>
+
+      <button
+        type="submit"
+        class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition"
+      >
+        <i class="fa-solid fa-check mr-1"></i>I Have Sent Transfer — Add to Assets
+      </button>
+    </form>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
+    <a href="home.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-house text-base mb-0.5"></i>
+      <span>Home</span>
+    </a>
+    <a href="market.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
+      <span>Market</span>
+    </a>
+    <a href="trade.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
+      <span>Trade</span>
+    </a>
+    <a href="staking.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
+      <span>Staking</span>
+    </a>
+    <a href="assets.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
+      <span>Assets</span>
+    </a>
+  </nav>
+
+  <script>
+    const DEPOSIT_ADDRESS = '5HFAyDiRa9YzNj8FdsLPTiaDWbswwBTzH2SFvsLpvo7';
+    const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
+    let depositCoins = [];
+
+    function loadHoldings() {
+      try {
+        const raw = localStorage.getItem(HOLDINGS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveHoldings(holdings) {
+      localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(holdings));
+    }
+
+    function formatUsd(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '$0.00';
+      if (num >= 1) {
+        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return '$' + num.toFixed(6);
+    }
+
+    function showDepositStatus(message, type = 'info') {
+      const el = document.getElementById('deposit-status');
+      if (!el) return;
+      if (!message) {
+        el.textContent = '';
+        el.className = 'hidden p-2.5 rounded-xl text-xs border';
+        return;
+      }
+      const styles = {
+        error: 'bg-red-500/10 text-red-400 border-red-500/30',
+        success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+        info: 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+      };
+      el.textContent = message;
+      el.className = `p-2.5 rounded-xl text-xs border ${styles[type] || styles.info}`;
+    }
+
+    function getSelectedCoin() {
+      const select = document.getElementById('deposit-asset-select');
+      if (!select || !depositCoins.length) return null;
+      return depositCoins.find((c) => c.id === select.value) || depositCoins[0];
+    }
+
+    function updateUsdPreview() {
+      const coin = getSelectedCoin();
+      const amount = parseFloat(document.getElementById('deposit-amount-input')?.value);
+      const previewEl = document.getElementById('deposit-usd-preview');
+      if (!previewEl) return;
+
+      if (!coin || !Number.isFinite(amount) || amount <= 0) {
+        previewEl.textContent = '$0.00';
+        return;
+      }
+      previewEl.textContent = formatUsd(amount * Number(coin.price || 0));
+    }
+
+    function populateDepositAssets(coins) {
+      const select = document.getElementById('deposit-asset-select');
+      if (!select) return;
+      const prev = select.value;
+
+      select.innerHTML = coins
+        .map((c) => `<option value="${c.id}">${c.symbol} — ${c.name} (${formatUsd(c.price)})</option>`)
+        .join('');
+
+      if (prev && coins.some((c) => c.id === prev)) {
+        select.value = prev;
+      }
+      updateUsdPreview();
+    }
+
+    async function loadDepositPrices() {
+      try {
+        const res = await fetch('/api/market/prices');
+        const json = await res.json();
+        if (!res.ok || !json.success || !Array.isArray(json.data) || json.data.length === 0) {
+          throw new Error(json.message || 'Unable to load market prices');
+        }
+        depositCoins = json.data;
+        populateDepositAssets(depositCoins);
+      } catch (err) {
+        console.error('[Deposit Price Fetch Error]:', err.message);
+        showDepositStatus('Unable to load live prices from /api/market/prices.', 'error');
+      }
+    }
+
+    async function handleCopyAddress() {
+      const labelEl = document.getElementById('copy-address-label');
+      const iconEl = document.getElementById('copy-address-icon');
+      try {
+        await navigator.clipboard.writeText(DEPOSIT_ADDRESS);
+      } catch {
+        const temp = document.createElement('textarea');
+        temp.value = DEPOSIT_ADDRESS;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+
+      if (labelEl) labelEl.textContent = 'Copied';
+      if (iconEl) iconEl.className = 'fa-solid fa-check mr-1';
+      setTimeout(() => {
+        if (labelEl) labelEl.textContent = 'Copy';
+        if (iconEl) iconEl.className = 'fa-regular fa-copy mr-1';
+      }, 1500);
+    }
+
+    function handleDepositSubmit(e) {
+      e.preventDefault();
+      const coin = getSelectedCoin();
+      const inputEl = document.getElementById('deposit-amount-input');
+      const amount = parseFloat(inputEl?.value);
+
+      if (!coin) {
+        showDepositStatus('Please wait for live assets to finish loading.', 'error');
+        return;
+      }
+      if (!Number.isFinite(amount) || amount <= 0) {
+        showDepositStatus('Please enter a valid deposit amount greater than 0.', 'error');
+        return;
+      }
+
+      const holdings = loadHoldings();
+      const currentQty = Number(holdings[coin.id] || 0);
+      const updatedQty = currentQty + amount;
+      holdings[coin.id] = updatedQty;
+      saveHoldings(holdings);
+
+      if (inputEl) inputEl.value = '';
+      updateUsdPreview();
+      showDepositStatus(
+        `Added +${amount} ${coin.symbol} to address ${DEPOSIT_ADDRESS}. New ${coin.symbol} balance: ${updatedQty}. Open Assets to view it.`,
+        'success'
+      );
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('copy-address-btn')?.addEventListener('click', handleCopyAddress);
+      document.getElementById('deposit-asset-select')?.addEventListener('change', updateUsdPreview);
+      document.getElementById('deposit-amount-input')?.addEventListener('input', updateUsdPreview);
+      document.getElementById('deposit-form')?.addEventListener('submit', handleDepositSubmit);
+
+      loadDepositPrices();
+      setInterval(loadDepositPrices, 15000);
+    });
+  </script>
+</body>
+</html>

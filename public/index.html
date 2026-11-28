@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MEXC-Onchain - Login</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            mexc: {
+              blue: '#2C64E3',
+              hover: '#1B4FC1',
+              green: '#00C076',
+              darkBg: '#0B0E11',
+              cardBg: '#181A20',
+              inputBg: '#2B2F36',
+              border: '#363940',
+              lightBg: '#F5F5F7',
+              lightCard: '#FFFFFF',
+              lightInput: '#F0F2F5'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Inter -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .glow-blue {
+      box-shadow: 0 0 25px -5px rgba(44, 100, 227, 0.3);
+    }
+    .glow-green {
+      box-shadow: 0 0 20px -5px rgba(0, 192, 118, 0.3);
+    }
+    .custom-checkbox:checked {
+      background-color: #2C64E3;
+      border-color: #2C64E3;
+    }
+  </style>
+</head>
+<body class="bg-mexc-darkBg dark:bg-mexc-darkBg text-slate-100 min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+  <!-- Header / Navigation -->
+  <header class="w-full px-6 py-4 flex justify-between items-center border-b border-mexc-border/40 dark:border-mexc-border/40 light:border-slate-200">
+    <!-- Logo -->
+    <div class="flex items-center space-x-3 cursor-pointer">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-mexc-blue to-mexc-green flex items-center justify-center shadow-lg shadow-mexc-blue/20">
+        <i class="fa-solid font-bold text-white text-xl">M</i>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-mexc-green bg-clip-text text-transparent">
+          MEXC<span class="text-mexc-blue font-light">-Onchain</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center space-x-4">
+      <!-- Network Indicator -->
+      <div class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-mexc-cardBg border border-mexc-border text-xs text-slate-300">
+        <span class="w-2 h-2 rounded-full bg-mexc-green animate-pulse"></span>
+        <span>Mainnet On-chain</span>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-mexc-cardBg hover:bg-mexc-border text-slate-300 hover:text-white transition-all border border-mexc-border">
+        <i id="themeIcon" class="fa-solid fa-sun text-yellow-400"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Login Card Container -->
+  <main class="flex-grow flex items-center justify-center p-4 sm:p-6 my-6">
+    <div class="w-full max-w-md bg-mexc-cardBg border border-mexc-border/60 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden glow-blue">
+      
+      <!-- Top Decorative Accent -->
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-mexc-blue via-mexc-green to-mexc-blue"></div>
+
+      <!-- Branding Graphic Top -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mexc-blue/10 border border-mexc-blue/30 text-mexc-blue mb-3">
+          <i class="fa-solid fa-wallet text-2xl"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Welcome Back</h1>
+        <p class="text-xs text-slate-400 mt-1">Access your decentralized multi-chain assets</p>
+      </div>
+
+      <!-- Login Tab Selection (Email vs Phone) -->
+      <div class="flex p-1 bg-mexc-darkBg rounded-xl border border-mexc-border/60 mb-6">
+        <button id="tabEmail" type="button" onclick="switchTab('email')" class="flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-mexc-blue shadow transition-all">
+          Email
+        </button>
+        <button id="tabPhone" type="button" onclick="switchTab('phone')" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">
+          Phone Number
+        </button>
+      </div>
+
+      <!-- Server / Authentication Error Alert Box -->
+      <div id="authErrorAlert" class="hidden mb-4 p-3 bg-red-500/10 border border-red-500/40 rounded-xl flex items-center space-x-2 text-xs text-red-400">
+        <i class="fa-solid fa-circle-exclamation text-sm flex-shrink-0"></i>
+        <span id="authErrorText">Invalid credentials. Please check your details.</span>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
+        
+        <!-- Account Field (Email / Phone Input) -->
+        <div>
+          <label id="accountLabel" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Email Address
+          </label>
+          <div class="relative flex items-center">
+            <!-- Country Code Selector Button for Phone tab -->
+            <div id="phonePrefix" class="hidden absolute left-2 z-10 flex items-center">
+              <button 
+                type="button" 
+                onclick="toggleCountryModal()"
+                class="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-mexc-darkBg hover:bg-mexc-border/80 border border-mexc-border text-xs text-slate-200 font-semibold transition-all"
+              >
+                <span id="selectedFlag">🇺🇸</span>
+                <span id="selectedCode">+1</span>
+                <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
+              </button>
+              <div class="h-5 w-[1px] bg-mexc-border mx-2"></div>
+            </div>
+            
+            <input 
+              type="text" 
+              id="accountInput" 
+              placeholder="Enter your email address" 
+              autocomplete="username"
+              required
+              class="w-full bg-mexc-inputBg text-slate-100 text-sm rounded-xl pl-10 pr-4 py-3 border border-mexc-border focus:border-mexc-blue focus:ring-1 focus:ring-mexc-blue outline-none transition-all placeholder:text-slate-500"
+            />
+            <div id="accountIcon" class="absolute left-3.5 text-slate-400 pointer-events-none">
+              <i class="fa-solid fa-envelope text-sm"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Password Field -->
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">
+            Password
+          </label>
+          <div class="relative flex items-center">
+            <input 
+              type="password" 
+              id="passwordInput" 
+              placeholder="Enter login password" 
+              autocomplete="current-password"
+              required
+              class="w-full bg-mexc-inputBg text-slate-100 text-sm rounded-xl pl-10 pr-10 py-3 border border-mexc-border focus:border-mexc-blue focus:ring-1 focus:ring-mexc-blue outline-none transition-all placeholder:text-slate-500"
+            />
+            <div class="absolute left-3.5 text-slate-400 pointer-events-none">
+              <i class="fa-solid fa-lock text-sm"></i>
+            </div>
+            <!-- Password Visibility Toggle -->
+            <button 
+              type="button" 
+              onclick="togglePasswordVisibility()" 
+              class="absolute right-3.5 text-slate-400 hover:text-slate-200 focus:outline-none transition-colors"
+              title="Toggle password view"
+            >
+              <i id="eyeIcon" class="fa-solid fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Options: Remember password & Forgot Password -->
+        <div class="flex items-center justify-between pt-1">
+          <label class="flex items-center cursor-pointer space-x-2">
+            <input 
+              type="checkbox" 
+              id="rememberMe" 
+              class="w-4 h-4 rounded bg-mexc-inputBg border-mexc-border text-mexc-blue focus:ring-0 focus:ring-offset-0 cursor-pointer accent-mexc-blue"
+            />
+            <span class="text-xs text-slate-300 font-medium">Remember password</span>
+          </label>
+          <a href="#" onclick="showNotice('Password reset link sent to your channel if registered.')" class="text-xs font-semibold text-mexc-blue hover:text-blue-400 transition-colors">
+            Forgot password?
+          </a>
+        </div>
+
+        <!-- Sign In Button -->
+        <button 
+          type="submit" 
+          id="signInBtn"
+          class="w-full py-3.5 px-4 bg-gradient-to-r from-mexc-blue to-blue-600 hover:from-mexc-hover hover:to-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-mexc-blue/25 transition-all transform active:scale-[0.99] flex items-center justify-center space-x-2"
+        >
+          <span>Sign In</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+
+      </form>
+
+      <!-- Web3 Connect Alternative Option -->
+      <div class="mt-6 pt-6 border-t border-mexc-border/60 text-center">
+        <p class="text-xs text-slate-400 mb-3">Or connect using decentralized key</p>
+        <button 
+          type="button" 
+          onclick="connectWallet()" 
+          class="w-full py-2.5 px-4 bg-mexc-darkBg hover:bg-mexc-border border border-mexc-border text-slate-200 text-xs font-medium rounded-xl transition-all flex items-center justify-center space-x-2"
+        >
+          <i class="fa-solid fa-key text-mexc-green"></i>
+          <span>Connect Web3 Hardware / Wallet</span>
+        </button>
+      </div>
+
+      <!-- Sign Up Link -->
+      <div class="mt-6 text-center text-xs text-slate-400">
+        A new user? 
+        <a href="register.html" class="font-bold text-mexc-blue hover:underline ml-1">
+          Sign up now
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Notification Popup Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 max-w-xs bg-mexc-cardBg border border-mexc-border text-slate-200 text-xs px-4 py-3 rounded-xl shadow-2xl hidden flex items-center space-x-3 transition-all z-50">
+    <i id="toastIcon" class="fa-solid fa-circle-info text-mexc-blue text-base"></i>
+    <span id="toastMessage">Notification message</span>
+  </div>
+
+  <!-- Country Code Selection Modal -->
+  <div id="countryModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="w-full max-w-sm bg-mexc-cardBg border border-mexc-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-mexc-border flex justify-between items-center">
+        <h3 class="text-sm font-bold text-slate-100">Select Country / Region</h3>
+        <button onclick="toggleCountryModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="p-3 border-b border-mexc-border/60 bg-mexc-darkBg">
+        <div class="relative flex items-center">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 text-slate-400 text-xs"></i>
+          <input 
+            type="text" 
+            id="countrySearch" 
+            oninput="filterCountries()" 
+            placeholder="Search country or code (e.g. +44 or UK)" 
+            class="w-full bg-mexc-inputBg text-slate-100 text-xs rounded-xl pl-9 pr-3 py-2 border border-mexc-border focus:border-mexc-blue outline-none placeholder:text-slate-500"
+          />
+        </div>
+      </div>
+
+      <!-- Country List -->
+      <div id="countryList" class="overflow-y-auto p-2 space-y-1 flex-grow divide-y divide-mexc-border/20">
+        <!-- JS dynamically populates items -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="py-4 text-center text-[11px] text-slate-500 border-t border-mexc-border/30">
+    <p>&copy; 2026 MEXC-Onchain Wallet. Secure Decentralized Ecosystem.</p>
+  </footer>
+
+  <!-- Script Logic -->
+  <script>
+    let activeTab = 'email';
+
+    const countries = [
+      { name: "United States", code: "+1", flag: "🇺🇸" },
+      { name: "Canada", code: "+1", flag: "🇨🇦" },
+      { name: "United Kingdom", code: "+44", flag: "🇬🇧" },
+      { name: "Australia", code: "+61", flag: "🇦🇺" },
+      { name: "Singapore", code: "+65", flag: "🇸🇬" },
+      { name: "Japan", code: "+81", flag: "🇯🇵" },
+      { name: "Germany", code: "+49", flag: "🇩🇪" },
+      { name: "France", code: "+33", flag: "🇫🇷" },
+      { name: "India", code: "+91", flag: "🇮🇳" },
+      { name: "China", code: "+86", flag: "🇨🇳" },
+      { name: "Brazil", code: "+55", flag: "🇧🇷" },
+      { name: "Mexico", code: "+52", flag: "🇲🇽" },
+      { name: "United Arab Emirates", code: "+971", flag: "🇦🇪" },
+      { name: "South Korea", code: "+82", flag: "🇰🇷" },
+      { name: "Turkey", code: "+90", flag: "🇹🇷" },
+      { name: "Indonesia", code: "+62", flag: "🇮🇩" },
+      { name: "Vietnam", code: "+84", flag: "🇻🇳" },
+      { name: "Philippines", code: "+63", flag: "🇵🇭" },
+      { name: "Nigeria", code: "+234", flag: "🇳🇬" },
+      { name: "South Africa", code: "+27", flag: "🇿🇦" }
+    ];
+
+    function renderCountries(list = countries) {
+      const container = document.getElementById('countryList');
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No countries found</div>`;
+        return;
+      }
+
+      list.forEach(c => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-mexc-inputBg transition-all text-xs text-slate-200 cursor-pointer';
+        item.onclick = () => selectCountry(c);
+        item.innerHTML = `
+          <div class="flex items-center space-x-3">
+            <span class="text-base">${c.flag}</span>
+            <span class="font-medium text-slate-200">${c.name}</span>
+          </div>
+          <span class="font-bold text-mexc-blue">${c.code}</span>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function toggleCountryModal() {
+      const modal = document.getElementById('countryModal');
+      modal.classList.toggle('hidden');
+      if (!modal.classList.contains('hidden')) {
+        document.getElementById('countrySearch').value = '';
+        renderCountries(countries);
+        document.getElementById('countrySearch').focus();
+      }
+    }
+
+    function filterCountries() {
+      const query = document.getElementById('countrySearch').value.toLowerCase();
+      const filtered = countries.filter(c => 
+        c.name.toLowerCase().includes(query) || c.code.includes(query)
+      );
+      renderCountries(filtered);
+    }
+
+    function selectCountry(country) {
+      document.getElementById('selectedFlag').innerText = country.flag;
+      document.getElementById('selectedCode').innerText = country.code;
+      toggleCountryModal();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      hideErrorAlert();
+      const tabEmail = document.getElementById('tabEmail');
+      const tabPhone = document.getElementById('tabPhone');
+      const accountLabel = document.getElementById('accountLabel');
+      const accountInput = document.getElementById('accountInput');
+      const accountIcon = document.getElementById('accountIcon');
+      const phonePrefix = document.getElementById('phonePrefix');
+
+      if (tab === 'email') {
+        tabEmail.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-mexc-blue shadow transition-all";
+        tabPhone.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all";
+        accountLabel.innerText = "Email Address";
+        accountInput.placeholder = "Enter your email address";
+        accountInput.type = "email";
+        accountInput.style.paddingLeft = "2.5rem";
+        accountIcon.style.display = "block";
+        phonePrefix.classList.add('hidden');
+      } else {
+        tabPhone.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-mexc-blue shadow transition-all";
+        tabEmail.className = "flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all";
+        accountLabel.innerText = "Phone Number";
+        accountInput.placeholder = "Enter phone number";
+        accountInput.type = "tel";
+        accountInput.style.paddingLeft = "6.2rem";
+        accountIcon.style.display = "none";
+        phonePrefix.classList.remove('hidden');
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const passwordInput = document.getElementById('passwordInput');
+      const eyeIcon = document.getElementById('eyeIcon');
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.className = "fa-solid fa-eye-slash text-sm";
+      } else {
+        passwordInput.type = 'password';
+        eyeIcon.className = "fa-solid fa-eye text-sm";
+      }
+    }
+
+    function showErrorAlert(message) {
+      const alertBox = document.getElementById('authErrorAlert');
+      document.getElementById('authErrorText').innerText = message;
+      alertBox.classList.remove('hidden');
+    }
+
+    function hideErrorAlert() {
+      document.getElementById('authErrorAlert').classList.add('hidden');
+    }
+
+    // Backend Authentication Handler
+    async function handleLogin(event) {
+      event.preventDefault();
+      hideErrorAlert();
+
+      const account = document.getElementById('accountInput').value.trim();
+      const password = document.getElementById('passwordInput').value.trim();
+      const signInBtn = document.getElementById('signInBtn');
+
+      if (!account || !password) {
+        showErrorAlert('Please enter your account and password.');
+        return;
+      }
+
+      let loginIdentifier = account;
+      if (activeTab === 'phone') {
+        const countryCode = document.getElementById('selectedCode').innerText;
+        loginIdentifier = `${countryCode}${account}`;
+      }
+
+      signInBtn.disabled = true;
+      signInBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Authenticating...</span>';
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: loginIdentifier, password: password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          // Store user session data (email & accountId) for profile page
+          if (data.user) {
+            localStorage.setItem('mexc_user_email', data.user.email);
+            localStorage.setItem('mexc_user_id', data.user.accountId);
+          }
+
+          showNotice('Login Successful! Redirecting...', 'success');
+          setTimeout(() => {
+            window.location.href = 'home.html';
+          }, 800);
+        } else {
+          // Displays server error if account doesn't exist or incorrect password
+          showErrorAlert(data.message || 'Incorrect password or unregistered account.');
+          signInBtn.disabled = false;
+          signInBtn.innerHTML = '<span>Sign In</span><i class="fa-solid fa-arrow-right text-xs"></i>';
+        }
+      } catch (err) {
+        console.error('Login request error:', err);
+        showErrorAlert('Server connection error. Make sure server.js is running.');
+        signInBtn.disabled = false;
+        signInBtn.innerHTML = '<span>Sign In</span><i class="fa-solid fa-arrow-right text-xs"></i>';
+      }
+    }
+
+    function connectWallet() {
+      showNotice('Connecting to Web3 Hardware Wallet...', 'info');
+      setTimeout(() => {
+        showNotice('Wallet Connected Successfully!', 'success');
+        setTimeout(() => {
+          window.location.href = 'home.html';
+        }, 1000);
+      }, 1200);
+    }
+
+    function showNotice(msg, type = 'info') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').innerText = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    let isDark = true;
+    function toggleTheme() {
+      isDark = !isDark;
+      const body = document.body;
+      const icon = document.getElementById('themeIcon');
+      if (!isDark) {
+        body.classList.remove('dark');
+        body.classList.add('bg-slate-100', 'text-slate-900');
+        icon.className = 'fa-solid fa-moon text-slate-700';
+      } else {
+        body.classList.add('dark');
+        body.classList.remove('bg-slate-100', 'text-slate-900');
+        icon.className = 'fa-solid fa-sun text-yellow-400';
+      }
+    }
+  </script>
+</body>
+</html>

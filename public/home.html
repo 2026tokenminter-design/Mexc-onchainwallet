@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEXC-Onchain - Wallet Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body {
+      background-color: #0B0E11;
+      color: #EAECEF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #181A20;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #2B313A;
+      border-radius: 4px;
+    }
+    .flash-up {
+      background-color: rgba(16, 185, 129, 0.14);
+      transition: background-color 0.4s;
+    }
+    .flash-down {
+      background-color: rgba(239, 68, 68, 0.14);
+      transition: background-color 0.4s;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] border-x border-[#2B313A]/40 shadow-2xl">
+
+  <!-- Top App Bar -->
+  <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
+    <div class="flex items-center space-x-3">
+      <a href="profile.html" class="w-9 h-9 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Profile">
+        <i class="fa-solid fa-user text-sm"></i>
+      </a>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="flex-1 mx-3 relative">
+      <input
+        type="text"
+        id="home-search-input"
+        placeholder="Search cryptocurrency"
+        aria-label="Search cryptocurrency"
+        class="w-full bg-[#181A20] border border-[#2B313A] rounded-full px-4 py-1.5 text-xs text-white focus:outline-none placeholder-gray-500 pl-8"
+      />
+      <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-gray-500"></i>
+    </div>
+
+    <!-- Top Icons -->
+    <div class="flex items-center space-x-3 text-gray-300">
+      <button type="button" id="refresh-home-btn" class="hover:text-white transition" title="Refresh prices" aria-label="Refresh prices">
+        <i class="fa-solid fa-rotate-right text-sm"></i>
+      </button>
+      <a href="notifications.html" class="hover:text-white transition" aria-label="Notifications">
+        <i class="fa-regular fa-bell text-base"></i>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Wallet Balance & Quick Actions Section -->
+  <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-5 pb-20">
+
+    <!-- Status Banner -->
+    <div id="home-status" class="hidden p-2.5 rounded-xl text-xs border"></div>
+
+    <!-- Balance Header -->
+    <div>
+      <div class="flex items-center space-x-1.5 text-xs text-gray-400">
+        <span>Total balance</span>
+        <button type="button" id="toggle-balance-btn" class="text-gray-400 hover:text-white transition" aria-label="Toggle balance visibility">
+          <i id="balance-eye-icon" class="fa-regular fa-eye text-xs"></i>
+        </button>
+      </div>
+      <div class="flex items-baseline space-x-2 mt-1">
+        <h1 id="home-total-balance" class="text-3xl font-extrabold text-white tracking-tight">$0.00</h1>
+      </div>
+    </div>
+
+    <!-- Quick Action Grid -->
+    <div class="grid grid-cols-5 gap-2 pt-1">
+      <a href="withdraw.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+        <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
+          <i class="fa-solid fa-arrow-up text-xs"></i>
+        </div>
+        <span class="text-[11px] text-gray-300 font-medium">Withdraw</span>
+      </a>
+
+      <a href="deposit.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+        <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
+          <i class="fa-solid fa-arrow-down text-xs"></i>
+        </div>
+        <span class="text-[11px] text-gray-300 font-medium">Deposit</span>
+      </a>
+
+      <a href="swap.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+        <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
+          <i class="fa-solid fa-right-left text-xs"></i>
+        </div>
+        <span class="text-[11px] text-gray-300 font-medium">Swap</span>
+      </a>
+
+      <a href="staking.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+        <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
+          <i class="fa-solid fa-dollar-sign text-xs"></i>
+        </div>
+        <span class="text-[11px] text-gray-300 font-medium">Stake</span>
+      </a>
+
+      <a href="assets.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+        <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
+          <i class="fa-solid fa-wallet text-xs"></i>
+        </div>
+        <span class="text-[11px] text-gray-300 font-medium">Asset</span>
+      </a>
+    </div>
+
+    <!-- Crypto Market & Owned Coin Balances List -->
+    <div id="home-market-list" class="space-y-2 pt-1">
+      <div class="p-4 text-xs text-gray-400 text-center bg-[#181A20]/40 border border-[#2B313A]/60 rounded-2xl">
+        Loading live market data...
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
+    <a href="home.html" class="flex flex-col items-center text-emerald-500">
+      <i class="fa-solid fa-house text-base mb-0.5"></i>
+      <span>Home</span>
+    </a>
+    <a href="market.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
+      <span>Market</span>
+    </a>
+    <a href="trade.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
+      <span>Trade</span>
+    </a>
+    <a href="staking.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
+      <span>Staking</span>
+    </a>
+    <a href="assets.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
+      <span>Assets</span>
+    </a>
+  </nav>
+
+  <script>
+    const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
+    const REFRESH_MS = 15000;
+    const previousPrices = {};
+
+    let coinsData = [];
+    let searchTerm = '';
+    let hideBalance = false;
+
+    function loadSavedHoldings() {
+      try {
+        const raw = localStorage.getItem(HOLDINGS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function formatUsd(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '$0.00';
+      if (num >= 1) {
+        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return '$' + num.toFixed(6);
+    }
+
+    function formatQty(qty) {
+      const num = Number(qty);
+      if (!Number.isFinite(num)) return '0';
+      return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+    }
+
+    function formatChange(change) {
+      const num = Number(change);
+      if (!Number.isFinite(num)) return '0.00%';
+      const sign = num >= 0 ? '+' : '';
+      return `${sign}${num.toFixed(2)}%`;
+    }
+
+    function showHomeStatus(message, type = 'info') {
+      const el = document.getElementById('home-status');
+      if (!el) return;
+      if (!message) {
+        el.textContent = '';
+        el.className = 'hidden p-2.5 rounded-xl text-xs border';
+        return;
+      }
+      const styles = {
+        error: 'bg-red-500/10 text-red-400 border-red-500/30',
+        warn: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+        info: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+      };
+      el.textContent = message;
+      el.className = `p-2.5 rounded-xl text-xs border ${styles[type] || styles.info}`;
+    }
+
+    function normalizeMarketArray(json) {
+      const rawList = Array.isArray(json)
+        ? json
+        : Array.isArray(json?.data)
+        ? json.data
+        : Array.isArray(json?.prices)
+        ? json.prices
+        : Array.isArray(json?.coins)
+        ? json.coins
+        : [];
+
+      return rawList
+        .map((item, idx) => {
+          const symbol = String(item?.symbol || '').toUpperCase();
+          const price = Number(item?.price ?? item?.current_price ?? item?.usd ?? 0);
+          const change24h = Number(
+            item?.change24h ?? item?.price_change_percentage_24h ?? item?.change ?? 0
+          );
+          return {
+            id: String(item?.id || symbol.toLowerCase() || idx),
+            symbol,
+            name: item?.name || symbol,
+            image: item?.image || '',
+            price: Number.isFinite(price) ? price : 0,
+            change24h: Number.isFinite(change24h) ? change24h : 0
+          };
+        })
+        .filter((coin) => coin.symbol && coin.price > 0);
+    }
+
+    function updateTotalBalanceDisplay() {
+      const totalEl = document.getElementById('home-total-balance');
+      if (!totalEl) return;
+
+      if (hideBalance) {
+        totalEl.textContent = '******';
+        return;
+      }
+
+      const holdings = loadSavedHoldings();
+      let totalUsd = 0;
+      for (const coin of coinsData) {
+        const qty = Number(holdings[coin.id] || holdings[coin.symbol] || 0);
+        if (qty > 0) {
+          totalUsd += qty * Number(coin.price ?? 0);
+        }
+      }
+      totalEl.textContent = formatUsd(totalUsd);
+    }
+
+    function renderHomeCoins() {
+      const container = document.getElementById('home-market-list');
+      if (!container) return;
+
+      const holdings = loadSavedHoldings();
+      const q = searchTerm.trim().toLowerCase();
+
+      const filtered = coinsData.filter((coin) => {
+        if (!q) return true;
+        return (
+          (coin.symbol && coin.symbol.toLowerCase().includes(q)) ||
+          (coin.name && coin.name.toLowerCase().includes(q))
+        );
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-4 text-xs text-gray-400 text-center bg-[#181A20]/40 border border-[#2B313A]/60 rounded-2xl">${
+          q ? 'No matching cryptocurrencies found.' : 'No live market prices available.'
+        }</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((coin) => {
+        const key = coin.id || coin.symbol;
+        const price = Number(coin.price ?? 0);
+        const prev = previousPrices[key];
+        let flashClass = '';
+        if (prev !== undefined && price > prev) flashClass = 'flash-up';
+        if (prev !== undefined && price < prev) flashClass = 'flash-down';
+        previousPrices[key] = price;
+
+        const qty = Number(holdings[coin.id] || holdings[coin.symbol] || 0);
+        const ownedUsd = qty * price;
+        const change = Number(coin.change24h ?? 0);
+        const changeColor = change >= 0 ? 'text-emerald-500' : 'text-red-500';
+
+        const ownedText = hideBalance
+          ? `Owned: ****** (${coin.symbol || ''})`
+          : `Owned: ${formatQty(qty)} ${coin.symbol || ''} (${formatUsd(ownedUsd)})`;
+
+        return `
+          <a href="trade.html?pair=${encodeURIComponent(coin.id)}" class="flex items-center justify-between py-2.5 px-2.5 rounded-xl hover:bg-[#181A20]/70 transition ${flashClass}">
+            <div class="flex items-center space-x-3">
+              ${
+                coin.image
+                  ? `<img src="${coin.image}" alt="${coin.symbol}" class="w-9 h-9 rounded-full bg-[#181A20]" />`
+                  : `<div class="w-9 h-9 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-xs font-bold text-emerald-400">${coin.symbol || ''}</div>`
+              }
+              <div>
+                <h4 class="text-sm font-bold text-white">${coin.symbol || ''}</h4>
+                <p class="text-[11px] text-gray-400">${coin.name || ''}</p>
+                <p class="text-[11px] font-medium ${qty > 0 ? 'text-emerald-400' : 'text-gray-500'}">${ownedText}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-semibold text-white">${formatUsd(price)}</div>
+              <div class="text-[11px] font-medium ${changeColor}">${formatChange(change)}</div>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    async function loadHomeMarketData(forceRefresh = false) {
+      try {
+        const url = forceRefresh ? '/api/market/prices?refresh=1' : '/api/market/prices';
+        const res = await fetch(url, { cache: 'no-store' });
+        const text = await res.text();
+
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          throw new Error(`Invalid JSON response (HTTP ${res.status})`);
+        }
+
+        const list = normalizeMarketArray(json);
+        if (!res.ok || list.length === 0) {
+          throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
+        }
+
+        coinsData = list;
+        updateTotalBalanceDisplay();
+        renderHomeCoins();
+        showHomeStatus(
+          json?.stale ? 'Showing cached market prices while upstream refreshes.' : '',
+          json?.stale ? 'warn' : 'info'
+        );
+      } catch (err) {
+        console.error('[Home Market Fetch Error]:', err.message);
+        coinsData = [];
+        updateTotalBalanceDisplay();
+        renderHomeCoins();
+        showHomeStatus(`Unable to fetch live market prices: ${err.message}`, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('home-search-input')?.addEventListener('input', (e) => {
+        searchTerm = e.target.value || '';
+        renderHomeCoins();
+      });
+
+      document.getElementById('toggle-balance-btn')?.addEventListener('click', () => {
+        hideBalance = !hideBalance;
+        const icon = document.getElementById('balance-eye-icon');
+        if (icon) {
+          icon.className = hideBalance ? 'fa-regular fa-eye-slash text-xs' : 'fa-regular fa-eye text-xs';
+        }
+        updateTotalBalanceDisplay();
+        renderHomeCoins();
+      });
+
+      document.getElementById('refresh-home-btn')?.addEventListener('click', () => {
+        loadHomeMarketData(true);
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === HOLDINGS_STORAGE_KEY) {
+          updateTotalBalanceDisplay();
+          renderHomeCoins();
+        }
+      });
+
+      loadHomeMarketData(false);
+      setInterval(() => loadHomeMarketData(false), REFRESH_MS);
+    });
+  </script>
+</body>
+</html>

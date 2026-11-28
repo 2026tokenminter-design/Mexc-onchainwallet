@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEXC-Onchain - Trade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body {
+      background-color: #0B0E11;
+      color: #EAECEF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #181A20;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #2B313A;
+      border-radius: 4px;
+    }
+    .side-tab-btn.active[data-side="buy"] {
+      background-color: rgba(16, 185, 129, 0.15);
+      border-color: #10B981;
+      color: #10B981;
+    }
+    .side-tab-btn.active[data-side="sell"] {
+      background-color: rgba(239, 68, 68, 0.15);
+      border-color: #EF4444;
+      color: #EF4444;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] border-x border-[#2B313A]/40 shadow-2xl">
+
+  <!-- SPOT TRADE FULL VIEW -->
+  <div id="spot-trade-view" class="flex-1 flex flex-col justify-between">
+    <!-- Top App Bar -->
+    <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
+      <div class="flex items-center space-x-2">
+        <i class="fa-solid fa-right-left text-emerald-500 text-base"></i>
+        <h1 class="text-base font-bold text-white">Spot Trade</h1>
+      </div>
+
+      <!-- Trade History Icon Button (Top Right) -->
+      <button
+        type="button"
+        id="open-history-page-btn"
+        title="Trade History"
+        aria-label="Trade History"
+        class="w-9 h-9 rounded-full bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-emerald-400 transition"
+      >
+        <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-4 pb-20">
+      <div id="trade-feedback" class="hidden p-2.5 rounded-xl text-xs border"></div>
+
+      <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-4">
+        <!-- Buy / Sell Tabs -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="side-tab-btn active py-2 rounded-xl bg-[#0B0E11] border border-[#2B313A] text-xs font-bold text-gray-400 transition" data-side="buy">
+            <i class="fa-solid fa-arrow-down-left mr-1"></i>Buy
+          </button>
+          <button type="button" class="side-tab-btn py-2 rounded-xl bg-[#0B0E11] border border-[#2B313A] text-xs font-bold text-gray-400 transition" data-side="sell">
+            <i class="fa-solid fa-arrow-up-right mr-1"></i>Sell
+          </button>
+        </div>
+
+        <!-- Live Price Bar -->
+        <div class="flex items-center justify-between bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5">
+          <div>
+            <div class="text-[11px] text-gray-400">Live Index Price</div>
+            <div id="pair-live-price" class="text-lg font-extrabold text-white">$0.00</div>
+          </div>
+          <div id="pair-live-change" class="text-xs font-semibold text-emerald-500">0.00%</div>
+        </div>
+
+        <form id="trade-form" class="space-y-3">
+          <!-- Quote Asset -->
+          <div>
+            <label for="quote-currency" class="block text-xs text-gray-400 mb-1">Quote Market</label>
+            <select id="quote-currency" class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              <option value="USDT" selected>USDT</option>
+              <option value="USDC">USDC</option>
+            </select>
+          </div>
+
+          <!-- Trading Pair -->
+          <div>
+            <label for="trade-pair" class="block text-xs text-gray-400 mb-1">Trading Pair</label>
+            <select id="trade-pair" class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              <option value="">Loading live pairs...</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+              <label id="spend-label" for="trade-amount">Pay Amount (USDT)</label>
+              <span id="owned-asset-balance" class="text-[11px] text-emerald-400">Balance: 0</span>
+            </div>
+            <input type="number" id="trade-amount" step="any" min="0" placeholder="0.00" class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+          </div>
+
+          <div class="flex items-center justify-between bg-[#0B0E11] border border-[#2B313A]/60 rounded-xl px-3 py-2.5 text-xs">
+            <span id="receive-label" class="text-gray-400">Estimated Receive</span>
+            <span id="trade-estimate" class="font-bold text-white">0.000000</span>
+          </div>
+
+          <button type="submit" id="trade-submit-btn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition">
+            Place Buy Order
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- FULL-PAGE TRADE HISTORY VIEW -->
+  <div id="trade-history-page" class="hidden flex-1 flex flex-col justify-between">
+    <!-- History Top Bar with Back Button -->
+    <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
+      <div class="flex items-center space-x-3">
+        <button
+          type="button"
+          id="back-to-trade-btn"
+          aria-label="Back to Trade"
+          class="w-8 h-8 rounded-lg bg-[#181A20] hover:bg-[#222630] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition"
+        >
+          <i class="fa-solid fa-arrow-left text-xs"></i>
+        </button>
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-clock-rotate-left text-emerald-400 text-sm"></i>
+          <h1 class="text-base font-bold text-white">Trade History</h1>
+        </div>
+      </div>
+      <span id="history-count-badge" class="text-xs text-gray-400">0 Records</span>
+    </header>
+
+    <!-- Full-Page History List -->
+    <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar pb-20">
+      <section class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4">
+        <div id="trade-history-list" class="divide-y divide-[#2B313A]/60">
+          <div class="py-8 text-xs text-gray-400 text-center">No buy, sell, or swap history recorded yet.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-40">
+    <a href="home.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-house text-base mb-0.5"></i>
+      <span>Home</span>
+    </a>
+    <a href="market.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
+      <span>Market</span>
+    </a>
+    <a href="trade.html" class="flex flex-col items-center text-emerald-500">
+      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
+      <span>Trade</span>
+    </a>
+    <a href="staking.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
+      <span>Staking</span>
+    </a>
+    <a href="assets.html" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
+      <span>Assets</span>
+    </a>
+  </nav>
+
+  <script>
+    const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
+    const TRADE_HISTORY_STORAGE_KEY = 'mexc_onchain_trade_history_v1';
+    const SWAP_HISTORY_STORAGE_KEY = 'mexc_onchain_swap_history_v1';
+    const REFRESH_MS = 15000;
+
+    let marketAssets = [];
+    let selectedSide = 'buy';
+    let quoteSymbol = 'USDT';
+
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJsonStorage(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function formatUsd(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '$0.00';
+      if (num >= 1) {
+        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return '$' + num.toFixed(6);
+    }
+
+    function formatQty(qty) {
+      const num = Number(qty);
+      if (!Number.isFinite(num)) return '0';
+      return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+    }
+
+    function formatChange(change) {
+      const num = Number(change);
+      if (!Number.isFinite(num)) return '0.00%';
+      const sign = num >= 0 ? '+' : '';
+      return `${sign}${num.toFixed(2)}%`;
+    }
+
+    function formatTimestamp(isoString) {
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function showTradeFeedback(msg, type = 'info') {
+      const box = document.getElementById('trade-feedback');
+      if (!box) return;
+      if (!msg) {
+        box.textContent = '';
+        box.className = 'hidden p-2.5 rounded-xl text-xs border';
+        return;
+      }
+      const styles = {
+        error: 'bg-red-500/10 text-red-400 border-red-500/30',
+        success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+        info: 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+      };
+      box.textContent = msg;
+      box.className = `p-2.5 rounded-xl text-xs border ${styles[type] || styles.info}`;
+    }
+
+    function normalizeMarketList(json) {
+      const rawList = Array.isArray(json)
+        ? json
+        : Array.isArray(json?.data)
+        ? json.data
+        : Array.isArray(json?.prices)
+        ? json.prices
+        : [];
+
+      return rawList
+        .map((item, idx) => {
+          const symbol = String(item.symbol || '').toUpperCase();
+          const price = Number(item.price ?? item.current_price ?? 0);
+          const change24h = Number(item.change24h ?? item.price_change_percentage_24h ?? item.change ?? 0);
+          return {
+            id: String(item.id || symbol.toLowerCase() || idx),
+            symbol,
+            name: item.name || symbol,
+            price: Number.isFinite(price) ? price : 0,
+            change24h: Number.isFinite(change24h) ? change24h : 0
+          };
+        })
+        .filter((coin) => coin.symbol && coin.price > 0);
+    }
+
+    function getQuoteAsset() {
+      const bySymbol = marketAssets.find((c) => c.symbol === quoteSymbol);
+      if (bySymbol) return bySymbol;
+      if (quoteSymbol === 'USDT' || quoteSymbol === 'USDC') {
+        return {
+          id: quoteSymbol === 'USDT' ? 'tether' : 'usd-coin',
+          symbol: quoteSymbol,
+          name: quoteSymbol === 'USDT' ? 'Tether' : 'USD Coin',
+          price: 1,
+          change24h: 0
+        };
+      }
+      return null;
+    }
+
+    function getTradeableCoins() {
+      return marketAssets.filter((coin) => coin.symbol !== quoteSymbol);
+    }
+
+    function getSelectedBaseAsset() {
+      const select = document.getElementById('trade-pair');
+      const coins = getTradeableCoins();
+      if (!select || !coins.length) return null;
+      return coins.find((item) => item.id === select.value) || coins[0];
+    }
+
+    function getPairRate(baseAsset, quoteObj) {
+      const baseUsd = Number(baseAsset?.price || 0);
+      const quoteUsd = Number(quoteObj?.price || 1);
+      if (baseUsd <= 0 || quoteUsd <= 0) return 0;
+      return baseUsd / quoteUsd;
+    }
+
+    function getHoldingQty(holdings, coin) {
+      if (!coin) return 0;
+      const direct = Number(holdings[coin.id]);
+      if (Number.isFinite(direct) && direct > 0) return direct;
+      const lowerSym = String(coin.symbol || '').toLowerCase();
+      const bySym = Number(holdings[lowerSym]);
+      return Number.isFinite(bySym) && bySym > 0 ? bySym : 0;
+    }
+
+    function setHoldingQty(holdings, coin, nextQty) {
+      if (!coin) return;
+      const lowerSym = String(coin.symbol || '').toLowerCase();
+      if (nextQty <= 0.00000001) {
+        delete holdings[coin.id];
+        if (lowerSym && lowerSym !== coin.id) delete holdings[lowerSym];
+      } else {
+        holdings[coin.id] = nextQty;
+        if (lowerSym && lowerSym !== coin.id && Object.prototype.hasOwnProperty.call(holdings, lowerSym)) {
+          delete holdings[lowerSym];
+        }
+      }
+    }
+
+    function updateOwnedBalanceLabel(baseAsset, quoteObj) {
+      const balEl = document.getElementById('owned-asset-balance');
+      if (!balEl) return;
+      const holdings = loadJsonStorage(HOLDINGS_STORAGE_KEY, {});
+      const spentCoin = selectedSide === 'buy' ? quoteObj : baseAsset;
+      if (!spentCoin) {
+        balEl.textContent = 'Balance: 0';
+        return;
+      }
+      const qty = getHoldingQty(holdings, spentCoin);
+      balEl.textContent = `Balance: ${formatQty(qty)} ${spentCoin.symbol}`;
+    }
+
+    function computeConversion(amount, baseAsset, quoteObj) {
+      const rate = getPairRate(baseAsset, quoteObj);
+      if (!Number.isFinite(amount) || amount <= 0 || rate <= 0) {
+        return { payQty: 0, receiveQty: 0, totalUsd: 0, rate };
+      }
+
+      const quoteUsd = Number(quoteObj?.price || 1);
+      const baseUsd = Number(baseAsset?.price || 0);
+
+      if (selectedSide === 'buy') {
+        const payQty = amount;
+        const receiveQty = payQty / rate;
+        const totalUsd = payQty * quoteUsd;
+        return { payQty, receiveQty, totalUsd, rate };
+      } else {
+        const payQty = amount;
+        const receiveQty = payQty * rate;
+        const totalUsd = payQty * baseUsd;
+        return { payQty, receiveQty, totalUsd, rate };
+      }
+    }
+
+    function recalculateEstimate() {
+      const baseAsset = getSelectedBaseAsset();
+      const quoteObj = getQuoteAsset();
+      const amountInput = document.getElementById('trade-amount');
+      const estimateEl = document.getElementById('trade-estimate');
+      if (!baseAsset || !quoteObj || !amountInput || !estimateEl) return;
+
+      const amount = parseFloat(amountInput.value);
+      const { receiveQty } = computeConversion(amount, baseAsset, quoteObj);
+
+      if (receiveQty <= 0) {
+        estimateEl.textContent = selectedSide === 'buy'
+          ? `0.000000 ${baseAsset.symbol}`
+          : `0.000000 ${quoteSymbol}`;
+        return;
+      }
+
+      if (selectedSide === 'buy') {
+        estimateEl.textContent = `${receiveQty.toFixed(6)} ${baseAsset.symbol}`;
+      } else {
+        estimateEl.textContent = `${receiveQty.toFixed(6)} ${quoteSymbol}`;
+      }
+    }
+
+    function updateSelectedTicker() {
+      const baseAsset = getSelectedBaseAsset();
+      const quoteObj = getQuoteAsset();
+      if (!baseAsset || !quoteObj) return;
+
+      const priceEl = document.getElementById('pair-live-price');
+      const changeEl = document.getElementById('pair-live-change');
+      const spendLabel = document.getElementById('spend-label');
+      const receiveLabel = document.getElementById('receive-label');
+
+      if (priceEl) priceEl.textContent = formatUsd(baseAsset.price);
+      if (changeEl) {
+        const chg = Number(baseAsset.change24h ?? 0);
+        changeEl.textContent = formatChange(chg);
+        changeEl.className = `text-xs font-semibold ${chg >= 0 ? 'text-emerald-500' : 'text-red-500'}`;
+      }
+      if (spendLabel && receiveLabel) {
+        if (selectedSide === 'buy') {
+          spendLabel.textContent = `Pay Amount (${quoteSymbol})`;
+          receiveLabel.textContent = `Estimated Receive (${baseAsset.symbol})`;
+        } else {
+          spendLabel.textContent = `Sell Amount (${baseAsset.symbol})`;
+          receiveLabel.textContent = `Estimated Receive (${quoteSymbol})`;
+        }
+      }
+
+      updateOwnedBalanceLabel(baseAsset, quoteObj);
+      recalculateEstimate();
+    }
+
+    function populatePairSelect(assets) {
+      const select = document.getElementById('trade-pair');
+      if (!select) return;
+
+      const coins = assets.filter((coin) => coin.symbol !== quoteSymbol);
+      if (!coins.length) {
+        select.innerHTML = '<option value="">No pairs available</option>';
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const queryPair = (params.get('pair') || '').toLowerCase();
+      const currentValue = select.value || queryPair;
+
+      select.innerHTML = coins
+        .map(
+          (coin) =>
+            `<option value="${coin.id}">${coin.symbol}/${quoteSymbol} — ${coin.name} (${formatUsd(coin.price)})</option>`
+        )
+        .join('');
+
+      if (currentValue && coins.some((a) => String(a.id).toLowerCase() === currentValue)) {
+        const matched = coins.find((a) => String(a.id).toLowerCase() === currentValue);
+        if (matched) select.value = matched.id;
+      }
+    }
+
+    function getCombinedAccountTransactions() {
+      const tradeRecords = loadJsonStorage(TRADE_HISTORY_STORAGE_KEY, []);
+      const swapRecords = loadJsonStorage(SWAP_HISTORY_STORAGE_KEY, []);
+
+      const normalizedTrades = (Array.isArray(tradeRecords) ? tradeRecords : []).map((tx, idx) => ({
+        id: tx.id || `trade-${idx}`,
+        side: String(tx.side || 'buy').toLowerCase(),
+        pairLabel: tx.pairLabel || `${tx.symbol || ''}/${tx.quote || 'USDT'}`,
+        symbol: tx.symbol || '',
+        payQty: Number(tx.payQty || 0),
+        paySymbol: tx.paySymbol || tx.quote || 'USDT',
+        qty: Number(tx.qty || 0),
+        receiveSymbol: tx.receiveSymbol || tx.symbol || '',
+        price: Number(tx.price || 0),
+        totalUsd: Number(tx.totalUsd || 0),
+        timestamp: tx.timestamp || ''
+      }));
+
+      const normalizedSwaps = (Array.isArray(swapRecords) ? swapRecords : []).map((sw, idx) => {
+        const fromSym = String(sw.fromSymbol || sw.from || '').toUpperCase();
+        const toSym = String(sw.toSymbol || sw.to || '').toUpperCase();
+        const toQty = Number(sw.toAmount ?? sw.receiveQty ?? sw.qty ?? 0);
+        const fromQty = Number(sw.fromAmount ?? sw.payQty ?? 0);
+        const totalUsd = Number(sw.totalUsd ?? sw.usdValue ?? 0);
+        return {
+          id: sw.id || `swap-${idx}`,
+          side: 'swap',
+          pairLabel: `${fromSym}/${toSym}`,
+          symbol: toSym,
+          payQty: fromQty,
+          paySymbol: fromSym,
+          qty: toQty,
+          receiveSymbol: toSym,
+          price: Number(sw.price || 0),
+          totalUsd,
+          timestamp: sw.timestamp || ''
+        };
+      });
+
+      return [...normalizedTrades, ...normalizedSwaps].sort((a, b) => {
+        const tA = new Date(a.timestamp).getTime() || 0;
+        const tB = new Date(b.timestamp).getTime() || 0;
+        return tB - tA;
+      });
+    }
+
+    function renderTradeHistory() {
+      const listEl = document.getElementById('trade-history-list');
+      const countEl = document.getElementById('history-count-badge');
+      if (!listEl) return;
+
+      const records = getCombinedAccountTransactions();
+      if (countEl) {
+        countEl.textContent = `${records.length} ${records.length === 1 ? 'Record' : 'Records'}`;
+      }
+
+      if (records.length === 0) {
+        listEl.innerHTML = '<div class="py-8 text-xs text-gray-400 text-center">No buy, sell, or swap history recorded yet.</div>';
+        return;
+      }
+
+      listEl.innerHTML = records
+        .map((tx) => {
+          const isBuy = tx.side === 'buy';
+          const isSwap = tx.side === 'swap';
+
+          const badgeClass = isBuy
+            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : isSwap
+            ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+            : 'bg-red-500/15 text-red-400 border-red-500/30';
+
+          const amountColor = isBuy
+            ? 'text-emerald-400'
+            : isSwap
+            ? 'text-blue-400'
+            : 'text-red-400';
+
+          const mainQtyDisplay = isBuy
+            ? `+${formatQty(tx.qty)} ${tx.receiveSymbol || tx.symbol}`
+            : isSwap
+            ? `+${formatQty(tx.qty)} ${tx.receiveSymbol || tx.symbol}`
+            : `-${formatQty(tx.payQty || tx.qty)} ${tx.paySymbol || tx.symbol}`;
+
+          return `
+            <div class="py-3 flex items-center justify-between gap-2 text-xs">
+              <div class="space-y-0.5">
+                <div class="flex items-center space-x-2">
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase ${badgeClass}">${tx.side}</span>
+                  <span class="font-bold text-white">${tx.pairLabel}</span>
+                  <span class="text-[11px] text-gray-500">${formatTimestamp(tx.timestamp)}</span>
+                </div>
+                <div class="text-[11px] text-gray-400">
+                  Paid ${formatQty(tx.payQty)} ${tx.paySymbol}${tx.price > 0 ? ` · Rate: ${formatUsd(tx.price)}` : ''}
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold ${amountColor}">${mainQtyDisplay}</div>
+                <div class="text-[11px] text-gray-400">${formatUsd(tx.totalUsd)}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function showTradeHistoryPage() {
+      renderTradeHistory();
+      document.getElementById('spot-trade-view')?.classList.add('hidden');
+      document.getElementById('trade-history-page')?.classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
+
+    function showSpotTradePage() {
+      document.getElementById('trade-history-page')?.classList.add('hidden');
+      document.getElementById('spot-trade-view')?.classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
+
+    async function loadTradeMarketPrices() {
+      try {
+        const res = await fetch('/api/market/prices');
+        const json = await res.json();
+        const normalized = normalizeMarketList(json);
+
+        if (!res.ok || normalized.length === 0) {
+          throw new Error(json?.message || `HTTP ${res.status}`);
+        }
+
+        marketAssets = normalized;
+        populatePairSelect(marketAssets);
+        updateSelectedTicker();
+        showTradeFeedback(json?.stale ? 'Showing cached market prices while upstream refreshes.' : '', json?.stale ? 'info' : '');
+      } catch (err) {
+        console.error('[Trade Market Load Error]:', err.message);
+        const select = document.getElementById('trade-pair');
+        if (select && !marketAssets.length) {
+          select.innerHTML = '<option value="">Failed to load pairs</option>';
+        }
+        showTradeFeedback('Unable to load live trading pairs from /api/market/prices.', 'error');
+      }
+    }
+
+    function setTradeSide(side) {
+      selectedSide = side === 'sell' ? 'sell' : 'buy';
+      document.querySelectorAll('.side-tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.side === selectedSide);
+      });
+      const submitBtn = document.getElementById('trade-submit-btn');
+      if (submitBtn) {
+        submitBtn.textContent = selectedSide === 'buy' ? 'Place Buy Order' : 'Place Sell Order';
+        submitBtn.className = selectedSide === 'buy'
+          ? 'w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition'
+          : 'w-full py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-bold text-xs transition';
+      }
+      updateSelectedTicker();
+    }
+
+    function handleTradeSubmit(e) {
+      e.preventDefault();
+      const baseAsset = getSelectedBaseAsset();
+      const quoteObj = getQuoteAsset();
+      const amountInput = document.getElementById('trade-amount');
+      const amount = parseFloat(amountInput?.value);
+
+      if (!baseAsset || !quoteObj) {
+        showTradeFeedback('Please wait for live trading pairs to load.', 'error');
+        return;
+      }
+
+      const { payQty, receiveQty, totalUsd } = computeConversion(amount, baseAsset, quoteObj);
+      if (payQty <= 0 || receiveQty <= 0) {
+        showTradeFeedback('Enter a valid amount greater than 0.', 'error');
+        return;
+      }
+
+      const holdings = loadJsonStorage(HOLDINGS_STORAGE_KEY, {});
+      const spentCoin = selectedSide === 'buy' ? quoteObj : baseAsset;
+      const receivedCoin = selectedSide === 'buy' ? baseAsset : quoteObj;
+
+      const availableSpent = getHoldingQty(holdings, spentCoin);
+      if (payQty > availableSpent) {
+        showTradeFeedback(
+          `Insufficient ${spentCoin.symbol} balance (${formatQty(availableSpent)} ${spentCoin.symbol} available).`,
+          'error'
+        );
+        return;
+      }
+
+      const nextSpentQty = availableSpent - payQty;
+      const nextReceivedQty = getHoldingQty(holdings, receivedCoin) + receiveQty;
+
+      setHoldingQty(holdings, spentCoin, nextSpentQty);
+      setHoldingQty(holdings, receivedCoin, nextReceivedQty);
+      saveJsonStorage(HOLDINGS_STORAGE_KEY, holdings);
+
+      const history = loadJsonStorage(TRADE_HISTORY_STORAGE_KEY, []);
+      const nextHistory = Array.isArray(history) ? history : [];
+      nextHistory.unshift({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        side: selectedSide,
+        pairLabel: `${baseAsset.symbol}/${quoteSymbol}`,
+        coinId: baseAsset.id,
+        symbol: baseAsset.symbol,
+        quote: quoteSymbol,
+        name: baseAsset.name,
+        paySymbol: spentCoin.symbol,
+        payQty,
+        receiveSymbol: receivedCoin.symbol,
+        qty: receiveQty,
+        price: Number(baseAsset.price),
+        totalUsd,
+        timestamp: new Date().toISOString()
+      });
+      saveJsonStorage(TRADE_HISTORY_STORAGE_KEY, nextHistory.slice(0, 100));
+
+      if (amountInput) amountInput.value = '';
+      updateOwnedBalanceLabel(baseAsset, quoteObj);
+      recalculateEstimate();
+      renderTradeHistory();
+
+      showTradeFeedback(
+        `${selectedSide.toUpperCase()} executed: spent ${formatQty(payQty)} ${spentCoin.symbol} and received ${formatQty(receiveQty)} ${receivedCoin.symbol} (${formatUsd(totalUsd)}).`,
+        'success'
+      );
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('open-history-page-btn')?.addEventListener('click', showTradeHistoryPage);
+      document.getElementById('back-to-trade-btn')?.addEventListener('click', showSpotTradePage);
+
+      document.querySelectorAll('.side-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setTradeSide(btn.dataset.side));
+      });
+      document.getElementById('quote-currency')?.addEventListener('change', (e) => {
+        quoteSymbol = e.target.value === 'USDC' ? 'USDC' : 'USDT';
+        populatePairSelect(marketAssets);
+        updateSelectedTicker();
+      });
+      document.getElementById('trade-pair')?.addEventListener('change', updateSelectedTicker);
+      document.getElementById('trade-amount')?.addEventListener('input', recalculateEstimate);
+      document.getElementById('trade-form')?.addEventListener('submit', handleTradeSubmit);
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === TRADE_HISTORY_STORAGE_KEY || e.key === SWAP_HISTORY_STORAGE_KEY) {
+          renderTradeHistory();
+        }
+        if (e.key === HOLDINGS_STORAGE_KEY) {
+          updateSelectedTicker();
+        }
+      });
+
+      renderTradeHistory();
+      loadTradeMarketPrices();
+      setInterval(loadTradeMarketPrices, REFRESH_MS);
+    });
+  </script>
+</body>
+</html>
