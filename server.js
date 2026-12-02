@@ -44,14 +44,8 @@ function pruneExpiredOtps(emailOtps) {
 
 function generateUserWalletMaterial(seedContext = '') {
   const { publicKey } = crypto.generateKeyPairSync('ed25519', {
-    publicKeyEncoding: {
-      type: 'spki',
-      format: 'der'
-    },
-    privateKeyEncoding: {
-      type: 'pkcs8',
-      format: 'der'
-    }
+    publicKeyEncoding: { type: 'spki', format: 'der' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'der' }
   });
 
   const publicKeyHex = publicKey.toString('hex');
@@ -223,9 +217,7 @@ function findUserByIdentifier(users, rawIdentifier, method = '') {
     const uAcct = String(u.accountId || u.id || '');
 
     if (uAcct && uAcct === clean) return true;
-    if (method === 'email') {
-      return Boolean(uEmail && uEmail === cleanLower);
-    }
+    if (method === 'email') return Boolean(uEmail && uEmail === cleanLower);
     if (method === 'phone') {
       return Boolean(
         cleanDigits &&
@@ -292,23 +284,15 @@ function resolveDepositAddressForAsset(user, coin = 'USDC', network = '') {
   const net = String(network || '').trim().toUpperCase();
   const addrs = user?.depositAddresses || {};
 
-  if (sym === 'USDC') {
-    return addrs.USDC || addrs.DEFAULT;
-  }
+  if (sym === 'USDC') return addrs.USDC || addrs.DEFAULT;
   if (sym === 'USDT') {
     if (net.includes('TRC')) return addrs.USDT_TRC20 || addrs.DEFAULT;
     if (net.includes('ERC') || net.includes('ETH')) return addrs.USDT_ERC20 || addrs.DEFAULT;
     return addrs.USDT_TRC20 || addrs.USDT_ERC20 || addrs.DEFAULT;
   }
-  if (sym === 'BTC') {
-    return addrs.BTC || addrs.DEFAULT;
-  }
-  if (sym === 'SOL') {
-    return addrs.SOL || addrs.DEFAULT;
-  }
-  if (sym === 'ETH') {
-    return addrs.ETH || addrs.DEFAULT;
-  }
+  if (sym === 'BTC') return addrs.BTC || addrs.DEFAULT;
+  if (sym === 'SOL') return addrs.SOL || addrs.DEFAULT;
+  if (sym === 'ETH') return addrs.ETH || addrs.DEFAULT;
   return addrs[sym] || addrs.DEFAULT;
 }
 
@@ -597,7 +581,6 @@ app.post('/api/auth/login', (req, res) => {
   }
 });
 
-// Deposit wallet & public key lookup for a user (supports USDC & all deposit coins)
 app.get('/api/wallet/deposit', (req, res) => {
   try {
     const accountId = req.query.accountId || req.headers['x-account-id'] || '';
@@ -608,9 +591,7 @@ app.get('/api/wallet/deposit', (req, res) => {
 
     const db = readDb();
     const { user, created } = resolveOrCreateUserWallet(db, { accountId, email, phone });
-    if (created) {
-      writeDb(db);
-    }
+    if (created) writeDb(db);
 
     const depositAddress = resolveDepositAddressForAsset(user, coin, network);
 
@@ -631,7 +612,6 @@ app.get('/api/wallet/deposit', (req, res) => {
   }
 });
 
-// Generate or retrieve user's public wallet key stored in server DB
 app.post('/api/wallet/public-key', (req, res) => {
   try {
     const accountId = req.body?.accountId || req.headers['x-account-id'] || '';
@@ -682,7 +662,6 @@ app.get('/api/wallet/public-key/:accountId', (req, res) => {
   }
 });
 
-// Account holdings endpoints (defaults to {} => 0 balance when no assets exist)
 app.get('/api/account/assets', (req, res) => {
   try {
     const accountId = req.query.accountId || req.headers['x-account-id'] || '';
@@ -781,7 +760,6 @@ app.post('/api/deposit/confirm', (req, res) => {
   }
 });
 
-// Admin Control Panel endpoints to view, create, and rotate user public wallet keys
 app.get('/api/admin/wallets', requireAdminAuth, (req, res) => {
   const query = String(req.query.q || '').trim().toLowerCase();
   const db = readDb();
@@ -874,9 +852,7 @@ app.patch('/api/admin/wallets/:accountId', requireAdminAuth, (req, res) => {
   }
 
   const user = normalizeUserRecord(db.users[idx], db.users[idx].accountId);
-  if (req.body?.verified !== undefined) {
-    user.verified = Boolean(req.body.verified);
-  }
+  if (req.body?.verified !== undefined) user.verified = Boolean(req.body.verified);
   if (req.body?.vipLevel !== undefined) {
     const lvl = Number(req.body.vipLevel);
     if (Number.isFinite(lvl) && lvl >= 0) user.vipLevel = lvl;
@@ -886,9 +862,7 @@ app.patch('/api/admin/wallets/:accountId', requireAdminAuth, (req, res) => {
     for (const [k, v] of Object.entries(req.body.holdings)) {
       const sym = String(k || '').trim().toLowerCase();
       const qty = Number(v);
-      if (sym && Number.isFinite(qty) && qty > 0) {
-        cleanHoldings[sym] = qty;
-      }
+      if (sym && Number.isFinite(qty) && qty > 0) cleanHoldings[sym] = qty;
     }
     user.holdings = cleanHoldings;
   }
@@ -1053,9 +1027,7 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
       )}&apikey=${encodeURIComponent(config.alphaVantageKey)}`;
 
       const response = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 8000);
-      if (!response.ok) {
-        continue;
-      }
+      if (!response.ok) continue;
 
       const payload = await response.json();
       const q = payload?.['Global Quote'];
@@ -1231,10 +1203,7 @@ app.post('/api/sms/send', async (req, res) => {
           'x-api-key': config.textbeeApiKey,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          recipients,
-          message
-        })
+        body: JSON.stringify({ recipients, message })
       },
       8000
     );
@@ -1248,11 +1217,7 @@ app.post('/api/sms/send', async (req, res) => {
       });
     }
 
-    res.json({
-      ok: true,
-      success: true,
-      data
-    });
+    res.json({ ok: true, success: true, data });
   } catch (err) {
     console.error('[/api/sms/send error]:', err.message);
     res.status(502).json({
@@ -1263,44 +1228,27 @@ app.post('/api/sms/send', async (req, res) => {
   }
 });
 
-// 1. 301 Redirect any .html request to its clean extensionless URL (preserving query string)
 app.use((req, res, next) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return next();
-  }
-
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const cleanPath = decodeURIComponent(req.path || '/');
-  if (cleanPath.startsWith('/api/') || !cleanPath.toLowerCase().endsWith('.html')) {
-    return next();
-  }
-
+  if (cleanPath.startsWith('/api/') || !cleanPath.toLowerCase().endsWith('.html')) return next();
   const withoutHtml = cleanPath.slice(0, -5);
   const targetPath = withoutHtml === '/index' ? '/' : withoutHtml || '/';
   const search = req.originalUrl.includes('?')
     ? req.originalUrl.slice(req.originalUrl.indexOf('?'))
     : '';
-
   return res.redirect(301, `${targetPath}${search}`);
 });
 
-// 2. Serve extensionless page routes (e.g. /home -> public/home.html, /deposit -> public/deposit.html)
 app.use((req, res, next) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return next();
-  }
-
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const cleanPath = decodeURIComponent(req.path || '/');
-  if (cleanPath === '/' || cleanPath.startsWith('/api/') || path.extname(cleanPath)) {
-    return next();
-  }
-
+  if (cleanPath === '/' || cleanPath.startsWith('/api/') || path.extname(cleanPath)) return next();
   const relativePath = cleanPath.replace(/^\/+/, '');
   const candidateFile = path.resolve(PUBLIC_DIR, `${relativePath}.html`);
-
   if (candidateFile.startsWith(PUBLIC_DIR + path.sep) && fs.existsSync(candidateFile)) {
     return res.sendFile(candidateFile);
   }
-
   next();
 });
 
