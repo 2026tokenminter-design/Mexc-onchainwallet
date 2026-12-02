@@ -3,14 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deposit — MEXC Onchain</title>
+  <title>MEXC-Onchain - Deposit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      padding: 0 0 76px 0;
       background-color: #0B0E11;
       color: #EAECEF;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -25,272 +22,224 @@
       background: #2B313A;
       border-radius: 4px;
     }
-    .channel-item {
+    .channel-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 13px 12px;
+      padding: 12px;
       border-radius: 14px;
       background: #181A20;
       border: 1px solid #2B313A;
       text-decoration: none;
       color: #FFFFFF;
-      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
     }
-    .channel-item:hover {
-      background: #20242D;
-      border-color: #3B4250;
-    }
-    .channel-item:active {
-      transform: scale(0.99);
+    .channel-row:hover {
+      background: #20242C;
+      border-color: #3A4250;
     }
   </style>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="/js/theme.js"></script>
 </head>
 <body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] border-x border-[#2B313A]/40 shadow-2xl">
 
-  <!-- Top Header -->
-  <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/60 bg-[#0B0E11] sticky top-0 z-30">
-    <button
-      type="button"
-      id="deposit-back-btn"
-      aria-label="Back"
-      class="w-8 h-8 rounded-lg hover:bg-[#181A20] flex items-center justify-center text-gray-200 transition"
-    >
-      <i class="fa-solid fa-chevron-left text-sm"></i>
-    </button>
-
-    <h1 class="text-base font-bold text-white">Deposit</h1>
-
-    <a
-      href="assets.html"
-      aria-label="Deposit Records"
-      title="Assets & Records"
-      class="w-8 h-8 rounded-lg hover:bg-[#181A20] flex items-center justify-center text-gray-300 hover:text-white transition"
-    >
-      <i class="fa-solid fa-list-ul text-sm"></i>
+  <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
+    <div class="flex items-center space-x-2.5">
+      <a href="/home" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Back to Home">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <h1 class="text-base font-bold text-white">Deposit</h1>
+    </div>
+    <a href="/assets" class="text-xs font-semibold text-emerald-500 hover:underline">
+      View Assets <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i>
     </a>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-5">
+  <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-4 pb-20">
+    <div id="deposit-status" class="hidden p-2.5 rounded-xl text-xs border"></div>
 
-    <!-- Notice Card -->
-    <div class="p-3.5 rounded-2xl bg-[#181A20] border border-[#2B313A] text-xs leading-relaxed text-gray-300">
-      Pay attention not to repeat the historical transfer. Deposit channels and supervision accounts can be updated at any time. Please verify the selected coin and network before sending funds.
+    <div class="p-3 rounded-2xl bg-[#181A20] border border-[#2B313A] text-xs leading-relaxed text-gray-300">
+      Pay attention not to repeat the historical transfer. Deposit channels and supervision accounts can be updated at any time. Select a token below to open your wallet address page.
     </div>
 
-    <!-- Recharge Channel Section -->
-    <section class="space-y-2.5">
+    <section class="space-y-2">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-white">Recharge channel</h2>
-        <span id="deposit-live-badge" class="text-[11px] text-gray-400">Syncing assets...</span>
+        <h2 class="text-xs font-bold text-white">Recharge channel</h2>
+        <span id="channel-live-count" class="text-[11px] text-gray-400">Loading live prices...</span>
       </div>
-
-      <div id="recharge-channel-list" class="space-y-2">
-        <!-- Populated with core channels + live tokens from /api/market/prices -->
-      </div>
+      <div id="recharge-channel-list" class="space-y-2"></div>
     </section>
 
-    <!-- Other Section -->
-    <section class="space-y-2.5 pt-1">
-      <h2 class="text-sm font-bold text-white">Other</h2>
-
-      <div id="other-channel-list" class="space-y-2">
-        <a href="deposit-detail.html?coin=CRYPTO&network=ONCHAIN" class="channel-item">
+    <section class="space-y-2">
+      <h2 class="text-xs font-bold text-white">Other</h2>
+      <div class="space-y-2">
+        <a href="/deposit-detail?coin=CRYPTO&network=ONCHAIN" class="channel-row">
           <div class="flex items-center space-x-3">
             <div class="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xs font-bold">
               <i class="fa-solid fa-cubes"></i>
             </div>
-            <span class="text-sm font-semibold text-white">Crypto</span>
+            <span class="text-xs font-semibold text-white">Crypto</span>
           </div>
           <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
         </a>
 
-        <a href="deposit-detail.html?coin=KRAKEN&network=TRANSFER" class="channel-item">
+        <a href="/deposit-detail?coin=KRAKEN&network=TRANSFER" class="channel-row">
           <div class="flex items-center space-x-3">
             <div class="w-8 h-8 rounded-full bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 text-xs font-bold">
               <i class="fa-solid fa-water"></i>
             </div>
-            <span class="text-sm font-semibold text-white">Kraken</span>
+            <span class="text-xs font-semibold text-white">Kraken</span>
           </div>
           <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
         </a>
       </div>
     </section>
-
   </main>
 
-  <!-- Persistent Bottom Navigation Bar -->
   <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
-    <a href="home.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/home" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-house text-base mb-0.5"></i>
       <span>Home</span>
     </a>
-    <a href="market.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/market" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
       <span>Market</span>
     </a>
-    <a href="trade.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/trade" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-right-left text-base mb-0.5"></i>
       <span>Trade</span>
     </a>
-    <a href="staking.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/staking" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
       <span>Staking</span>
     </a>
-    <a href="assets.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/assets" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-wallet text-base mb-0.5"></i>
       <span>Assets</span>
     </a>
   </nav>
 
   <script>
-    function buildDepositNextUrl(coin, network, id = '') {
+    function buildDetailHref(coin, network = '', id = '') {
       const params = new URLSearchParams();
-      params.set('coin', String(coin || '').toUpperCase());
+      params.set('coin', String(coin || 'USDC').toUpperCase());
       if (network) params.set('network', String(network).toUpperCase());
       if (id) params.set('id', String(id).toLowerCase());
-      return `deposit-detail.html?${params.toString()}`;
+      return `/deposit-detail?${params.toString()}`;
     }
 
-    function renderBadgeIcon(label, bgClass, textClass) {
-      return `
-        <div class="w-8 h-8 rounded-full ${bgClass} flex items-center justify-center ${textClass} font-extrabold text-[11px] shrink-0">
-          ${label}
-        </div>
-      `;
-    }
-
-    function renderChannelRow({ title, subtitle, href, logoUrl, badgeHtml }) {
-      return `
-        <a href="${href}" class="channel-item">
-          <div class="flex items-center space-x-3 min-w-0">
-            ${
-              logoUrl
-                ? `<img src="${logoUrl}" alt="${title}" class="w-8 h-8 rounded-full bg-[#0B0E11] object-cover shrink-0" />`
-                : badgeHtml
-            }
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-white truncate">${title}</div>
-              ${subtitle ? `<div class="text-[11px] text-gray-400 truncate">${subtitle}</div>` : ''}
-            </div>
-          </div>
-          <i class="fa-solid fa-chevron-right text-xs text-gray-500 ml-2 shrink-0"></i>
-        </a>
-      `;
-    }
-
-    function renderRechargeChannels(liveCoins = []) {
-      const container = document.getElementById('recharge-channel-list');
-      if (!container) return;
+    function renderRechargeChannels(coins = []) {
+      const listEl = document.getElementById('recharge-channel-list');
+      const countEl = document.getElementById('channel-live-count');
+      if (!listEl) return;
 
       const bySymbol = new Map();
-      for (const c of liveCoins) {
+      for (const c of coins) {
         const sym = String(c?.symbol || '').toUpperCase();
-        if (sym && !bySymbol.has(sym)) {
-          bySymbol.set(sym, c);
-        }
+        if (sym && !bySymbol.has(sym)) bySymbol.set(sym, c);
       }
 
-      const tetherLogo = bySymbol.get('USDT')?.image || '';
-      const btcLogo = bySymbol.get('BTC')?.image || '';
-      const ethLogo = bySymbol.get('ETH')?.image || '';
-      const usdcLogo = bySymbol.get('USDC')?.image || '';
-
-      const primaryChannels = [
-        renderChannelRow({
+      const coreChannels = [
+        {
           title: 'USDT (TRC-20)',
           subtitle: 'TRON Network',
-          href: buildDepositNextUrl('USDT', 'TRC20', 'tether'),
-          logoUrl: tetherLogo,
-          badgeHtml: renderBadgeIcon('T', 'bg-rose-500/20 border border-rose-500/40', 'text-rose-400')
-        }),
-        renderChannelRow({
+          href: buildDetailHref('USDT', 'TRC20', 'tether'),
+          logo: bySymbol.get('USDT')?.image || '',
+          badge: 'T',
+          badgeBg: 'bg-rose-500/20 border-rose-500/40 text-rose-400'
+        },
+        {
           title: 'USDT (ERC-20)',
           subtitle: 'Ethereum Network',
-          href: buildDepositNextUrl('USDT', 'ERC20', 'tether'),
-          logoUrl: tetherLogo,
-          badgeHtml: renderBadgeIcon('T', 'bg-emerald-500/20 border border-emerald-500/40', 'text-emerald-400')
-        }),
-        renderChannelRow({
+          href: buildDetailHref('USDT', 'ERC20', 'tether'),
+          logo: bySymbol.get('USDT')?.image || '',
+          badge: 'T',
+          badgeBg: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+        },
+        {
           title: 'BTC',
           subtitle: bySymbol.get('BTC')?.name || 'Bitcoin',
-          href: buildDepositNextUrl('BTC', 'BTC', 'bitcoin'),
-          logoUrl: btcLogo,
-          badgeHtml: renderBadgeIcon('B', 'bg-amber-500/20 border border-amber-500/40', 'text-amber-400')
-        }),
-        renderChannelRow({
+          href: buildDetailHref('BTC', 'BTC', 'bitcoin'),
+          logo: bySymbol.get('BTC')?.image || '',
+          badge: 'B',
+          badgeBg: 'bg-amber-500/20 border-amber-500/40 text-amber-400'
+        },
+        {
           title: 'ETH',
           subtitle: bySymbol.get('ETH')?.name || 'Ethereum',
-          href: buildDepositNextUrl('ETH', 'ERC20', 'ethereum'),
-          logoUrl: ethLogo,
-          badgeHtml: renderBadgeIcon('E', 'bg-indigo-500/20 border border-indigo-500/40', 'text-indigo-400')
-        }),
-        renderChannelRow({
+          href: buildDetailHref('ETH', 'ERC20', 'ethereum'),
+          logo: bySymbol.get('ETH')?.image || '',
+          badge: 'E',
+          badgeBg: 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400'
+        },
+        {
           title: 'USDC',
           subtitle: bySymbol.get('USDC')?.name || 'USD Coin',
-          href: buildDepositNextUrl('USDC', 'ERC20', 'usd-coin'),
-          logoUrl: usdcLogo,
-          badgeHtml: renderBadgeIcon('$', 'bg-sky-500/20 border border-sky-500/40', 'text-sky-400')
-        })
+          href: buildDetailHref('USDC', 'ERC20', 'usd-coin'),
+          logo: bySymbol.get('USDC')?.image || '',
+          badge: '$',
+          badgeBg: 'bg-sky-500/20 border-sky-500/40 text-sky-400'
+        }
       ];
 
-      const excludedSymbols = new Set(['USDT', 'BTC', 'ETH', 'USDC']);
-      const extraCoins = liveCoins
-        .filter((c) => {
-          const sym = String(c?.symbol || '').toUpperCase();
-          return sym && !excludedSymbols.has(sym) && Number(c?.price) > 0;
-        })
+      const excluded = new Set(['USDT', 'BTC', 'ETH', 'USDC']);
+      const extraRows = coins
+        .filter((c) => c?.symbol && !excluded.has(String(c.symbol).toUpperCase()) && Number(c.price) > 0)
         .slice(0, 15)
         .map((c) => {
           const sym = String(c.symbol).toUpperCase();
-          return renderChannelRow({
+          return {
             title: sym,
             subtitle: c.name || sym,
-            href: buildDepositNextUrl(sym, 'MAINNET', c.id || sym.toLowerCase()),
-            logoUrl: c.image || '',
-            badgeHtml: renderBadgeIcon(sym.slice(0, 2), 'bg-emerald-500/15 border border-emerald-500/30', 'text-emerald-400')
-          });
+            href: buildDetailHref(sym, 'MAINNET', c.id || sym.toLowerCase()),
+            logo: c.image || '',
+            badge: sym.slice(0, 2),
+            badgeBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+          };
         });
 
-      container.innerHTML = [...primaryChannels, ...extraCoins].join('');
-    }
+      listEl.innerHTML = [...coreChannels, ...extraRows]
+        .map(
+          (item) => `
+          <a href="${item.href}" class="channel-row">
+            <div class="flex items-center space-x-3 min-w-0">
+              ${
+                item.logo
+                  ? `<img src="${item.logo}" alt="${item.title}" class="w-8 h-8 rounded-full bg-[#0B0E11] object-cover shrink-0" />`
+                  : `<div class="w-8 h-8 rounded-full border ${item.badgeBg} flex items-center justify-center font-extrabold text-[11px] shrink-0">${item.badge}</div>`
+              }
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${item.title}</div>
+                <div class="text-[11px] text-gray-400 truncate">${item.subtitle}</div>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-xs text-gray-500 shrink-0"></i>
+          </a>
+        `
+        )
+        .join('');
 
-    async function loadLiveDepositCoins() {
-      const badgeEl = document.getElementById('deposit-live-badge');
-      renderRechargeChannels([]);
-
-      try {
-        const res = await fetch('/api/market/prices', { cache: 'no-store' });
-        const json = await res.json();
-        const list = Array.isArray(json)
-          ? json
-          : Array.isArray(json?.data)
-          ? json.data
-          : [];
-
-        if (res.ok && list.length > 0) {
-          renderRechargeChannels(list);
-          if (badgeEl) badgeEl.textContent = `${list.length} live coins`;
-        } else if (badgeEl) {
-          badgeEl.textContent = 'Core channels ready';
-        }
-      } catch {
-        if (badgeEl) badgeEl.textContent = 'Core channels ready';
+      if (countEl) {
+        countEl.textContent = coins.length > 0 ? `${coins.length} live coins` : 'Core channels';
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('deposit-back-btn')?.addEventListener('click', () => {
-        if (window.history.length > 1) {
-          window.history.back();
-        } else {
-          window.location.href = 'home.html';
+    async function loadChannels() {
+      renderRechargeChannels([]);
+      try {
+        const res = await fetch('/api/market/prices', { cache: 'no-store' });
+        const json = await res.json();
+        const list = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
+        if (res.ok && list.length > 0) {
+          renderRechargeChannels(list);
         }
-      });
+      } catch {
+        // Core channels remain clickable
+      }
+    }
 
-      loadLiveDepositCoins();
-    });
+    document.addEventListener('DOMContentLoaded', loadChannels);
   </script>
 </body>
 </html>
