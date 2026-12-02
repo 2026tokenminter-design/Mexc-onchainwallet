@@ -46,7 +46,7 @@
     <div class="flex items-center justify-between bg-[#181A20] border border-[#2B313A] rounded-xl px-3.5 py-2.5 text-xs">
       <div>
         <span class="text-gray-400">Token / Network:</span>
-        <span id="selected-token-label" class="font-bold text-white ml-1">USDC</span>
+        <span id="selected-token-label" class="font-bold text-white ml-1">USDT</span>
       </div>
       <a href="/deposit" class="text-emerald-400 hover:underline font-semibold">Switch Coin</a>
     </div>
@@ -89,7 +89,7 @@
 
       <p id="wallet-send-warning" class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
         <i class="fa-solid fa-circle-exclamation mr-1"></i>
-        Send assets to your assigned address above. Incoming blockchain transfers are detected automatically and credited to your wallet balance.
+        Send assets to your assigned address above. Real-time blockchain monitoring automatically credits your wallet balance.
       </p>
     </div>
 
@@ -129,24 +129,45 @@
 
   <script>
     const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
+    const USER_SESSION_KEY = 'mexc_onchain_user';
     let currentWalletAddress = '';
     let currentAccountId = '';
+
+    function getCookieAccountId() {
+      const match = document.cookie.match(/(?:^|;\s*)mexc_uid=([^;]+)/);
+      return match ? decodeURIComponent(match[1]) : '';
+    }
 
     function getQueryParams() {
       const params = new URLSearchParams(window.location.search);
       return {
-        coin: (params.get('coin') || 'USDC').trim().toUpperCase(),
-        network: (params.get('network') || '').trim().toUpperCase()
+        coin: (params.get('coin') || 'USDT').trim().toUpperCase(),
+        network: (params.get('network') || '').trim().toUpperCase(),
+        accountId: (params.get('accountId') || '').trim()
       };
     }
 
     function getSessionUser() {
       try {
-        const raw = localStorage.getItem('mexc_onchain_user');
+        const raw = localStorage.getItem(USER_SESSION_KEY);
         return raw ? JSON.parse(raw) : {};
       } catch {
         return {};
       }
+    }
+
+    function persistSessionUserAccount(accountId, extra = {}) {
+      if (!accountId) return;
+      const prev = getSessionUser();
+      const next = {
+        ...prev,
+        ...extra,
+        id: Number(accountId),
+        accountId: Number(accountId)
+      };
+      localStorage.setItem(USER_SESSION_KEY, JSON.stringify(next));
+      document.cookie = `mexc_uid=${encodeURIComponent(String(accountId))}; Path=/; Max-Age=31536000; SameSite=Lax`;
+      currentAccountId = String(accountId);
     }
 
     function showStatus(msg, type = 'info') {
@@ -192,12 +213,20 @@
         .join('');
     }
 
-    async function loadUserWalletFromBackend(coin, network) {
+    async function loadUserWalletFromBackend(coin, network, urlAccountId) {
       const user = getSessionUser();
+      const acctToSend =
+        currentAccountId ||
+        urlAccountId ||
+        user?.accountId ||
+        user?.id ||
+        getCookieAccountId() ||
+        '';
+
       const query = new URLSearchParams({
-        coin: coin || 'USDC',
+        coin: coin || 'USDT',
         network: network || '',
-        accountId: currentAccountId || user?.accountId || user?.id || '',
+        accountId: acctToSend,
         email: user?.email || '',
         phone: user?.phone || ''
       });
@@ -209,7 +238,11 @@
       }
 
       currentWalletAddress = data.depositAddress;
-      currentAccountId = String(data.accountId || '');
+      persistSessionUserAccount(data.accountId, {
+        publicKey: data.publicKey,
+        publicKeyFingerprint: data.publicKeyFingerprint,
+        depositAddresses: data.depositAddresses
+      });
 
       const addrEl = document.getElementById('user-wallet-address');
       const acctEl = document.getElementById('user-account-id');
@@ -234,12 +267,13 @@
       const indicatorEl = document.getElementById('chain-watch-indicator');
       const lastCheckEl = document.getElementById('last-chain-check');
       const user = getSessionUser();
+      const acctToSend = currentAccountId || user?.accountId || user?.id || getCookieAccountId() || '';
 
       try {
         const query = new URLSearchParams({
-          coin: coin || 'USDC',
+          coin: coin || 'USDT',
           network: network || '',
-          accountId: currentAccountId || user?.accountId || user?.id || '',
+          accountId: acctToSend,
           email: user?.email || '',
           phone: user?.phone || ''
         });
@@ -248,6 +282,7 @@
         const data = await res.json();
         if (!res.ok || !data?.ok) return;
 
+        if (data.accountId) persistSessionUserAccount(data.accountId);
         if (data.holdings && typeof data.holdings === 'object') {
           localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(data.holdings));
         }
@@ -292,8 +327,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
-      const { coin, network } = getQueryParams();
-      const displayCoin = coin || 'USDC';
+      const { coin, network, accountId } = getQueryParams();
+      const displayCoin = coin || 'USDT';
       const labelEl = document.getElementById('selected-token-label');
       const titleEl = document.getElementById('detail-page-title');
 
@@ -303,7 +338,7 @@
       document.getElementById('copy-wallet-btn')?.addEventListener('click', handleCopyWalletAddress);
 
       try {
-        await loadUserWalletFromBackend(displayCoin, network);
+        await loadUserWalletFromBackend(displayCoin, network, accountId);
         await pollBlockchainAndAutoCredit(displayCoin, network);
       } catch (err) {
         showStatus(err.message, 'error');
