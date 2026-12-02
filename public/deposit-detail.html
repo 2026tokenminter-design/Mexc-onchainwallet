@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEXC-Onchain - Deposit Wallet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body {
+      background-color: #0B0E11;
+      color: #EAECEF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #181A20;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #2B313A;
+      border-radius: 4px;
+    }
+  </style>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="/js/theme.js"></script>
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] border-x border-[#2B313A]/40 shadow-2xl">
+
+  <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
+    <div class="flex items-center space-x-2.5">
+      <a href="/deposit" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Back to Deposit">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </a>
+      <h1 id="detail-page-title" class="text-base font-bold text-white">Deposit Wallet</h1>
+    </div>
+    <a href="/assets" class="text-xs font-semibold text-emerald-500 hover:underline">
+      View Assets <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i>
+    </a>
+  </header>
+
+  <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-4 pb-20">
+    <div id="wallet-status" class="hidden p-2.5 rounded-xl text-xs border"></div>
+
+    <div class="flex items-center justify-between bg-[#181A20] border border-[#2B313A] rounded-xl px-3.5 py-2.5 text-xs">
+      <div>
+        <span class="text-gray-400">Token / Network:</span>
+        <span id="selected-token-label" class="font-bold text-white ml-1">USDC</span>
+      </div>
+      <a href="/deposit" class="text-emerald-400 hover:underline font-semibold">Switch Coin</a>
+    </div>
+
+    <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-gray-400">Your Deposit Wallet Address</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">
+          Active
+        </span>
+      </div>
+
+      <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 flex items-center justify-between gap-2">
+        <code id="user-wallet-address" class="text-xs text-white font-mono break-all select-all">Loading user wallet...</code>
+        <button
+          type="button"
+          id="copy-wallet-btn"
+          class="shrink-0 px-3 py-1.5 rounded-lg bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] text-xs font-semibold text-emerald-400 transition"
+          aria-label="Copy wallet address"
+        >
+          <i id="copy-wallet-icon" class="fa-regular fa-copy mr-1"></i>
+          <span id="copy-wallet-label">Copy</span>
+        </button>
+      </div>
+
+      <div class="bg-[#0B0E11]/80 border border-[#2B313A]/70 rounded-xl p-2.5 text-[11px] space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="text-gray-400">Account ID:</span>
+          <span id="user-account-id" class="font-bold text-white">--</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-gray-400 shrink-0">Public Key ID:</span>
+          <code id="user-key-fingerprint" class="text-emerald-400 truncate">--</code>
+        </div>
+      </div>
+
+      <p id="wallet-send-warning" class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
+        <i class="fa-solid fa-circle-exclamation mr-1"></i>
+        Send assets to your assigned address above and confirm your transfer below to credit your Assets balance.
+      </p>
+    </div>
+
+    <form id="confirm-transfer-form" class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="text-xs font-bold text-white">Confirm Transfer &amp; Credit Assets</div>
+
+      <div>
+        <label for="transfer-coin-select" class="block text-xs text-gray-400 mb-1">Select Asset</label>
+        <select
+          id="transfer-coin-select"
+          class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+        >
+          <option value="usd-coin" data-symbol="USDC" data-price="1">USDC — USD Coin ($1.00)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="transfer-amount-input" class="block text-xs text-gray-400 mb-1">Transferred Amount</label>
+        <input
+          type="number"
+          id="transfer-amount-input"
+          step="any"
+          min="0"
+          placeholder="0.00"
+          class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
+        />
+      </div>
+
+      <div class="flex items-center justify-between bg-[#0B0E11] border border-[#2B313A]/60 rounded-xl px-3 py-2 text-xs">
+        <span class="text-gray-400">Estimated USD Value</span>
+        <span id="transfer-usd-preview" class="font-bold text-white">$0.00</span>
+      </div>
+
+      <button
+        type="submit"
+        class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition"
+      >
+        <i class="fa-solid fa-check mr-1"></i>I Have Sent Transfer — Add to Assets
+      </button>
+    </form>
+  </main>
+
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
+    <a href="/home" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-house text-base mb-0.5"></i>
+      <span>Home</span>
+    </a>
+    <a href="/market" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
+      <span>Market</span>
+    </a>
+    <a href="/trade" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
+      <span>Trade</span>
+    </a>
+    <a href="/staking" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
+      <span>Staking</span>
+    </a>
+    <a href="/assets" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
+      <span>Assets</span>
+    </a>
+  </nav>
+
+  <script>
+    const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
+    let liveCoins = [];
+    let currentWalletAddress = '';
+    let currentAccountId = '';
+
+    function getQueryParams() {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        coin: (params.get('coin') || 'USDC').trim().toUpperCase(),
+        network: (params.get('network') || '').trim().toUpperCase(),
+        id: (params.get('id') || '').trim().toLowerCase()
+      };
+    }
+
+    function getSessionUser() {
+      try {
+        const raw = localStorage.getItem('mexc_onchain_user');
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function loadHoldings() {
+      try {
+        const raw = localStorage.getItem(HOLDINGS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveHoldings(holdings) {
+      localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(holdings));
+    }
+
+    function formatUsd(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '$0.00';
+      if (num >= 1) {
+        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return '$' + num.toFixed(6);
+    }
+
+    function showStatus(msg, type = 'info') {
+      const el = document.getElementById('wallet-status');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.className = 'hidden p-2.5 rounded-xl text-xs border';
+        return;
+      }
+      const map = {
+        error: 'bg-red-500/10 text-red-400 border-red-500/30',
+        success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+        info: 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+      };
+      el.textContent = msg;
+      el.className = `p-2.5 rounded-xl text-xs border ${map[type] || map.info}`;
+    }
+
+    async function loadUserWalletFromBackend(coin, network) {
+      const user = getSessionUser();
+      const query = new URLSearchParams({
+        coin: coin || 'USDC',
+        network: network || '',
+        accountId: user?.accountId || user?.id || '',
+        email: user?.email || '',
+        phone: user?.phone || ''
+      });
+
+      const res = await fetch(`/api/wallet/deposit?${query.toString()}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok || !data?.ok || !data?.depositAddress) {
+        throw new Error(data?.error || 'Failed to load user wallet address from server');
+      }
+
+      currentWalletAddress = data.depositAddress;
+      currentAccountId = String(data.accountId || '');
+
+      const addrEl = document.getElementById('user-wallet-address');
+      const acctEl = document.getElementById('user-account-id');
+      const fpEl = document.getElementById('user-key-fingerprint');
+      const warnEl = document.getElementById('wallet-send-warning');
+
+      if (addrEl) addrEl.textContent = currentWalletAddress;
+      if (acctEl) acctEl.textContent = currentAccountId || '--';
+      if (fpEl) fpEl.textContent = data.publicKeyFingerprint || '--';
+      if (warnEl) {
+        const netText = network ? ` (${network})` : '';
+        warnEl.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i>Send <span class="font-semibold">${coin}${netText}</span> to <span class="font-semibold">${currentWalletAddress}</span> and confirm your transfer below to credit your Assets balance.`;
+      }
+    }
+
+    function getSelectedAssetOption() {
+      const select = document.getElementById('transfer-coin-select');
+      if (!select) return null;
+      const found = liveCoins.find((c) => c.id === select.value);
+      if (found) return found;
+      const opt = select.options[select.selectedIndex];
+      if (!opt) return null;
+      return {
+        id: opt.value,
+        symbol: opt.dataset.symbol || opt.value.toUpperCase(),
+        name: opt.textContent,
+        price: Number(opt.dataset.price || 0)
+      };
+    }
+
+    function updateUsdPreview() {
+      const asset = getSelectedAssetOption();
+      const amt = parseFloat(document.getElementById('transfer-amount-input')?.value);
+      const previewEl = document.getElementById('transfer-usd-preview');
+      if (!previewEl) return;
+
+      if (!asset || !Number.isFinite(amt) || amt <= 0) {
+        previewEl.textContent = '$0.00';
+        return;
+      }
+      previewEl.textContent = formatUsd(amt * Number(asset.price || 0));
+    }
+
+    function populateCoinSelect(coins, preferredCoin, preferredId) {
+      const select = document.getElementById('transfer-coin-select');
+      if (!select || !Array.isArray(coins) || coins.length === 0) return;
+
+      select.innerHTML = coins
+        .map(
+          (c) =>
+            `<option value="${c.id}" data-symbol="${c.symbol}" data-price="${c.price}">${c.symbol} — ${c.name} (${formatUsd(c.price)})</option>`
+        )
+        .join('');
+
+      const match =
+        (preferredId && coins.find((c) => c.id.toLowerCase() === preferredId.toLowerCase())) ||
+        (preferredCoin && coins.find((c) => String(c.symbol || '').toUpperCase() === preferredCoin.toUpperCase())) ||
+        coins[0];
+
+      if (match) {
+        select.value = match.id;
+      }
+      updateUsdPreview();
+    }
+
+    async function loadMarketPrices(preferredCoin, preferredId) {
+      try {
+        const res = await fetch('/api/market/prices', { cache: 'no-store' });
+        const json = await res.json();
+        const list = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
+        if (res.ok && list.length > 0) {
+          liveCoins = list;
+          populateCoinSelect(liveCoins, preferredCoin, preferredId);
+        }
+      } catch {
+        // Keep default option if market endpoint is temporarily unreachable
+      }
+    }
+
+    async function handleCopyWalletAddress() {
+      if (!currentWalletAddress) return;
+      const labelEl = document.getElementById('copy-wallet-label');
+      const iconEl = document.getElementById('copy-wallet-icon');
+      try {
+        await navigator.clipboard.writeText(currentWalletAddress);
+      } catch {
+        const temp = document.createElement('textarea');
+        temp.value = currentWalletAddress;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+
+      if (labelEl) labelEl.textContent = 'Copied';
+      if (iconEl) iconEl.className = 'fa-solid fa-check mr-1';
+      setTimeout(() => {
+        if (labelEl) labelEl.textContent = 'Copy';
+        if (iconEl) iconEl.className = 'fa-regular fa-copy mr-1';
+      }, 1500);
+    }
+
+    async function handleConfirmTransfer(e) {
+      e.preventDefault();
+      const asset = getSelectedAssetOption();
+      const inputEl = document.getElementById('transfer-amount-input');
+      const amount = parseFloat(inputEl?.value);
+
+      if (!asset) {
+        showStatus('Please select a valid asset.', 'error');
+        return;
+      }
+      if (!Number.isFinite(amount) || amount <= 0) {
+        showStatus('Please enter a valid transferred amount greater than 0.', 'error');
+        return;
+      }
+
+      const holdings = loadHoldings();
+      const currentQty = Number(holdings[asset.id] || 0);
+      const updatedQty = currentQty + amount;
+      holdings[asset.id] = updatedQty;
+      saveHoldings(holdings);
+
+      const user = getSessionUser();
+      try {
+        await fetch('/api/deposit/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            accountId: currentAccountId || user?.accountId || user?.id || '',
+            email: user?.email || '',
+            coin: asset.symbol,
+            amount
+          })
+        });
+      } catch {
+        // Local balance already saved
+      }
+
+      if (inputEl) inputEl.value = '';
+      updateUsdPreview();
+      showStatus(
+        `Confirmed +${amount} ${asset.symbol} to ${currentWalletAddress}. Updated ${asset.symbol} balance: ${updatedQty}.`,
+        'success'
+      );
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const { coin, network, id } = getQueryParams();
+      const displayCoin = coin || 'USDC';
+      const labelEl = document.getElementById('selected-token-label');
+      const titleEl = document.getElementById('detail-page-title');
+
+      if (labelEl) {
+        labelEl.textContent = network ? `${displayCoin} (${network})` : displayCoin;
+      }
+      if (titleEl) {
+        titleEl.textContent = `${displayCoin} Deposit`;
+      }
+
+      document.getElementById('copy-wallet-btn')?.addEventListener('click', handleCopyWalletAddress);
+      document.getElementById('transfer-coin-select')?.addEventListener('change', updateUsdPreview);
+      document.getElementById('transfer-amount-input')?.addEventListener('input', updateUsdPreview);
+      document.getElementById('confirm-transfer-form')?.addEventListener('submit', handleConfirmTransfer);
+
+      try {
+        await loadUserWalletFromBackend(displayCoin, network);
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+
+      await loadMarketPrices(displayCoin, id);
+    });
+  </script>
+</body>
+</html>
