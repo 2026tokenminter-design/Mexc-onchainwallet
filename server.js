@@ -21,16 +21,40 @@ const config = {
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
   adminPanelToken: process.env.ADMIN_PANEL_TOKEN || '',
   alchemyApiKey: process.env.ALCHEMY_API_KEY || '',
-  trongridApiKey: process.env.TRONGRID_API_KEY || ''
+  trongridApiKey: process.env.TRONGRID_API_KEY || '',
+  walletEncryptionKey: process.env.WALLET_ENCRYPTION_KEY || ''
 };
 
 const OTP_TTL_MS = 30 * 60 * 1000;
 const USDC_ERC20_CONTRACT = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 const USDT_ERC20_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
-const USDT_TRC20_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 
 app.set('trust proxy', 1);
 app.use(express.json());
+
+function parseCookies(req) {
+  const header = req.headers?.cookie || '';
+  const map = {};
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = decodeURIComponent(part.slice(idx + 1).trim());
+      map[k] = v;
+    }
+  }
+  return map;
+}
+
+function setAccountCookie(res, accountId) {
+  const cleanId = String(accountId || '').trim();
+  if (!cleanId) return;
+  const maxAge = 365 * 24 * 60 * 60;
+  res.setHeader(
+    'Set-Cookie',
+    `mexc_uid=${encodeURIComponent(cleanId)}; Path=/; Max-Age=${maxAge}; SameSite=Lax`
+  );
+}
 
 function pruneExpiredOtps(emailOtps) {
   const now = Date.now();
@@ -47,14 +71,29 @@ function pruneExpiredOtps(emailOtps) {
   return cleaned;
 }
 
+function encryptPrivateKeyIfConfigured(privateKeyDerBase64) {
+  if (!config.walletEncryptionKey) {
+    return privateKeyDerBase64;
+  }
+  const key = crypto.createHash('sha256').update(config.walletEncryptionKey).digest();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(privateKeyDerBase64, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `enc:v1:${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('base64')}`;
+}
+
 function generateUserWalletMaterial(seedContext = '') {
-  const { publicKey } = crypto.generateKeyPairSync('ed25519', {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519', {
     publicKeyEncoding: { type: 'spki', format: 'der' },
     privateKeyEncoding: { type: 'pkcs8', format: 'der' }
   });
 
   const publicKeyHex = publicKey.toString('hex');
   const publicKeyBase64 = publicKey.toString('base64');
+  const privateKeyBase64 = privateKey.toString('base64');
+  const encryptedPrivateKey = encryptPrivateKeyIfConfigured(privateKeyBase64);
+
   const digest = crypto
     .createHash('sha256')
     .update(`${seedContext}:${publicKeyHex}:${crypto.randomBytes(8).toString('hex')}`)
@@ -81,6 +120,7 @@ function generateUserWalletMaterial(seedContext = '') {
 
   return {
     keyAlgorithm: 'ed25519',
+    privateKey: encryptedPrivateKey,
     publicKey: publicKeyHex,
     publicKeyBase64,
     publicKeyFingerprint: `PUB-${digest.slice(0, 16).toUpperCase()}`,
@@ -98,18 +138,22 @@ function generateUserWalletMaterial(seedContext = '') {
 
 function normalizeUserRecord(user, fallbackId = 108000) {
   const accountId = Number(user?.accountId ?? user?.id) || fallbackId;
-  const baseWallet = generateUserWalletMaterial(`acct-${accountId}`);
+  const hasStoredWallet = Boolean(user?.publicKey && user?.privateKey && user?.depositAddresses);
+  const generated = hasStoredWallet ? null : generateUserWalletMaterial(`acct-${accountId}`);
+
+  const baseDepositAddrs = generated ? generated.depositAddresses : {};
   const existingDepositAddrs =
     user?.depositAddresses && typeof user.depositAddresses === 'object'
       ? user.depositAddresses
       : {};
 
   const mergedDepositAddresses = {
-    ...baseWallet.depositAddresses,
+    ...baseDepositAddrs,
     ...existingDepositAddrs
   };
   if (!mergedDepositAddresses.USDC) {
-    mergedDepositAddresses.USDC = mergedDepositAddresses.DEFAULT || baseWallet.depositAddresses.USDC;
+    mergedDepositAddresses.USDC =
+      mergedDepositAddresses.DEFAULT || generated?.depositAddresses?.USDC || '';
   }
 
   return {
@@ -118,10 +162,11 @@ function normalizeUserRecord(user, fallbackId = 108000) {
     accountId,
     verified: Boolean(user?.verified),
     vipLevel: Number.isFinite(Number(user?.vipLevel)) ? Number(user.vipLevel) : 0,
-    keyAlgorithm: user?.keyAlgorithm || baseWallet.keyAlgorithm,
-    publicKey: user?.publicKey || baseWallet.publicKey,
-    publicKeyBase64: user?.publicKeyBase64 || baseWallet.publicKeyBase64,
-    publicKeyFingerprint: user?.publicKeyFingerprint || baseWallet.publicKeyFingerprint,
+    keyAlgorithm: user?.keyAlgorithm || generated?.keyAlgorithm || 'ed25519',
+    privateKey: user?.privateKey || generated?.privateKey,
+    publicKey: user?.publicKey || generated?.publicKey,
+    publicKeyBase64: user?.publicKeyBase64 || generated?.publicKeyBase64,
+    publicKeyFingerprint: user?.publicKeyFingerprint || generated?.publicKeyFingerprint,
     depositAddresses: mergedDepositAddresses,
     holdings:
       user?.holdings && typeof user.holdings === 'object' && !Array.isArray(user.holdings)
@@ -262,11 +307,8 @@ function resolveOrCreateUserWallet(db, { accountId, email, phone } = {}) {
     return { user: normalized, created: false };
   }
 
-  const assignedId =
-    cleanId && /^\d+$/.test(cleanId) ? Number(cleanId) : Number(db.nextAccountId) || 108000;
-  if (assignedId >= db.nextAccountId) {
-    db.nextAccountId = assignedId + 1;
-  }
+  const assignedId = Number(db.nextAccountId) || 108000;
+  db.nextAccountId = assignedId + 1;
 
   const newUser = normalizeUserRecord(
     {
@@ -286,6 +328,19 @@ function resolveOrCreateUserWallet(db, { accountId, email, phone } = {}) {
 
   db.users.push(newUser);
   return { user: newUser, created: true };
+}
+
+function getEffectiveUserLookup(req) {
+  const cookies = parseCookies(req);
+  const accountId =
+    req.query?.accountId ||
+    req.body?.accountId ||
+    req.headers['x-account-id'] ||
+    cookies.mexc_uid ||
+    '';
+  const email = req.query?.email || req.body?.email || '';
+  const phone = req.query?.phone || req.body?.phone || '';
+  return { accountId, email, phone };
 }
 
 function resolveDepositAddressForAsset(user, coin = 'USDC', network = '') {
@@ -382,6 +437,34 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+function decodeBase58TronAddress(address) {
+  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  const clean = String(address || '').trim();
+  if (!clean) return null;
+
+  let num = 0n;
+  for (const ch of clean) {
+    const idx = alphabet.indexOf(ch);
+    if (idx === -1) return null;
+    num = num * 58n + BigInt(idx);
+  }
+
+  let hex = num.toString(16);
+  if (hex.length % 2 !== 0) hex = '0' + hex;
+
+  let leadingZeros = 0;
+  for (const ch of clean) {
+    if (ch === '1') leadingZeros += 1;
+    else break;
+  }
+
+  const fullHex = ('00'.repeat(leadingZeros) + hex).toLowerCase();
+  if (fullHex.length < 50) return null;
+  const payloadHex = fullHex.slice(0, 42);
+  if (!payloadHex.startsWith('41')) return null;
+  return payloadHex;
 }
 
 async function fetchBtcTransfers(address) {
@@ -498,76 +581,6 @@ async function fetchEvmNativeAndTokenTransfers(address, coin = 'ETH') {
   return transfers;
 }
 
-async function fetchTronTransfers(address, coin = 'USDT') {
-  const cleanAddr = String(address || '').trim();
-  if (!cleanAddr || !cleanAddr.startsWith('T')) return [];
-
-  const headers = { Accept: 'application/json' };
-  if (config.trongridApiKey) {
-    headers['TRON-PRO-API-KEY'] = config.trongridApiKey;
-  }
-
-  const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(cleanAddr)}/transactions/trc20?only_confirmed=true&limit=20`;
-  try {
-    const res = await fetchWithTimeout(url, { headers }, 8000);
-    if (!res.ok) return [];
-    const json = await res.json();
-    const list = Array.isArray(json?.data) ? json.data : [];
-    const incoming = [];
-
-    for (const item of list) {
-      const toAddr = String(item?.to || '').trim();
-      const contractAddr = String(item?.token_info?.address || '').trim();
-      if (toAddr !== cleanAddr) continue;
-      if (coin === 'USDT' && contractAddr && contractAddr !== USDT_TRC20_CONTRACT) continue;
-
-      const decimals = Number(item?.token_info?.decimals ?? 6);
-      const rawVal = Number(item?.value || 0);
-      const amount = rawVal / Math.pow(10, decimals);
-      if (amount > 0 && item?.transaction_id) {
-        incoming.push({
-          txId: `TRC20:${item.transaction_id}`,
-          symbol: String(item?.token_info?.symbol || coin || 'USDT').toUpperCase(),
-          amount: Number(amount.toFixed(6)),
-          confirmed: true
-        });
-      }
-    }
-    return incoming;
-  } catch {
-    return [];
-  }
-}
-
-function decodeBase58TronAddress(address) {
-  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  const clean = String(address || '').trim();
-  if (!clean) return null;
-
-  let num = 0n;
-  for (const ch of clean) {
-    const idx = alphabet.indexOf(ch);
-    if (idx === -1) return null;
-    num = num * 58n + BigInt(idx);
-  }
-
-  let hex = num.toString(16);
-  if (hex.length % 2 !== 0) hex = '0' + hex;
-
-  let leadingZeros = 0;
-  for (const ch of clean) {
-    if (ch === '1') leadingZeros += 1;
-    else break;
-  }
-
-  const fullHex = ('00'.repeat(leadingZeros) + hex).toLowerCase();
-  // Base58Check payload is 21 bytes (42 hex chars: 0x41 + 20-byte address) + 4-byte checksum (8 hex chars)
-  if (fullHex.length < 50) return null;
-  const payloadHex = fullHex.slice(0, 42);
-  if (!payloadHex.startsWith('41')) return null;
-  return payloadHex;
-}
-
 async function fetchAlchemyIncomingTransfers(address, coin = 'ETH') {
   const cleanAddr = String(address || '').trim().toLowerCase();
   if (!config.alchemyApiKey || !/^0x[a-f0-9]{40}$/.test(cleanAddr)) return [];
@@ -660,7 +673,6 @@ async function fetchAlchemyTronTransfers(address, coin = 'USDT') {
     return transfers;
   }
 
-  // TRC-20 USDT (TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t -> hex 41a614f803b6fd780986a42c78ec9c7f77e6ded13c)
   const usdtTronHex = '41a614f803b6fd780986a42c78ec9c7f77e6ded13c';
   const paramPadded = tronHexAddr.slice(2).toLowerCase().padStart(64, '0');
 
@@ -867,6 +879,7 @@ app.post('/api/auth/register', (req, res) => {
       delete db.emailOtps[email];
     }
     writeDb(db);
+    setAccountCookie(res, newUser.accountId);
 
     return res.status(201).json({
       success: true,
@@ -928,6 +941,7 @@ app.post('/api/auth/login', (req, res) => {
       db.users[idx] = ensuredUser;
       writeDb(db);
     }
+    setAccountCookie(res, ensuredUser.accountId);
 
     return res.status(200).json({
       success: true,
@@ -948,15 +962,14 @@ app.post('/api/auth/login', (req, res) => {
 
 app.get('/api/wallet/deposit', (req, res) => {
   try {
-    const accountId = req.query.accountId || req.headers['x-account-id'] || '';
-    const email = req.query.email || '';
-    const phone = req.query.phone || '';
+    const { accountId, email, phone } = getEffectiveUserLookup(req);
     const coin = String(req.query.coin || 'USDC').trim().toUpperCase();
     const network = String(req.query.network || '').trim().toUpperCase();
 
     const db = readDb();
     const { user, created } = resolveOrCreateUserWallet(db, { accountId, email, phone });
     if (created) writeDb(db);
+    setAccountCookie(res, user.accountId);
 
     const depositAddress = resolveDepositAddressForAsset(user, coin, network);
 
@@ -981,16 +994,15 @@ app.get('/api/wallet/deposit', (req, res) => {
 
 app.get('/api/wallet/deposit/watch', async (req, res) => {
   try {
-    const accountId = req.query.accountId || req.headers['x-account-id'] || '';
-    const email = req.query.email || '';
-    const phone = req.query.phone || '';
+    const { accountId, email, phone } = getEffectiveUserLookup(req);
     const coin = String(req.query.coin || 'USDC').trim().toUpperCase();
     const network = String(req.query.network || '').trim().toUpperCase();
 
     const db = readDb();
     const { user } = resolveOrCreateUserWallet(db, { accountId, email, phone });
-    const depositAddress = resolveDepositAddressForAsset(user, coin, network);
+    setAccountCookie(res, user.accountId);
 
+    const depositAddress = resolveDepositAddressForAsset(user, coin, network);
     const detected = await detectIncomingBlockchainTransfers(user, coin, network);
     const creditedSet = new Set(user.creditedTxIds || []);
     const newlyCredited = [];
@@ -1047,13 +1059,11 @@ app.get('/api/wallet/deposit/watch', async (req, res) => {
 
 app.post('/api/wallet/public-key', (req, res) => {
   try {
-    const accountId = req.body?.accountId || req.headers['x-account-id'] || '';
-    const email = req.body?.email || '';
-    const phone = req.body?.phone || '';
-
+    const { accountId, email, phone } = getEffectiveUserLookup(req);
     const db = readDb();
     const { user } = resolveOrCreateUserWallet(db, { accountId, email, phone });
     writeDb(db);
+    setAccountCookie(res, user.accountId);
 
     return res.json({
       ok: true,
@@ -1097,11 +1107,11 @@ app.get('/api/wallet/public-key/:accountId', (req, res) => {
 
 app.get('/api/account/assets', (req, res) => {
   try {
-    const accountId = req.query.accountId || req.headers['x-account-id'] || '';
-    const email = req.query.email || '';
+    const { accountId, email, phone } = getEffectiveUserLookup(req);
     const db = readDb();
-    const { user, created } = resolveOrCreateUserWallet(db, { accountId, email });
+    const { user, created } = resolveOrCreateUserWallet(db, { accountId, email, phone });
     if (created) writeDb(db);
+    setAccountCookie(res, user.accountId);
 
     return res.json({
       ok: true,
@@ -1121,8 +1131,7 @@ app.get('/api/account/assets', (req, res) => {
 
 app.post('/api/account/assets/sync', (req, res) => {
   try {
-    const accountId = req.body?.accountId || req.headers['x-account-id'] || '';
-    const email = req.body?.email || '';
+    const { accountId, email, phone } = getEffectiveUserLookup(req);
     const incoming = req.body?.holdings;
 
     if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
@@ -1139,7 +1148,7 @@ app.post('/api/account/assets/sync', (req, res) => {
     }
 
     const db = readDb();
-    const { user } = resolveOrCreateUserWallet(db, { accountId, email });
+    const { user } = resolveOrCreateUserWallet(db, { accountId, email, phone });
     user.holdings = sanitized;
     user.updatedAt = new Date().toISOString();
 
@@ -1290,7 +1299,8 @@ app.get('/api/health', (req, res) => {
       resendFromEmail: config.resendFromEmail,
       adminPanelConfigured: Boolean(config.adminPanelToken),
       alchemyConfigured: Boolean(config.alchemyApiKey),
-      trongridConfigured: Boolean(config.trongridApiKey)
+      trongridConfigured: Boolean(config.trongridApiKey),
+      walletEncryptionConfigured: Boolean(config.walletEncryptionKey)
     },
     timestamp: new Date().toISOString()
   });
@@ -1662,4 +1672,3 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
-
