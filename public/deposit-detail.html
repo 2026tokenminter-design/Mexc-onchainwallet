@@ -55,7 +55,7 @@
       <div class="flex items-center justify-between">
         <span class="text-xs text-gray-400">Your Deposit Wallet Address</span>
         <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">
-          Active
+          Auto-Credit Active
         </span>
       </div>
 
@@ -81,51 +81,27 @@
           <span class="text-gray-400 shrink-0">Public Key ID:</span>
           <code id="user-key-fingerprint" class="text-emerald-400 truncate">--</code>
         </div>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2B313A]/50">
+          <span class="text-gray-400 shrink-0">Blockchain Monitor:</span>
+          <span id="chain-watch-indicator" class="text-emerald-400 font-semibold">Watching live chain...</span>
+        </div>
       </div>
 
       <p id="wallet-send-warning" class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
         <i class="fa-solid fa-circle-exclamation mr-1"></i>
-        Send assets to your assigned address above and confirm your transfer below to credit your Assets balance.
+        Send assets to your assigned address above. Incoming blockchain transfers are detected automatically and credited to your wallet balance.
       </p>
     </div>
 
-    <form id="confirm-transfer-form" class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
-      <div class="text-xs font-bold text-white">Confirm Transfer &amp; Credit Assets</div>
-
-      <div>
-        <label for="transfer-coin-select" class="block text-xs text-gray-400 mb-1">Select Asset</label>
-        <select
-          id="transfer-coin-select"
-          class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-        >
-          <option value="usd-coin" data-symbol="USDC" data-price="1">USDC — USD Coin ($1.00)</option>
-        </select>
+    <section class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-white">Recent Auto-Credited Deposits</span>
+        <span id="last-chain-check" class="text-[10px] text-gray-400">--</span>
       </div>
-
-      <div>
-        <label for="transfer-amount-input" class="block text-xs text-gray-400 mb-1">Transferred Amount</label>
-        <input
-          type="number"
-          id="transfer-amount-input"
-          step="any"
-          min="0"
-          placeholder="0.00"
-          class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
-        />
+      <div id="auto-deposit-history" class="space-y-2 text-xs text-gray-400">
+        No incoming blockchain transfers credited yet.
       </div>
-
-      <div class="flex items-center justify-between bg-[#0B0E11] border border-[#2B313A]/60 rounded-xl px-3 py-2 text-xs">
-        <span class="text-gray-400">Estimated USD Value</span>
-        <span id="transfer-usd-preview" class="font-bold text-white">$0.00</span>
-      </div>
-
-      <button
-        type="submit"
-        class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition"
-      >
-        <i class="fa-solid fa-check mr-1"></i>I Have Sent Transfer — Add to Assets
-      </button>
-    </form>
+    </section>
   </main>
 
   <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
@@ -153,7 +129,6 @@
 
   <script>
     const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
-    let liveCoins = [];
     let currentWalletAddress = '';
     let currentAccountId = '';
 
@@ -161,8 +136,7 @@
       const params = new URLSearchParams(window.location.search);
       return {
         coin: (params.get('coin') || 'USDC').trim().toUpperCase(),
-        network: (params.get('network') || '').trim().toUpperCase(),
-        id: (params.get('id') || '').trim().toLowerCase()
+        network: (params.get('network') || '').trim().toUpperCase()
       };
     }
 
@@ -173,30 +147,6 @@
       } catch {
         return {};
       }
-    }
-
-    function loadHoldings() {
-      try {
-        const raw = localStorage.getItem(HOLDINGS_STORAGE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' ? parsed : {};
-      } catch {
-        return {};
-      }
-    }
-
-    function saveHoldings(holdings) {
-      localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(holdings));
-    }
-
-    function formatUsd(value) {
-      const num = Number(value);
-      if (!Number.isFinite(num)) return '$0.00';
-      if (num >= 1) {
-        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-      return '$' + num.toFixed(6);
     }
 
     function showStatus(msg, type = 'info') {
@@ -216,12 +166,38 @@
       el.className = `p-2.5 rounded-xl text-xs border ${map[type] || map.info}`;
     }
 
+    function renderDepositHistory(historyList = []) {
+      const el = document.getElementById('auto-deposit-history');
+      if (!el) return;
+      if (!Array.isArray(historyList) || historyList.length === 0) {
+        el.innerHTML = '<div class="text-xs text-gray-400">No incoming blockchain transfers credited yet.</div>';
+        return;
+      }
+      el.innerHTML = historyList
+        .slice(0, 10)
+        .map(
+          (item) => `
+          <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-2.5 flex items-center justify-between text-[11px]">
+            <div class="min-w-0">
+              <div class="font-bold text-emerald-400">+${item.amount} ${item.coin}</div>
+              <div class="text-gray-500 truncate font-mono">${item.txId}</div>
+            </div>
+            <div class="text-right text-gray-400 shrink-0 ml-2">
+              <div class="text-white font-semibold">${item.network || 'CHAIN'}</div>
+              <div class="text-[10px]">${new Date(item.creditedAt).toLocaleTimeString()}</div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
     async function loadUserWalletFromBackend(coin, network) {
       const user = getSessionUser();
       const query = new URLSearchParams({
         coin: coin || 'USDC',
         network: network || '',
-        accountId: user?.accountId || user?.id || '',
+        accountId: currentAccountId || user?.accountId || user?.id || '',
         email: user?.email || '',
         phone: user?.phone || ''
       });
@@ -245,71 +221,50 @@
       if (fpEl) fpEl.textContent = data.publicKeyFingerprint || '--';
       if (warnEl) {
         const netText = network ? ` (${network})` : '';
-        warnEl.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i>Send <span class="font-semibold">${coin}${netText}</span> to <span class="font-semibold">${currentWalletAddress}</span> and confirm your transfer below to credit your Assets balance.`;
+        warnEl.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i>Send <span class="font-semibold">${coin}${netText}</span> to <span class="font-semibold">${currentWalletAddress}</span>. Real-time blockchain monitoring automatically credits your wallet balance.`;
       }
-    }
 
-    function getSelectedAssetOption() {
-      const select = document.getElementById('transfer-coin-select');
-      if (!select) return null;
-      const found = liveCoins.find((c) => c.id === select.value);
-      if (found) return found;
-      const opt = select.options[select.selectedIndex];
-      if (!opt) return null;
-      return {
-        id: opt.value,
-        symbol: opt.dataset.symbol || opt.value.toUpperCase(),
-        name: opt.textContent,
-        price: Number(opt.dataset.price || 0)
-      };
-    }
-
-    function updateUsdPreview() {
-      const asset = getSelectedAssetOption();
-      const amt = parseFloat(document.getElementById('transfer-amount-input')?.value);
-      const previewEl = document.getElementById('transfer-usd-preview');
-      if (!previewEl) return;
-
-      if (!asset || !Number.isFinite(amt) || amt <= 0) {
-        previewEl.textContent = '$0.00';
-        return;
+      if (data.holdings && typeof data.holdings === 'object') {
+        localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(data.holdings));
       }
-      previewEl.textContent = formatUsd(amt * Number(asset.price || 0));
+      renderDepositHistory(data.depositHistory || []);
     }
 
-    function populateCoinSelect(coins, preferredCoin, preferredId) {
-      const select = document.getElementById('transfer-coin-select');
-      if (!select || !Array.isArray(coins) || coins.length === 0) return;
+    async function pollBlockchainAndAutoCredit(coin, network) {
+      const indicatorEl = document.getElementById('chain-watch-indicator');
+      const lastCheckEl = document.getElementById('last-chain-check');
+      const user = getSessionUser();
 
-      select.innerHTML = coins
-        .map(
-          (c) =>
-            `<option value="${c.id}" data-symbol="${c.symbol}" data-price="${c.price}">${c.symbol} — ${c.name} (${formatUsd(c.price)})</option>`
-        )
-        .join('');
-
-      const match =
-        (preferredId && coins.find((c) => c.id.toLowerCase() === preferredId.toLowerCase())) ||
-        (preferredCoin && coins.find((c) => String(c.symbol || '').toUpperCase() === preferredCoin.toUpperCase())) ||
-        coins[0];
-
-      if (match) {
-        select.value = match.id;
-      }
-      updateUsdPreview();
-    }
-
-    async function loadMarketPrices(preferredCoin, preferredId) {
       try {
-        const res = await fetch('/api/market/prices', { cache: 'no-store' });
-        const json = await res.json();
-        const list = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
-        if (res.ok && list.length > 0) {
-          liveCoins = list;
-          populateCoinSelect(liveCoins, preferredCoin, preferredId);
+        const query = new URLSearchParams({
+          coin: coin || 'USDC',
+          network: network || '',
+          accountId: currentAccountId || user?.accountId || user?.id || '',
+          email: user?.email || '',
+          phone: user?.phone || ''
+        });
+
+        const res = await fetch(`/api/wallet/deposit/watch?${query.toString()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) return;
+
+        if (data.holdings && typeof data.holdings === 'object') {
+          localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(data.holdings));
         }
+        renderDepositHistory(data.depositHistory || []);
+
+        if (Array.isArray(data.newlyCredited) && data.newlyCredited.length > 0) {
+          const first = data.newlyCredited[0];
+          showStatus(
+            `Blockchain transfer detected and auto-credited: +${first.amount} ${first.coin} (${first.txId}).`,
+            'success'
+          );
+        }
+
+        if (indicatorEl) indicatorEl.textContent = 'Live chain synced';
+        if (lastCheckEl) lastCheckEl.textContent = `Checked ${new Date().toLocaleTimeString()}`;
       } catch {
-        // Keep default option if market endpoint is temporarily unreachable
+        if (indicatorEl) indicatorEl.textContent = 'Retrying chain poll...';
       }
     }
 
@@ -336,76 +291,25 @@
       }, 1500);
     }
 
-    async function handleConfirmTransfer(e) {
-      e.preventDefault();
-      const asset = getSelectedAssetOption();
-      const inputEl = document.getElementById('transfer-amount-input');
-      const amount = parseFloat(inputEl?.value);
-
-      if (!asset) {
-        showStatus('Please select a valid asset.', 'error');
-        return;
-      }
-      if (!Number.isFinite(amount) || amount <= 0) {
-        showStatus('Please enter a valid transferred amount greater than 0.', 'error');
-        return;
-      }
-
-      const holdings = loadHoldings();
-      const currentQty = Number(holdings[asset.id] || 0);
-      const updatedQty = currentQty + amount;
-      holdings[asset.id] = updatedQty;
-      saveHoldings(holdings);
-
-      const user = getSessionUser();
-      try {
-        await fetch('/api/deposit/confirm', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            accountId: currentAccountId || user?.accountId || user?.id || '',
-            email: user?.email || '',
-            coin: asset.symbol,
-            amount
-          })
-        });
-      } catch {
-        // Local balance already saved
-      }
-
-      if (inputEl) inputEl.value = '';
-      updateUsdPreview();
-      showStatus(
-        `Confirmed +${amount} ${asset.symbol} to ${currentWalletAddress}. Updated ${asset.symbol} balance: ${updatedQty}.`,
-        'success'
-      );
-    }
-
     document.addEventListener('DOMContentLoaded', async () => {
-      const { coin, network, id } = getQueryParams();
+      const { coin, network } = getQueryParams();
       const displayCoin = coin || 'USDC';
       const labelEl = document.getElementById('selected-token-label');
       const titleEl = document.getElementById('detail-page-title');
 
-      if (labelEl) {
-        labelEl.textContent = network ? `${displayCoin} (${network})` : displayCoin;
-      }
-      if (titleEl) {
-        titleEl.textContent = `${displayCoin} Deposit`;
-      }
+      if (labelEl) labelEl.textContent = network ? `${displayCoin} (${network})` : displayCoin;
+      if (titleEl) titleEl.textContent = `${displayCoin} Deposit`;
 
       document.getElementById('copy-wallet-btn')?.addEventListener('click', handleCopyWalletAddress);
-      document.getElementById('transfer-coin-select')?.addEventListener('change', updateUsdPreview);
-      document.getElementById('transfer-amount-input')?.addEventListener('input', updateUsdPreview);
-      document.getElementById('confirm-transfer-form')?.addEventListener('submit', handleConfirmTransfer);
 
       try {
         await loadUserWalletFromBackend(displayCoin, network);
+        await pollBlockchainAndAutoCredit(displayCoin, network);
       } catch (err) {
         showStatus(err.message, 'error');
       }
 
-      await loadMarketPrices(displayCoin, id);
+      setInterval(() => pollBlockchainAndAutoCredit(displayCoin, network), 15000);
     });
   </script>
 </body>
