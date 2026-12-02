@@ -19,10 +19,15 @@ const config = {
   alphaVantageKey: process.env.ALPHA_VANTAGE_KEY || '',
   resendApiKey: process.env.RESEND_API_KEY || '',
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
-  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || ''
+  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || '',
+  alchemyApiKey: process.env.ALCHEMY_API_KEY || '',
+  trongridApiKey: process.env.TRONGRID_API_KEY || ''
 };
 
 const OTP_TTL_MS = 30 * 60 * 1000;
+const USDC_ERC20_CONTRACT = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+const USDT_ERC20_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+const USDT_TRC20_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 
 app.set('trust proxy', 1);
 app.use(express.json());
@@ -121,7 +126,9 @@ function normalizeUserRecord(user, fallbackId = 108000) {
     holdings:
       user?.holdings && typeof user.holdings === 'object' && !Array.isArray(user.holdings)
         ? user.holdings
-        : {}
+        : {},
+    creditedTxIds: Array.isArray(user?.creditedTxIds) ? user.creditedTxIds : [],
+    depositHistory: Array.isArray(user?.depositHistory) ? user.depositHistory : []
   };
 }
 
@@ -270,6 +277,8 @@ function resolveOrCreateUserWallet(db, { accountId, email, phone } = {}) {
       verified: false,
       vipLevel: 0,
       holdings: {},
+      creditedTxIds: [],
+      depositHistory: [],
       createdAt: new Date().toISOString()
     },
     assignedId
@@ -296,6 +305,23 @@ function resolveDepositAddressForAsset(user, coin = 'USDC', network = '') {
   return addrs[sym] || addrs.DEFAULT;
 }
 
+function mapSymbolToHoldingKey(symbol = 'USDC') {
+  const sym = String(symbol || 'USDC').trim().toUpperCase();
+  const map = {
+    BTC: 'bitcoin',
+    ETH: 'ethereum',
+    USDT: 'tether',
+    USDC: 'usd-coin',
+    BNB: 'binancecoin',
+    XRP: 'ripple',
+    SOL: 'solana',
+    TRX: 'tron',
+    DOGE: 'dogecoin',
+    ADA: 'cardano'
+  };
+  return map[sym] || sym.toLowerCase();
+}
+
 function sanitizePublicUserView(user) {
   const normalized = normalizeUserRecord(user, user.accountId);
   return {
@@ -312,6 +338,7 @@ function sanitizePublicUserView(user) {
     publicKeyFingerprint: normalized.publicKeyFingerprint,
     depositAddresses: normalized.depositAddresses,
     holdings: normalized.holdings,
+    depositHistory: normalized.depositHistory,
     createdAt: normalized.createdAt || null
   };
 }
@@ -355,6 +382,342 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+async function fetchBtcTransfers(address) {
+  const cleanAddr = String(address || '').trim();
+  if (!cleanAddr) return [];
+  const url = `https://blockstream.info/api/address/${encodeURIComponent(cleanAddr)}/txs`;
+  const res = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 8000);
+  if (!res.ok) return [];
+  const txs = await res.json();
+  if (!Array.isArray(txs)) return [];
+
+  const incoming = [];
+  for (const tx of txs) {
+    if (!tx?.txid || !Array.isArray(tx.vout)) continue;
+    let satsReceived = 0;
+    for (const out of tx.vout) {
+      if (String(out?.scriptpubkey_address || '').trim() === cleanAddr) {
+        satsReceived += Number(out?.value || 0);
+      }
+    }
+    const btcAmount = satsReceived / 1e8;
+    if (btcAmount > 0) {
+      incoming.push({
+        txId: `BTC:${tx.txid}`,
+        symbol: 'BTC',
+        amount: Number(btcAmount.toFixed(8)),
+        confirmed: Boolean(tx?.status?.confirmed)
+      });
+    }
+  }
+  return incoming;
+}
+
+async function fetchEvmNativeAndTokenTransfers(address, coin = 'ETH') {
+  const cleanAddr = String(address || '').trim().toLowerCase();
+  if (!cleanAddr || !/^0x[a-f0-9]{40}$/.test(cleanAddr)) return [];
+
+  const rpcUrl = config.alchemyApiKey
+    ? `https://eth-mainnet.g.alchemy.com/v2/${encodeURIComponent(config.alchemyApiKey)}`
+    : 'https://ethereum-rpc.publicnode.com';
+
+  const sym = String(coin || 'ETH').toUpperCase();
+  const transfers = [];
+
+  try {
+    const balRes = await fetchWithTimeout(
+      rpcUrl,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'eth_getBalance',
+          params: [cleanAddr, 'latest']
+        })
+      },
+      8000
+    );
+    const balJson = await balRes.json();
+    const wei = BigInt(balJson?.result || '0x0');
+    if (wei > 0n && sym === 'ETH') {
+      const ethAmount = Number(wei) / 1e18;
+      if (ethAmount > 0) {
+        transfers.push({
+          txId: `ETH_BAL:${cleanAddr}:${wei.toString()}`,
+          symbol: 'ETH',
+          amount: Number(ethAmount.toFixed(8)),
+          confirmed: true
+        });
+      }
+    }
+  } catch {
+    // Ignore RPC transient error
+  }
+
+  if (sym === 'USDC' || sym === 'USDT') {
+    const contract = sym === 'USDC' ? USDC_ERC20_CONTRACT : USDT_ERC20_CONTRACT;
+    const paddedAddr = cleanAddr.replace(/^0x/, '').padStart(64, '0');
+    const dataPayload = `0x70a08231${paddedAddr}`;
+    try {
+      const tokRes = await fetchWithTimeout(
+        rpcUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'eth_call',
+            params: [{ to: contract, data: dataPayload }, 'latest']
+          })
+        },
+        8000
+      );
+      const tokJson = await tokRes.json();
+      const rawUnits = BigInt(tokJson?.result || '0x0');
+      if (rawUnits > 0n) {
+        const tokenAmount = Number(rawUnits) / 1e6;
+        if (tokenAmount > 0) {
+          transfers.push({
+            txId: `${sym}_ERC20_BAL:${cleanAddr}:${rawUnits.toString()}`,
+            symbol: sym,
+            amount: Number(tokenAmount.toFixed(6)),
+            confirmed: true
+          });
+        }
+      }
+    } catch {
+      // Ignore token RPC transient error
+    }
+  }
+
+  return transfers;
+}
+
+async function fetchTronTransfers(address, coin = 'USDT') {
+  const cleanAddr = String(address || '').trim();
+  if (!cleanAddr || !cleanAddr.startsWith('T')) return [];
+
+  const headers = { Accept: 'application/json' };
+  if (config.trongridApiKey) {
+    headers['TRON-PRO-API-KEY'] = config.trongridApiKey;
+  }
+
+  const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(cleanAddr)}/transactions/trc20?only_confirmed=true&limit=20`;
+  try {
+    const res = await fetchWithTimeout(url, { headers }, 8000);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const list = Array.isArray(json?.data) ? json.data : [];
+    const incoming = [];
+
+    for (const item of list) {
+      const toAddr = String(item?.to || '').trim();
+      const contractAddr = String(item?.token_info?.address || '').trim();
+      if (toAddr !== cleanAddr) continue;
+      if (coin === 'USDT' && contractAddr && contractAddr !== USDT_TRC20_CONTRACT) continue;
+
+      const decimals = Number(item?.token_info?.decimals ?? 6);
+      const rawVal = Number(item?.value || 0);
+      const amount = rawVal / Math.pow(10, decimals);
+      if (amount > 0 && item?.transaction_id) {
+        incoming.push({
+          txId: `TRC20:${item.transaction_id}`,
+          symbol: String(item?.token_info?.symbol || coin || 'USDT').toUpperCase(),
+          amount: Number(amount.toFixed(6)),
+          confirmed: true
+        });
+      }
+    }
+    return incoming;
+  } catch {
+    return [];
+  }
+}
+
+function decodeBase58TronAddress(address) {
+  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  const clean = String(address || '').trim();
+  if (!clean) return null;
+
+  let num = 0n;
+  for (const ch of clean) {
+    const idx = alphabet.indexOf(ch);
+    if (idx === -1) return null;
+    num = num * 58n + BigInt(idx);
+  }
+
+  let hex = num.toString(16);
+  if (hex.length % 2 !== 0) hex = '0' + hex;
+
+  let leadingZeros = 0;
+  for (const ch of clean) {
+    if (ch === '1') leadingZeros += 1;
+    else break;
+  }
+
+  const fullHex = ('00'.repeat(leadingZeros) + hex).toLowerCase();
+  // Base58Check payload is 21 bytes (42 hex chars: 0x41 + 20-byte address) + 4-byte checksum (8 hex chars)
+  if (fullHex.length < 50) return null;
+  const payloadHex = fullHex.slice(0, 42);
+  if (!payloadHex.startsWith('41')) return null;
+  return payloadHex;
+}
+
+async function fetchAlchemyIncomingTransfers(address, coin = 'ETH') {
+  const cleanAddr = String(address || '').trim().toLowerCase();
+  if (!config.alchemyApiKey || !/^0x[a-f0-9]{40}$/.test(cleanAddr)) return [];
+
+  const url = `https://eth-mainnet.g.alchemy.com/v2/${encodeURIComponent(config.alchemyApiKey)}`;
+  const sym = String(coin || 'ETH').toUpperCase();
+  const categories = sym === 'ETH' ? ['external', 'internal'] : ['erc20'];
+
+  const filter = {
+    fromBlock: '0x0',
+    toAddress: cleanAddr,
+    category: categories,
+    excludeZeroValue: true
+  };
+
+  if (sym === 'USDC') filter.contractAddresses = [USDC_ERC20_CONTRACT];
+  if (sym === 'USDT') filter.contractAddresses = [USDT_ERC20_CONTRACT];
+
+  try {
+    const res = await fetchWithTimeout(
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'alchemy_getAssetTransfers',
+          params: [filter]
+        })
+      },
+      8000
+    );
+    if (!res.ok) return [];
+    const json = await res.json();
+    const transfers = Array.isArray(json?.result?.transfers) ? json.result.transfers : [];
+
+    return transfers
+      .filter((t) => t?.hash && Number(t?.value) > 0)
+      .map((t) => ({
+        txId: `ALCHEMY:${t.hash}:${t.uniqueId || ''}`,
+        symbol: String(t.asset || sym).toUpperCase(),
+        amount: Number(Number(t.value).toFixed(8)),
+        confirmed: true
+      }));
+  } catch {
+    return [];
+  }
+}
+
+async function fetchAlchemyTronTransfers(address, coin = 'USDT') {
+  const cleanAddr = String(address || '').trim();
+  const tronHexAddr = decodeBase58TronAddress(cleanAddr);
+  if (!tronHexAddr) return [];
+
+  const baseUrl = config.alchemyApiKey
+    ? `https://tron-mainnet.g.alchemy.com/v2/${encodeURIComponent(config.alchemyApiKey)}`
+    : 'https://api.trongrid.io';
+
+  const sym = String(coin || 'USDT').toUpperCase();
+  const transfers = [];
+
+  if (sym === 'TRX') {
+    try {
+      const res = await fetchWithTimeout(
+        `${baseUrl}/wallet/getaccount`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ address: tronHexAddr, visible: false })
+        },
+        8000
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const sun = BigInt(data?.balance || 0);
+        if (sun > 0n) {
+          const trxAmt = Number(sun) / 1e6;
+          transfers.push({
+            txId: `ALCHEMY_TRON_TRX:${cleanAddr}:${sun.toString()}`,
+            symbol: 'TRX',
+            amount: Number(trxAmt.toFixed(6)),
+            confirmed: true
+          });
+        }
+      }
+    } catch {
+      // Ignore transient TRON RPC error
+    }
+    return transfers;
+  }
+
+  // TRC-20 USDT (TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t -> hex 41a614f803b6fd780986a42c78ec9c7f77e6ded13c)
+  const usdtTronHex = '41a614f803b6fd780986a42c78ec9c7f77e6ded13c';
+  const paramPadded = tronHexAddr.slice(2).toLowerCase().padStart(64, '0');
+
+  try {
+    const res = await fetchWithTimeout(
+      `${baseUrl}/wallet/triggersmartcontract`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          owner_address: tronHexAddr,
+          contract_address: usdtTronHex,
+          function_selector: 'balanceOf(address)',
+          parameter: paramPadded,
+          visible: false
+        })
+      },
+      8000
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const rawHex = Array.isArray(data?.constant_result) ? data.constant_result[0] : '';
+      if (rawHex) {
+        const rawUnits = BigInt('0x' + rawHex);
+        if (rawUnits > 0n) {
+          const usdtAmt = Number(rawUnits) / 1e6;
+          transfers.push({
+            txId: `ALCHEMY_TRON_USDT:${cleanAddr}:${rawUnits.toString()}`,
+            symbol: 'USDT',
+            amount: Number(usdtAmt.toFixed(6)),
+            confirmed: true
+          });
+        }
+      }
+    }
+  } catch {
+    // Ignore transient TRON TRC-20 error
+  }
+
+  return transfers;
+}
+
+async function detectIncomingBlockchainTransfers(user, coin = 'USDC', network = '') {
+  const sym = String(coin || 'USDC').trim().toUpperCase();
+  const net = String(network || '').trim().toUpperCase();
+  const address = resolveDepositAddressForAsset(user, sym, net);
+
+  if (sym === 'BTC' || net === 'BTC') {
+    return fetchBtcTransfers(address);
+  }
+  if (net.includes('TRC') || sym === 'TRX') {
+    return fetchAlchemyTronTransfers(address, sym === 'TRX' ? 'TRX' : 'USDT');
+  }
+  if (config.alchemyApiKey) {
+    return fetchAlchemyIncomingTransfers(address, sym);
+  }
+  return fetchEvmNativeAndTokenTransfers(address, sym);
 }
 
 app.use((req, res, next) => {
@@ -492,6 +855,8 @@ app.post('/api/auth/register', (req, res) => {
         verified: false,
         vipLevel: 0,
         holdings: {},
+        creditedTxIds: [],
+        depositHistory: [],
         createdAt: new Date().toISOString()
       },
       accountId
@@ -604,11 +969,79 @@ app.get('/api/wallet/deposit', (req, res) => {
       depositAddress,
       publicKey: user.publicKey,
       publicKeyFingerprint: user.publicKeyFingerprint,
-      depositAddresses: user.depositAddresses
+      depositAddresses: user.depositAddresses,
+      holdings: user.holdings || {},
+      depositHistory: user.depositHistory || []
     });
   } catch (err) {
     console.error('[/api/wallet/deposit error]:', err.message);
     return res.status(500).json({ ok: false, error: 'Unable to load user deposit wallet' });
+  }
+});
+
+app.get('/api/wallet/deposit/watch', async (req, res) => {
+  try {
+    const accountId = req.query.accountId || req.headers['x-account-id'] || '';
+    const email = req.query.email || '';
+    const phone = req.query.phone || '';
+    const coin = String(req.query.coin || 'USDC').trim().toUpperCase();
+    const network = String(req.query.network || '').trim().toUpperCase();
+
+    const db = readDb();
+    const { user } = resolveOrCreateUserWallet(db, { accountId, email, phone });
+    const depositAddress = resolveDepositAddressForAsset(user, coin, network);
+
+    const detected = await detectIncomingBlockchainTransfers(user, coin, network);
+    const creditedSet = new Set(user.creditedTxIds || []);
+    const newlyCredited = [];
+
+    for (const tx of detected) {
+      if (!tx?.txId || !Number.isFinite(Number(tx.amount)) || Number(tx.amount) <= 0) continue;
+      if (creditedSet.has(tx.txId)) continue;
+
+      const holdingKey = mapSymbolToHoldingKey(tx.symbol || coin);
+      const prevQty = Number(user.holdings?.[holdingKey] || 0);
+      user.holdings[holdingKey] = Number((prevQty + Number(tx.amount)).toFixed(8));
+      creditedSet.add(tx.txId);
+
+      const entry = {
+        txId: tx.txId,
+        coin: (tx.symbol || coin).toUpperCase(),
+        network: network || 'MAINNET',
+        address: depositAddress,
+        amount: Number(tx.amount),
+        creditedAt: new Date().toISOString()
+      };
+      user.depositHistory = [entry, ...(user.depositHistory || [])].slice(0, 50);
+      newlyCredited.push(entry);
+    }
+
+    user.creditedTxIds = Array.from(creditedSet);
+    user.updatedAt = new Date().toISOString();
+
+    const idx = db.users.findIndex((u) => String(u.accountId) === String(user.accountId));
+    if (idx !== -1) db.users[idx] = user;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      success: true,
+      accountId: user.accountId,
+      coin,
+      network: network || 'MAINNET',
+      depositAddress,
+      newlyCredited,
+      holdings: user.holdings || {},
+      depositHistory: user.depositHistory || [],
+      checkedAt: new Date().toISOString(),
+      providersConfigured: {
+        alchemy: Boolean(config.alchemyApiKey),
+        trongrid: Boolean(config.trongridApiKey)
+      }
+    });
+  } catch (err) {
+    console.error('[/api/wallet/deposit/watch error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to poll blockchain deposits' });
   }
 });
 
@@ -674,6 +1107,7 @@ app.get('/api/account/assets', (req, res) => {
       ok: true,
       accountId: user.accountId,
       holdings: user.holdings || {},
+      depositHistory: user.depositHistory || [],
       publicKey: user.publicKey,
       publicKeyFingerprint: user.publicKeyFingerprint,
       usdcDepositAddress: user.depositAddresses.USDC,
@@ -722,41 +1156,6 @@ app.post('/api/account/assets/sync', (req, res) => {
   } catch (err) {
     console.error('[/api/account/assets/sync error]:', err.message);
     return res.status(500).json({ ok: false, error: 'Unable to sync account assets' });
-  }
-});
-
-app.post('/api/deposit/confirm', (req, res) => {
-  try {
-    const accountId = req.body?.accountId || req.headers['x-account-id'] || '';
-    const email = req.body?.email || '';
-    const coin = String(req.body?.coin || 'USDC').trim().toLowerCase();
-    const amount = Number(req.body?.amount);
-
-    if (!coin || !Number.isFinite(amount) || amount <= 0) {
-      return res.status(400).json({ ok: false, error: 'Valid coin and positive amount are required' });
-    }
-
-    const db = readDb();
-    const { user } = resolveOrCreateUserWallet(db, { accountId, email });
-    const currentQty = Number(user.holdings?.[coin] || 0);
-    user.holdings[coin] = Number((currentQty + amount).toFixed(8));
-    user.updatedAt = new Date().toISOString();
-
-    const idx = db.users.findIndex((u) => String(u.accountId) === String(user.accountId));
-    if (idx !== -1) db.users[idx] = user;
-    writeDb(db);
-
-    return res.json({
-      ok: true,
-      success: true,
-      accountId: user.accountId,
-      coin: coin.toUpperCase(),
-      creditedAmount: amount,
-      holdings: user.holdings
-    });
-  } catch (err) {
-    console.error('[/api/deposit/confirm error]:', err.message);
-    return res.status(500).json({ ok: false, error: 'Unable to confirm deposit' });
   }
 });
 
@@ -889,7 +1288,9 @@ app.get('/api/health', (req, res) => {
       alphaVantageConfigured: Boolean(config.alphaVantageKey),
       resendConfigured: Boolean(config.resendApiKey),
       resendFromEmail: config.resendFromEmail,
-      adminPanelConfigured: Boolean(config.adminPanelToken)
+      adminPanelConfigured: Boolean(config.adminPanelToken),
+      alchemyConfigured: Boolean(config.alchemyApiKey),
+      trongridConfigured: Boolean(config.trongridApiKey)
     },
     timestamp: new Date().toISOString()
   });
@@ -1261,3 +1662,4 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
