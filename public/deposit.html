@@ -241,5 +241,50 @@
 
     document.addEventListener('DOMContentLoaded', loadChannels);
   </script>
+<script>
+(function () {
+  const USER_KEY = 'mexc_onchain_user';
+  function getCookieId() {
+    const m = document.cookie.match(/(?:^|;\s*)mexc_uid=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function getStoredUser() {
+    try { return JSON.parse(localStorage.getItem(USER_KEY) || '{}'); } catch { return {}; }
+  }
+  async function lockSingleAccountId() {
+    const user = getStoredUser();
+    const existingId = user.accountId || user.id || getCookieId() || '';
+    const qs = new URLSearchParams({
+      coin: 'USDT',
+      accountId: existingId,
+      email: user.email || '',
+      phone: user.phone || ''
+    });
+    try {
+      const res = await fetch(`/api/wallet/deposit?${qs.toString()}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data && data.ok && data.accountId) {
+        const merged = {
+          ...user,
+          id: Number(data.accountId),
+          accountId: Number(data.accountId),
+          publicKey: data.publicKey,
+          publicKeyFingerprint: data.publicKeyFingerprint,
+          depositAddresses: data.depositAddresses
+        };
+        localStorage.setItem(USER_KEY, JSON.stringify(merged));
+        document.cookie = `mexc_uid=${encodeURIComponent(String(data.accountId))}; Path=/; Max-Age=31536000; SameSite=Lax`;
+        document.querySelectorAll('a[href*="deposit-detail"]').forEach((link) => {
+          const url = new URL(link.getAttribute('href'), window.location.origin);
+          url.searchParams.set('accountId', String(data.accountId));
+          link.setAttribute('href', url.pathname + url.search);
+        });
+      }
+    } catch (_) {}
+  }
+  document.addEventListener('DOMContentLoaded', lockSingleAccountId);
+})();
+</script>
 </body>
 </html>
+
