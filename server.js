@@ -18,7 +18,8 @@ const config = {
   coingeckoApiKey: process.env.COINGECKO_API_KEY || '',
   alphaVantageKey: process.env.ALPHA_VANTAGE_KEY || '',
   resendApiKey: process.env.RESEND_API_KEY || '',
-  resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>'
+  resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
+  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || ''
 };
 
 const OTP_TTL_MS = 30 * 60 * 1000;
@@ -41,6 +42,95 @@ function pruneExpiredOtps(emailOtps) {
   return cleaned;
 }
 
+function generateUserWalletMaterial(seedContext = '') {
+  const { publicKey } = crypto.generateKeyPairSync('ed25519', {
+    publicKeyEncoding: {
+      type: 'spki',
+      format: 'der'
+    },
+    privateKeyEncoding: {
+      type: 'pkcs8',
+      format: 'der'
+    }
+  });
+
+  const publicKeyHex = publicKey.toString('hex');
+  const publicKeyBase64 = publicKey.toString('base64');
+  const digest = crypto
+    .createHash('sha256')
+    .update(`${seedContext}:${publicKeyHex}:${crypto.randomBytes(8).toString('hex')}`)
+    .digest('hex');
+
+  const evmAddress = `0x${digest.slice(0, 40)}`;
+  const trc20Address = `T${crypto
+    .createHash('sha256')
+    .update(`trc20:${digest}`)
+    .digest('base64')
+    .replace(/[^A-Za-z0-9]/g, '')
+    .slice(0, 33)}`;
+  const btcAddress = `bc1q${crypto
+    .createHash('sha256')
+    .update(`btc:${digest}`)
+    .digest('hex')
+    .slice(0, 38)}`;
+  const solAddress = crypto
+    .createHash('sha256')
+    .update(`sol:${digest}`)
+    .digest('base64')
+    .replace(/[^A-Za-z0-9]/g, '')
+    .slice(0, 44);
+
+  return {
+    keyAlgorithm: 'ed25519',
+    publicKey: publicKeyHex,
+    publicKeyBase64,
+    publicKeyFingerprint: `PUB-${digest.slice(0, 16).toUpperCase()}`,
+    depositAddresses: {
+      USDC: evmAddress,
+      USDT_ERC20: evmAddress,
+      USDT_TRC20: trc20Address,
+      ETH: evmAddress,
+      BTC: btcAddress,
+      SOL: solAddress,
+      DEFAULT: evmAddress
+    }
+  };
+}
+
+function normalizeUserRecord(user, fallbackId = 108000) {
+  const accountId = Number(user?.accountId ?? user?.id) || fallbackId;
+  const baseWallet = generateUserWalletMaterial(`acct-${accountId}`);
+  const existingDepositAddrs =
+    user?.depositAddresses && typeof user.depositAddresses === 'object'
+      ? user.depositAddresses
+      : {};
+
+  const mergedDepositAddresses = {
+    ...baseWallet.depositAddresses,
+    ...existingDepositAddrs
+  };
+  if (!mergedDepositAddresses.USDC) {
+    mergedDepositAddresses.USDC = mergedDepositAddresses.DEFAULT || baseWallet.depositAddresses.USDC;
+  }
+
+  return {
+    ...user,
+    id: accountId,
+    accountId,
+    verified: Boolean(user?.verified),
+    vipLevel: Number.isFinite(Number(user?.vipLevel)) ? Number(user.vipLevel) : 0,
+    keyAlgorithm: user?.keyAlgorithm || baseWallet.keyAlgorithm,
+    publicKey: user?.publicKey || baseWallet.publicKey,
+    publicKeyBase64: user?.publicKeyBase64 || baseWallet.publicKeyBase64,
+    publicKeyFingerprint: user?.publicKeyFingerprint || baseWallet.publicKeyFingerprint,
+    depositAddresses: mergedDepositAddresses,
+    holdings:
+      user?.holdings && typeof user.holdings === 'object' && !Array.isArray(user.holdings)
+        ? user.holdings
+        : {}
+  };
+}
+
 function ensureDbFile() {
   const dir = path.dirname(DB_FILE);
   if (!fs.existsSync(dir)) {
@@ -60,11 +150,22 @@ function readDb() {
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = JSON.parse(raw);
+    let maxId = 107999;
+    const rawUsers = Array.isArray(parsed.users) ? parsed.users : [];
+    const normalizedUsers = rawUsers.map((u, idx) => {
+      const candidate = Number(u?.accountId ?? u?.id);
+      const safeId = Number.isFinite(candidate) && candidate > 0 ? candidate : 108000 + idx;
+      if (safeId > maxId) maxId = safeId;
+      return normalizeUserRecord(u, safeId);
+    });
+
+    const configuredNext = Number(parsed.nextAccountId);
+    const nextAccountId =
+      Number.isFinite(configuredNext) && configuredNext > maxId ? configuredNext : maxId + 1;
+
     return {
-      users: Array.isArray(parsed.users) ? parsed.users : [],
-      nextAccountId: Number.isFinite(Number(parsed.nextAccountId))
-        ? Number(parsed.nextAccountId)
-        : 108000,
+      users: normalizedUsers,
+      nextAccountId,
       emailOtps: pruneExpiredOtps(parsed.emailOtps)
     };
   } catch (err) {
@@ -82,7 +183,9 @@ function writeDb(dbData) {
       : 108000,
     emailOtps: pruneExpiredOtps(dbData.emailOtps)
   };
-  fs.writeFileSync(DB_FILE, JSON.stringify(payload, null, 2), 'utf8');
+  const tmpFile = `${DB_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
+  fs.renameSync(tmpFile, DB_FILE);
 }
 
 function normalizeEmail(email) {
@@ -117,7 +220,9 @@ function findUserByIdentifier(users, rawIdentifier, method = '') {
     const uEmail = normalizeEmail(u.email);
     const uPhone = normalizePhone(u.phone);
     const uFullPhone = normalizePhone(`${u.phoneCode || ''}${u.phone || ''}`);
+    const uAcct = String(u.accountId || u.id || '');
 
+    if (uAcct && uAcct === clean) return true;
     if (method === 'email') {
       return Boolean(uEmail && uEmail === cleanLower);
     }
@@ -133,6 +238,121 @@ function findUserByIdentifier(users, rawIdentifier, method = '') {
           ((uPhone && uPhone === cleanDigits) || (uFullPhone && uFullPhone === cleanDigits)))
     );
   });
+}
+
+function resolveOrCreateUserWallet(db, { accountId, email, phone } = {}) {
+  const cleanId = String(accountId || '').trim();
+  const cleanEmail = normalizeEmail(email);
+  const cleanPhone = normalizePhone(phone);
+
+  let user = null;
+  if (cleanId) {
+    user = db.users.find((u) => String(u.accountId) === cleanId || String(u.id) === cleanId);
+  }
+  if (!user && cleanEmail) {
+    user = db.users.find((u) => normalizeEmail(u.email) === cleanEmail);
+  }
+  if (!user && cleanPhone) {
+    user = db.users.find((u) => normalizePhone(u.phone) === cleanPhone);
+  }
+
+  if (user) {
+    const normalized = normalizeUserRecord(user, user.accountId);
+    const idx = db.users.findIndex((u) => String(u.accountId) === String(normalized.accountId));
+    if (idx !== -1) db.users[idx] = normalized;
+    return { user: normalized, created: false };
+  }
+
+  const assignedId =
+    cleanId && /^\d+$/.test(cleanId) ? Number(cleanId) : Number(db.nextAccountId) || 108000;
+  if (assignedId >= db.nextAccountId) {
+    db.nextAccountId = assignedId + 1;
+  }
+
+  const newUser = normalizeUserRecord(
+    {
+      id: assignedId,
+      accountId: assignedId,
+      email: cleanEmail || null,
+      phone: cleanPhone || null,
+      verified: false,
+      vipLevel: 0,
+      holdings: {},
+      createdAt: new Date().toISOString()
+    },
+    assignedId
+  );
+
+  db.users.push(newUser);
+  return { user: newUser, created: true };
+}
+
+function resolveDepositAddressForAsset(user, coin = 'USDC', network = '') {
+  const sym = String(coin || 'USDC').trim().toUpperCase();
+  const net = String(network || '').trim().toUpperCase();
+  const addrs = user?.depositAddresses || {};
+
+  if (sym === 'USDC') {
+    return addrs.USDC || addrs.DEFAULT;
+  }
+  if (sym === 'USDT') {
+    if (net.includes('TRC')) return addrs.USDT_TRC20 || addrs.DEFAULT;
+    if (net.includes('ERC') || net.includes('ETH')) return addrs.USDT_ERC20 || addrs.DEFAULT;
+    return addrs.USDT_TRC20 || addrs.USDT_ERC20 || addrs.DEFAULT;
+  }
+  if (sym === 'BTC') {
+    return addrs.BTC || addrs.DEFAULT;
+  }
+  if (sym === 'SOL') {
+    return addrs.SOL || addrs.DEFAULT;
+  }
+  if (sym === 'ETH') {
+    return addrs.ETH || addrs.DEFAULT;
+  }
+  return addrs[sym] || addrs.DEFAULT;
+}
+
+function sanitizePublicUserView(user) {
+  const normalized = normalizeUserRecord(user, user.accountId);
+  return {
+    id: normalized.id,
+    accountId: normalized.accountId,
+    email: normalized.email || null,
+    phone: normalized.phone || null,
+    phoneCode: normalized.phoneCode || null,
+    verified: normalized.verified,
+    vipLevel: normalized.vipLevel,
+    keyAlgorithm: normalized.keyAlgorithm,
+    publicKey: normalized.publicKey,
+    publicKeyBase64: normalized.publicKeyBase64,
+    publicKeyFingerprint: normalized.publicKeyFingerprint,
+    depositAddresses: normalized.depositAddresses,
+    holdings: normalized.holdings,
+    createdAt: normalized.createdAt || null
+  };
+}
+
+function requireAdminAuth(req, res, next) {
+  if (!config.adminPanelToken) {
+    return res.status(503).json({
+      ok: false,
+      error: '[ADMIN_NOT_CONFIGURED] ADMIN_PANEL_TOKEN is not configured in .env.'
+    });
+  }
+
+  const provided =
+    req.headers['x-admin-token'] ||
+    (req.headers.authorization && req.headers.authorization.replace(/^Bearer\s+/i, '').trim()) ||
+    '';
+
+  if (provided !== config.adminPanelToken) {
+    return res.status(401).json({
+      ok: false,
+      error: '[UNAUTHORIZED] Invalid admin token.'
+    });
+  }
+
+  next();
 }
 
 function getClientIp(req) {
@@ -276,16 +496,22 @@ app.post('/api/auth/register', (req, res) => {
     const accountId = db.nextAccountId;
     db.nextAccountId = accountId + 1;
 
-    const newUser = {
-      id: accountId,
-      accountId,
-      email: email || null,
-      phoneCode: phone ? phoneCode || '+1' : null,
-      phone: phone || null,
-      passwordHash: hashPassword(password),
-      referralCode,
-      createdAt: new Date().toISOString()
-    };
+    const newUser = normalizeUserRecord(
+      {
+        id: accountId,
+        accountId,
+        email: email || null,
+        phoneCode: phone ? phoneCode || '+1' : null,
+        phone: phone || null,
+        passwordHash: hashPassword(password),
+        referralCode,
+        verified: false,
+        vipLevel: 0,
+        holdings: {},
+        createdAt: new Date().toISOString()
+      },
+      accountId
+    );
 
     db.users.push(newUser);
     if (type === 'email' && email) {
@@ -297,13 +523,7 @@ app.post('/api/auth/register', (req, res) => {
       success: true,
       ok: true,
       redirectTo: '/home',
-      user: {
-        id: newUser.id,
-        accountId: newUser.accountId,
-        email: newUser.email,
-        phone: newUser.phone,
-        phoneCode: newUser.phoneCode
-      }
+      user: sanitizePublicUserView(newUser)
     });
   } catch (err) {
     console.error('[/api/auth/register error]:', err);
@@ -353,17 +573,18 @@ app.post('/api/auth/login', (req, res) => {
       });
     }
 
+    const ensuredUser = normalizeUserRecord(user, user.accountId);
+    const idx = db.users.findIndex((u) => String(u.accountId) === String(ensuredUser.accountId));
+    if (idx !== -1) {
+      db.users[idx] = ensuredUser;
+      writeDb(db);
+    }
+
     return res.status(200).json({
       success: true,
       ok: true,
       redirectTo: '/home',
-      user: {
-        id: user.id,
-        accountId: user.accountId || user.id,
-        email: user.email || null,
-        phone: user.phone || null,
-        phoneCode: user.phoneCode || null
-      }
+      user: sanitizePublicUserView(ensuredUser)
     });
   } catch (err) {
     console.error('[/api/auth/login error]:', err);
@@ -374,6 +595,312 @@ app.post('/api/auth/login', (req, res) => {
       error: '[SERVER_ERROR] Unable to sign in right now.'
     });
   }
+});
+
+// Deposit wallet & public key lookup for a user (supports USDC & all deposit coins)
+app.get('/api/wallet/deposit', (req, res) => {
+  try {
+    const accountId = req.query.accountId || req.headers['x-account-id'] || '';
+    const email = req.query.email || '';
+    const phone = req.query.phone || '';
+    const coin = String(req.query.coin || 'USDC').trim().toUpperCase();
+    const network = String(req.query.network || '').trim().toUpperCase();
+
+    const db = readDb();
+    const { user, created } = resolveOrCreateUserWallet(db, { accountId, email, phone });
+    if (created) {
+      writeDb(db);
+    }
+
+    const depositAddress = resolveDepositAddressForAsset(user, coin, network);
+
+    return res.json({
+      ok: true,
+      success: true,
+      accountId: user.accountId,
+      coin,
+      network: network || (coin === 'USDC' ? 'ERC20 / BASE / ETH' : 'MAINNET'),
+      depositAddress,
+      publicKey: user.publicKey,
+      publicKeyFingerprint: user.publicKeyFingerprint,
+      depositAddresses: user.depositAddresses
+    });
+  } catch (err) {
+    console.error('[/api/wallet/deposit error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to load user deposit wallet' });
+  }
+});
+
+// Generate or retrieve user's public wallet key stored in server DB
+app.post('/api/wallet/public-key', (req, res) => {
+  try {
+    const accountId = req.body?.accountId || req.headers['x-account-id'] || '';
+    const email = req.body?.email || '';
+    const phone = req.body?.phone || '';
+
+    const db = readDb();
+    const { user } = resolveOrCreateUserWallet(db, { accountId, email, phone });
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      success: true,
+      accountId: user.accountId,
+      keyAlgorithm: user.keyAlgorithm,
+      publicKey: user.publicKey,
+      publicKeyBase64: user.publicKeyBase64,
+      publicKeyFingerprint: user.publicKeyFingerprint,
+      usdcDepositAddress: user.depositAddresses.USDC,
+      depositAddresses: user.depositAddresses
+    });
+  } catch (err) {
+    console.error('[/api/wallet/public-key error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to generate/fetch public wallet key' });
+  }
+});
+
+app.get('/api/wallet/public-key/:accountId', (req, res) => {
+  try {
+    const db = readDb();
+    const { user } = resolveOrCreateUserWallet(db, { accountId: req.params.accountId });
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      success: true,
+      accountId: user.accountId,
+      keyAlgorithm: user.keyAlgorithm,
+      publicKey: user.publicKey,
+      publicKeyBase64: user.publicKeyBase64,
+      publicKeyFingerprint: user.publicKeyFingerprint,
+      usdcDepositAddress: user.depositAddresses.USDC,
+      depositAddresses: user.depositAddresses
+    });
+  } catch (err) {
+    console.error('[/api/wallet/public-key/:accountId error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to load public wallet key' });
+  }
+});
+
+// Account holdings endpoints (defaults to {} => 0 balance when no assets exist)
+app.get('/api/account/assets', (req, res) => {
+  try {
+    const accountId = req.query.accountId || req.headers['x-account-id'] || '';
+    const email = req.query.email || '';
+    const db = readDb();
+    const { user, created } = resolveOrCreateUserWallet(db, { accountId, email });
+    if (created) writeDb(db);
+
+    return res.json({
+      ok: true,
+      accountId: user.accountId,
+      holdings: user.holdings || {},
+      publicKey: user.publicKey,
+      publicKeyFingerprint: user.publicKeyFingerprint,
+      usdcDepositAddress: user.depositAddresses.USDC,
+      defaultBalance: 0
+    });
+  } catch (err) {
+    console.error('[/api/account/assets error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to fetch account assets' });
+  }
+});
+
+app.post('/api/account/assets/sync', (req, res) => {
+  try {
+    const accountId = req.body?.accountId || req.headers['x-account-id'] || '';
+    const email = req.body?.email || '';
+    const incoming = req.body?.holdings;
+
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+      return res.status(400).json({ ok: false, error: 'holdings object is required' });
+    }
+
+    const sanitized = {};
+    for (const [asset, qty] of Object.entries(incoming)) {
+      const cleanKey = String(asset || '').trim().toLowerCase();
+      const numQty = Number(qty);
+      if (cleanKey && Number.isFinite(numQty) && numQty > 0) {
+        sanitized[cleanKey] = numQty;
+      }
+    }
+
+    const db = readDb();
+    const { user } = resolveOrCreateUserWallet(db, { accountId, email });
+    user.holdings = sanitized;
+    user.updatedAt = new Date().toISOString();
+
+    const idx = db.users.findIndex((u) => String(u.accountId) === String(user.accountId));
+    if (idx !== -1) db.users[idx] = user;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      success: true,
+      accountId: user.accountId,
+      holdings: sanitized
+    });
+  } catch (err) {
+    console.error('[/api/account/assets/sync error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to sync account assets' });
+  }
+});
+
+app.post('/api/deposit/confirm', (req, res) => {
+  try {
+    const accountId = req.body?.accountId || req.headers['x-account-id'] || '';
+    const email = req.body?.email || '';
+    const coin = String(req.body?.coin || 'USDC').trim().toLowerCase();
+    const amount = Number(req.body?.amount);
+
+    if (!coin || !Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ ok: false, error: 'Valid coin and positive amount are required' });
+    }
+
+    const db = readDb();
+    const { user } = resolveOrCreateUserWallet(db, { accountId, email });
+    const currentQty = Number(user.holdings?.[coin] || 0);
+    user.holdings[coin] = Number((currentQty + amount).toFixed(8));
+    user.updatedAt = new Date().toISOString();
+
+    const idx = db.users.findIndex((u) => String(u.accountId) === String(user.accountId));
+    if (idx !== -1) db.users[idx] = user;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      success: true,
+      accountId: user.accountId,
+      coin: coin.toUpperCase(),
+      creditedAmount: amount,
+      holdings: user.holdings
+    });
+  } catch (err) {
+    console.error('[/api/deposit/confirm error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to confirm deposit' });
+  }
+});
+
+// Admin Control Panel endpoints to view, create, and rotate user public wallet keys
+app.get('/api/admin/wallets', requireAdminAuth, (req, res) => {
+  const query = String(req.query.q || '').trim().toLowerCase();
+  const db = readDb();
+  writeDb(db);
+
+  let users = db.users.map(sanitizePublicUserView);
+  if (query) {
+    users = users.filter(
+      (u) =>
+        String(u.accountId).toLowerCase().includes(query) ||
+        String(u.email || '').toLowerCase().includes(query) ||
+        String(u.publicKey || '').toLowerCase().includes(query) ||
+        String(u.publicKeyFingerprint || '').toLowerCase().includes(query) ||
+        String(u.depositAddresses?.USDC || '').toLowerCase().includes(query)
+    );
+  }
+
+  return res.json({
+    ok: true,
+    total: users.length,
+    users
+  });
+});
+
+app.post('/api/admin/wallets', requireAdminAuth, (req, res) => {
+  const db = readDb();
+  const { user } = resolveOrCreateUserWallet(db, {
+    accountId: req.body?.accountId,
+    email: req.body?.email,
+    phone: req.body?.phone
+  });
+  if (req.body?.vipLevel !== undefined) {
+    const lvl = Number(req.body.vipLevel);
+    if (Number.isFinite(lvl) && lvl >= 0) user.vipLevel = lvl;
+  }
+  if (req.body?.verified !== undefined) {
+    user.verified = Boolean(req.body.verified);
+  }
+  user.updatedAt = new Date().toISOString();
+
+  const idx = db.users.findIndex((u) => String(u.accountId) === String(user.accountId));
+  if (idx !== -1) db.users[idx] = user;
+  writeDb(db);
+
+  return res.status(201).json({
+    ok: true,
+    user: sanitizePublicUserView(user)
+  });
+});
+
+app.post('/api/admin/wallets/:accountId/rotate-key', requireAdminAuth, (req, res) => {
+  const db = readDb();
+  const targetId = String(req.params.accountId || '').trim();
+  const idx = db.users.findIndex(
+    (u) => String(u.accountId) === targetId || String(u.id) === targetId
+  );
+  if (idx === -1) {
+    return res.status(404).json({ ok: false, error: 'User account not found' });
+  }
+
+  const existing = db.users[idx];
+  const freshWallet = generateUserWalletMaterial(`rotate-${existing.accountId}`);
+  const rotated = normalizeUserRecord(
+    {
+      ...existing,
+      ...freshWallet,
+      depositAddresses: freshWallet.depositAddresses,
+      updatedAt: new Date().toISOString()
+    },
+    existing.accountId
+  );
+
+  db.users[idx] = rotated;
+  writeDb(db);
+
+  return res.json({
+    ok: true,
+    user: sanitizePublicUserView(rotated)
+  });
+});
+
+app.patch('/api/admin/wallets/:accountId', requireAdminAuth, (req, res) => {
+  const db = readDb();
+  const targetId = String(req.params.accountId || '').trim();
+  const idx = db.users.findIndex(
+    (u) => String(u.accountId) === targetId || String(u.id) === targetId
+  );
+  if (idx === -1) {
+    return res.status(404).json({ ok: false, error: 'User account not found' });
+  }
+
+  const user = normalizeUserRecord(db.users[idx], db.users[idx].accountId);
+  if (req.body?.verified !== undefined) {
+    user.verified = Boolean(req.body.verified);
+  }
+  if (req.body?.vipLevel !== undefined) {
+    const lvl = Number(req.body.vipLevel);
+    if (Number.isFinite(lvl) && lvl >= 0) user.vipLevel = lvl;
+  }
+  if (req.body?.holdings && typeof req.body.holdings === 'object' && !Array.isArray(req.body.holdings)) {
+    const cleanHoldings = {};
+    for (const [k, v] of Object.entries(req.body.holdings)) {
+      const sym = String(k || '').trim().toLowerCase();
+      const qty = Number(v);
+      if (sym && Number.isFinite(qty) && qty > 0) {
+        cleanHoldings[sym] = qty;
+      }
+    }
+    user.holdings = cleanHoldings;
+  }
+  user.updatedAt = new Date().toISOString();
+
+  db.users[idx] = user;
+  writeDb(db);
+
+  return res.json({
+    ok: true,
+    user: sanitizePublicUserView(user)
+  });
 });
 
 app.get('/api/health', (req, res) => {
@@ -387,7 +914,8 @@ app.get('/api/health', (req, res) => {
       coingeckoConfigured: Boolean(config.coingeckoApiKey),
       alphaVantageConfigured: Boolean(config.alphaVantageKey),
       resendConfigured: Boolean(config.resendApiKey),
-      resendFromEmail: config.resendFromEmail
+      resendFromEmail: config.resendFromEmail,
+      adminPanelConfigured: Boolean(config.adminPanelToken)
     },
     timestamp: new Date().toISOString()
   });
@@ -395,7 +923,7 @@ app.get('/api/health', (req, res) => {
 
 app.get('/api/market/prices', async (req, res) => {
   const defaultCoinGeckoUrl =
-    'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,binancecoin,solana,tether,usd-coin&order=market_cap_desc&per_page=20&page=1&sparkline=false&price_change_percentage=24h';
+    'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=25&page=1&sparkline=false&price_change_percentage=24h';
   const upstreamUrl = process.env.MARKET_PRICES_URL || defaultCoinGeckoUrl;
 
   try {
@@ -416,14 +944,17 @@ app.get('/api/market/prices', async (req, res) => {
     const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
 
     const prices = list
-      .map((coin) => ({
+      .map((coin, index) => ({
+        rank: Number(coin.market_cap_rank ?? coin.rank) || index + 1,
         id: coin.id,
         symbol: String(coin.symbol || '').toUpperCase(),
         name: coin.name,
+        image: coin.image || '',
         price: Number(coin.current_price ?? coin.price),
         change24h: Number(coin.price_change_percentage_24h ?? coin.change24h ?? 0)
       }))
-      .filter((coin) => coin.id && coin.symbol && Number.isFinite(coin.price) && coin.price > 0);
+      .filter((coin) => coin.id && coin.symbol && Number.isFinite(coin.price) && coin.price > 0)
+      .sort((a, b) => a.rank - b.rank);
 
     if (prices.length === 0) {
       return res.status(502).json({
@@ -504,6 +1035,8 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
   }
 
   const defaultSymbols = ['SPY', 'QQQ', 'AAPL', 'MSFT', 'NVDA', 'GLD', 'SLV', 'USO'];
+  const commoditySet = new Set(['GLD', 'SLV', 'USO', 'UNG', 'CPER']);
+
   const requested = String(req.query.symbols || '')
     .split(',')
     .map((s) => s.trim().toUpperCase())
@@ -529,13 +1062,16 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
       const price = Number(q?.['05. price']);
 
       if (q && Number.isFinite(price) && price > 0) {
+        const cleanSym = String(q['01. symbol'] || symbol).toUpperCase();
         const rawChangePct = String(q['10. change percent'] || '0').replace('%', '');
+        const changeNum = Number(rawChangePct) || 0;
         quotes.push({
-          id: symbol.toLowerCase(),
-          symbol: q['01. symbol'] || symbol,
-          name: q['01. symbol'] || symbol,
+          id: cleanSym.toLowerCase(),
+          symbol: cleanSym,
+          name: cleanSym,
           price,
-          change24h: Number(rawChangePct) || 0,
+          change24h: changeNum,
+          change: changeNum,
           changePercent: q['10. change percent'] || null,
           latestTradingDay: q['07. latest trading day'] || null
         });
@@ -548,8 +1084,13 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
       });
     }
 
+    const stocks = quotes.filter((item) => !commoditySet.has(item.symbol));
+    const commodities = quotes.filter((item) => commoditySet.has(item.symbol));
+
     res.json({
       data: quotes,
+      stocks,
+      commodities,
       updatedAt: new Date().toISOString()
     });
   } catch (err) {
@@ -742,7 +1283,7 @@ app.use((req, res, next) => {
   return res.redirect(301, `${targetPath}${search}`);
 });
 
-// 2. Serve extensionless page routes (e.g. /home -> public/home.html, /market -> public/market.html)
+// 2. Serve extensionless page routes (e.g. /home -> public/home.html, /deposit -> public/deposit.html)
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return next();
