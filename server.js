@@ -970,7 +970,7 @@ app.post('/api/auth/register', (req, res) => {
       sendResendTemplateEmail({
         toEmail: newUser.email,
         templateKey: 'welcomeVerify',
-        subject: 'Welcome to MEXC-Onchain — Verify Your Account',
+        subject: 'Welcome to MEXC-Onchain — Verify Your Account', from: config.resendSupportFromEmail || 'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
         variables: buildUserTemplateVariables(newUser)
       }).catch((err) => {
         console.error('[Resend welcome-verify Error]:', err.message);
@@ -2415,8 +2415,6 @@ app.post('/api/otp/email/verify', (req, res) => {
     return res.status(400).json({ valid: false, error: 'Invalid OTP code' });
   }
 
-  delete db.emailOtps[email];
-  writeDb(db);
   res.json({ valid: true });
 });
 
@@ -2507,6 +2505,7 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
 
