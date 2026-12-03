@@ -485,8 +485,27 @@
       }
     }
   </script>
+<script>
+(function () {
+window.MEXC_OTP_VALIDITY_MS = 30 * 60 * 1000;
+window.getNormalizedRegEmail = function () {
+const input = document.querySelector('input[type="email"], input[name*="email" i], #email, #reg-email');
+return String(input ? input.value : '').trim().toLowerCase();
+};
+window.getEnteredRegCode = function () {
+const inputs = Array.from(document.querySelectorAll('input'));
+const codeInput = inputs.find((el) =>
+  /code|otp|verify/i.test(el.id || '') ||
+  /code|otp|verify/i.test(el.name || '') ||
+  /code|digit|verification/i.test(el.placeholder || '')
+);
+return String(codeInput ? codeInput.value : '').trim();
+};
+})();
+</script>
 </body>
 </html>
+
 
 
 
