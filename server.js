@@ -48,7 +48,7 @@ const config = {
   walletEncryptionKey: process.env.WALLET_ENCRYPTION_KEY || ''
 };
 
-const OTP_TTL_MS = 30 * 60 * 1000;
+const OTP_TTL_MS = (30 * 60 * 1000);
 const USDC_ERC20_CONTRACT = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 const USDT_ERC20_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
 
@@ -2412,6 +2412,7 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
 
