@@ -1650,6 +1650,361 @@ app.post('/api/admin/kyc/decision', requireAdminAuth, async (req, res) => {
   }
 });
 
+
+function hashUserSecret(secret, saltHex = null) {
+  const salt = saltHex || crypto.randomBytes(16).toString('hex');
+  const hash = crypto.pbkdf2Sync(String(secret), salt, 100000, 64, 'sha512').toString('hex');
+  return { salt, hash };
+}
+
+function verifyUserSecret(secret, storedObj) {
+  if (!storedObj || !storedObj.salt || !storedObj.hash) return false;
+  const { hash } = hashUserSecret(secret, storedObj.salt);
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(storedObj.hash, 'hex'));
+}
+
+function generateBase32Secret(byteLen = 20) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bytes = crypto.randomBytes(byteLen);
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (let i = 0; i < bytes.length; i++) {
+    value = (value << 8) | bytes[i];
+    bits += 8;
+    while (bits >= 5) {
+      output += alphabet[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += alphabet[(value << (5 - bits)) & 31];
+  }
+  return output;
+}
+
+function decodeBase32(base32Str) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = String(base32Str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0;
+  let value = 0;
+  const out = [];
+  for (let i = 0; i < clean.length; i++) {
+    const idx = alphabet.indexOf(clean[i]);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
+function generateTotpCode(secretBase32, counterOffset = 0) {
+  const key = decodeBase32(secretBase32);
+  const counter = Math.floor(Date.now() / 1000 / 30) + counterOffset;
+  const buf = Buffer.alloc(8);
+  buf.writeUInt32BE(Math.floor(counter / 0x100000000), 0);
+  buf.writeUInt32BE(counter >>> 0, 4);
+  const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code =
+    (((hmac[offset] & 0x7f) << 24) |
+      ((hmac[offset + 1] & 0xff) << 16) |
+      ((hmac[offset + 2] & 0xff) << 8) |
+      (hmac[offset + 3] & 0xff)) %
+    1000000;
+  return String(code).padStart(6, '0');
+}
+
+function verifyTotpCode(secretBase32, token) {
+  const cleanToken = String(token || '').trim();
+  if (!/^\d{6}$/.test(cleanToken) || !secretBase32) return false;
+  for (const offset of [-1, 0, 1]) {
+    if (generateTotpCode(secretBase32, offset) === cleanToken) return true;
+  }
+  return false;
+}
+
+function findSessionUserIndex(db, req) {
+  const { accountId, email, phone } = getEffectiveUserLookup(req);
+  let idx = -1;
+  if (accountId) {
+    idx = db.users.findIndex(
+      (u) => String(u.accountId) === String(accountId).trim() || String(u.id) === String(accountId).trim()
+    );
+  }
+  if (idx === -1 && email) {
+    idx = db.users.findIndex((u) => normalizeEmail(u.email) === normalizeEmail(email));
+  }
+  if (idx === -1 && phone) {
+    idx = db.users.findIndex((u) => normalizePhone(u.phone) === normalizePhone(phone));
+  }
+  return idx;
+}
+
+function formatPublicSecurityState(user) {
+  const sec = user?.security || {};
+  return {
+    hasAccountPassword: Boolean(sec.accountPassword?.hash || user?.passwordHash),
+    accountPasswordUpdatedAt: sec.accountPassword?.updatedAt || null,
+    twoFactorEnabled: Boolean(sec.twoFactor?.enabled),
+    twoFactorUpdatedAt: sec.twoFactor?.updatedAt || null,
+    biometricEnabled: Boolean(sec.biometric?.enabled),
+    biometricDeviceName: sec.biometric?.deviceName || null,
+    biometricUpdatedAt: sec.biometric?.updatedAt || null,
+    hasWithdrawalPassword: Boolean(sec.withdrawalPassword?.hash),
+    withdrawalPasswordUpdatedAt: sec.withdrawalPassword?.updatedAt || null
+  };
+}
+
+app.get('/api/account/security', (req, res) => {
+  try {
+    const db = readDb();
+    const idx = findSessionUserIndex(db, req);
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'User account not found. Please log in.' });
+    }
+    const user = normalizeUserRecord(db.users[idx], db.users[idx].accountId);
+    setAccountCookie(res, user.accountId);
+    return res.json({
+      ok: true,
+      accountId: user.accountId,
+      email: user.email || null,
+      phone: user.phone || null,
+      security: formatPublicSecurityState(user)
+    });
+  } catch (err) {
+    console.error('[/api/account/security error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to load security settings' });
+  }
+});
+
+app.post('/api/account/security/password', (req, res) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({ ok: false, error: 'New account password must be at least 8 characters.' });
+    }
+
+    const db = readDb();
+    const idx = findSessionUserIndex(db, req);
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'User account not found.' });
+    }
+
+    const existing = db.users[idx];
+    const existingPwd = existing.security?.accountPassword;
+    if (existingPwd?.hash && !verifyUserSecret(currentPassword, existingPwd)) {
+      return res.status(401).json({ ok: false, error: 'Current account password is incorrect.' });
+    }
+
+    const hashed = hashUserSecret(newPassword);
+    const now = new Date().toISOString();
+    existing.security = {
+      ...(existing.security || {}),
+      accountPassword: { ...hashed, updatedAt: now }
+    };
+    existing.updatedAt = now;
+    db.users[idx] = existing;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      message: 'Account password updated and saved.',
+      security: formatPublicSecurityState(existing)
+    });
+  } catch (err) {
+    console.error('[/api/account/security/password error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to update account password' });
+  }
+});
+
+app.post('/api/account/security/2fa/setup', (req, res) => {
+  try {
+    const db = readDb();
+    const idx = findSessionUserIndex(db, req);
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'User account not found.' });
+    }
+
+    const existing = db.users[idx];
+    const secret = generateBase32Secret(20);
+    const label = encodeURIComponent(`MEXC-Onchain:${existing.email || existing.accountId}`);
+    const otpauthUrl = `otpauth://totp/${label}?secret=${secret}&issuer=MEXC-Onchain`;
+
+    existing.security = {
+      ...(existing.security || {}),
+      twoFactor: {
+        ...(existing.security?.twoFactor || {}),
+        pendingSecret: secret
+      }
+    };
+    db.users[idx] = existing;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      secret,
+      otpauthUrl,
+      security: formatPublicSecurityState(existing)
+    });
+  } catch (err) {
+    console.error('[/api/account/security/2fa/setup error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to initialize 2FA setup' });
+  }
+});
+
+app.post('/api/account/security/2fa/verify', (req, res) => {
+  try {
+    const action = String(req.body?.action || 'enable').toLowerCase();
+    const code = String(req.body?.code || '').trim();
+
+    const db = readDb();
+    const idx = findSessionUserIndex(db, req);
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'User account not found.' });
+    }
+
+    const existing = db.users[idx];
+    const tf = existing.security?.twoFactor || {};
+    const now = new Date().toISOString();
+
+    if (action === 'disable') {
+      if (tf.enabled && tf.secret && !verifyTotpCode(tf.secret, code)) {
+        return res.status(401).json({ ok: false, error: 'Invalid 6-digit 2FA code to disable.' });
+      }
+      existing.security = {
+        ...(existing.security || {}),
+        twoFactor: { enabled: false, secret: null, pendingSecret: null, updatedAt: now }
+      };
+      existing.updatedAt = now;
+      db.users[idx] = existing;
+      writeDb(db);
+      return res.json({
+        ok: true,
+        message: '2FA Authentication disabled.',
+        security: formatPublicSecurityState(existing)
+      });
+    }
+
+    const candidateSecret = tf.pendingSecret || tf.secret;
+    if (!candidateSecret) {
+      return res.status(400).json({ ok: false, error: 'Generate a 2FA setup key first.' });
+    }
+    if (!verifyTotpCode(candidateSecret, code)) {
+      return res.status(401).json({ ok: false, error: 'Invalid 6-digit authenticator code.' });
+    }
+
+    existing.security = {
+      ...(existing.security || {}),
+      twoFactor: {
+        enabled: true,
+        secret: candidateSecret,
+        pendingSecret: null,
+        updatedAt: now
+      }
+    };
+    existing.updatedAt = now;
+    db.users[idx] = existing;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      message: '2FA Authentication is now active.',
+      security: formatPublicSecurityState(existing)
+    });
+  } catch (err) {
+    console.error('[/api/account/security/2fa/verify error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to verify 2FA code' });
+  }
+});
+
+app.post('/api/account/security/biometric', (req, res) => {
+  try {
+    const enabled = Boolean(req.body?.enabled);
+    const credentialId = String(req.body?.credentialId || '').trim() || crypto.randomBytes(16).toString('hex');
+    const deviceName = String(req.body?.deviceName || 'Mobile / Browser Biometric ID').trim();
+
+    const db = readDb();
+    const idx = findSessionUserIndex(db, req);
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'User account not found.' });
+    }
+
+    const existing = db.users[idx];
+    const now = new Date().toISOString();
+    existing.security = {
+      ...(existing.security || {}),
+      biometric: enabled
+        ? { enabled: true, credentialId, deviceName, updatedAt: now }
+        : { enabled: false, credentialId: null, deviceName: null, updatedAt: now }
+    };
+    existing.updatedAt = now;
+    db.users[idx] = existing;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      message: enabled ? 'Biometric ID enabled for this account.' : 'Biometric ID disabled.',
+      security: formatPublicSecurityState(existing)
+    });
+  } catch (err) {
+    console.error('[/api/account/security/biometric error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to update Biometric ID' });
+  }
+});
+
+app.post('/api/account/security/withdrawal-password', (req, res) => {
+  try {
+    const currentWithdrawalPassword = String(req.body?.currentWithdrawalPassword || '').trim();
+    const newWithdrawalPassword = String(req.body?.newWithdrawalPassword || '').trim();
+
+    if (!/^\d{6}$/.test(newWithdrawalPassword)) {
+      return res.status(400).json({ ok: false, error: 'Withdrawal password must be a 6-digit numeric PIN.' });
+    }
+
+    const db = readDb();
+    const idx = findSessionUserIndex(db, req);
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'User account not found.' });
+    }
+
+    const existing = db.users[idx];
+    const existingPin = existing.security?.withdrawalPassword;
+    if (existingPin?.hash && !verifyUserSecret(currentWithdrawalPassword, existingPin)) {
+      return res.status(401).json({ ok: false, error: 'Current withdrawal password is incorrect.' });
+    }
+
+    const hashed = hashUserSecret(newWithdrawalPassword);
+    const now = new Date().toISOString();
+    existing.security = {
+      ...(existing.security || {}),
+      withdrawalPassword: { ...hashed, updatedAt: now }
+    };
+    existing.updatedAt = now;
+    db.users[idx] = existing;
+    writeDb(db);
+
+    return res.json({
+      ok: true,
+      message: 'Withdrawal password saved to your account.',
+      security: formatPublicSecurityState(existing)
+    });
+  } catch (err) {
+    console.error('[/api/account/security/withdrawal-password error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to update withdrawal password' });
+  }
+});
+
+app.get('/security', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'security.html'));
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -2042,6 +2397,8 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
+
 
 
 
