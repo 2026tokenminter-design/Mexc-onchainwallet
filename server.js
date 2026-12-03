@@ -37,6 +37,7 @@ const config = {
   alphaVantageKey: process.env.ALPHA_VANTAGE_KEY || '',
   resendApiKey: process.env.RESEND_API_KEY || '',
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
+  resendSupportFromEmail: process.env.RESEND_SUPPORT_FROM || 'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
   resendTemplates: {
     welcomeVerify: process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify',
     kycPending: process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending',
@@ -2074,6 +2075,45 @@ return res.status(400).json({ ok: false, error: 'Verification code does not matc
 return res.json({ ok: true, expiresAt: record.expiresAt });
 });
 
+const RESEND_OTP_SENDER =
+  process.env.RESEND_OTP_FROM ||
+  process.env.OTP_FROM_EMAIL ||
+  'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>';
+
+const RESEND_SUPPORT_SENDER =
+  process.env.RESEND_SUPPORT_FROM ||
+  process.env.SUPPORT_FROM_EMAIL ||
+  'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>';
+
+function getResendSenderForPurpose(purpose = 'otp') {
+  const mode = String(purpose || 'otp').toLowerCase();
+  if (mode === 'welcome' || mode === 'support' || mode === 'registered') {
+    return RESEND_SUPPORT_SENDER;
+  }
+  return RESEND_OTP_SENDER;
+}
+
+async function sendResendEmailByPurpose(purpose, { to, subject, html, text }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new Error('RESEND_API_KEY is not configured in .env');
+  }
+  const from = getResendSenderForPurpose(purpose);
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ from, to, subject, html, text })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.message || data?.error || `Resend send failed (${res.status})`);
+  }
+  return data;
+}
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -2086,6 +2126,7 @@ app.get('/api/health', (req, res) => {
       alphaVantageConfigured: Boolean(config.alphaVantageKey),
       resendConfigured: Boolean(config.resendApiKey),
       resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
+  resendSupportFromEmail: process.env.RESEND_SUPPORT_FROM || 'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
   resendTemplates: {
     welcomeVerify: process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify',
     kycPending: process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending',
@@ -2466,6 +2507,8 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
+
 
 
 
