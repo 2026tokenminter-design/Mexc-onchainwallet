@@ -1,173 +1,227 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MEXC-Onchain - Market</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Markets — MEXC Onchain</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
+    * { box-sizing: border-box; }
     body {
+      margin: 0;
+      padding: 16px 16px 84px;
+      background-color: #0B0E11;
+      color: #EAECEF;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
     }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
+    h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 14px 0 10px;
+      color: #FFFFFF;
     }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #ffffff;
+
+    .market-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
     }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
+    .market-tab-btn {
+      background: #181A20;
+      color: #9CA3AF;
+      border: 1px solid #2B313A;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
     }
-    .flash-up {
-      background-color: rgba(16, 185, 129, 0.14);
-      transition: background-color 0.4s;
+    .market-tab-btn:hover {
+      color: #FFFFFF;
+      border-color: #3B424E;
     }
-    .flash-down {
-      background-color: rgba(239, 68, 68, 0.14);
-      transition: background-color 0.4s;
+    .market-tab-btn.active {
+      background: #1F242D;
+      color: #10B981;
+      border-color: #10B981;
+    }
+
+    .market-tab-pane { display: none; }
+    .market-tab-pane.active { display: block; }
+
+    .market-status {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .status-error {
+      background: rgba(239, 68, 68, 0.14);
+      color: #FCA5A5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .status-warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #FCD34D;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .market-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 10px;
+      border-bottom: 1px solid #1E2329;
+      transition: background-color 0.2s ease;
+    }
+    .market-row:hover {
+      background: rgba(24, 26, 32, 0.65);
+    }
+    .coin-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .coin-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      object-fit: cover;
+      background: #181A20;
+    }
+    .coin-symbol {
+      font-weight: 700;
+      font-size: 14px;
+      color: #FFFFFF;
+    }
+    .coin-symbol span {
+      color: #848E9C;
+      font-size: 12px;
+      font-weight: 500;
+      margin-left: 2px;
+    }
+    .coin-name {
+      font-size: 12px;
+      color: #848E9C;
+      margin-top: 1px;
+    }
+    .coin-price {
+      font-weight: 700;
+      font-size: 14px;
+      color: #FFFFFF;
+      text-align: right;
+    }
+    .coin-change {
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+      min-width: 68px;
+    }
+    .badge-up { color: #10B981; font-weight: 600; }
+    .badge-down { color: #EF4444; font-weight: 600; }
+    .flash-up { background-color: rgba(16, 185, 129, 0.14); transition: background-color 0.4s; }
+    .flash-down { background-color: rgba(239, 68, 68, 0.14); transition: background-color 0.4s; }
+    .market-empty {
+      padding: 16px;
+      color: #848E9C;
+      font-size: 13px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: #181A20;
+      border-top: 1px solid #2B313A;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 100;
+    }
+    .bottom-nav a {
+      flex: 1;
+      text-decoration: none;
+      color: #9CA3AF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 0;
+      transition: color 0.2s ease;
+    }
+    .bottom-nav a i {
+      font-size: 16px;
+      line-height: 1;
+    }
+    .bottom-nav a:hover {
+      color: #FFFFFF;
+    }
+    .bottom-nav a.active {
+      color: #10B981;
     }
   </style>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="/js/theme.js"></script>
 </head>
-<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-slate-50 text-slate-900 border-x border-slate-200 shadow-2xl">
+<body>
+  <div id="market-status" class="market-status"></div>
 
-  <!-- Top App Bar -->
-  <header class="px-4 py-3 flex items-center justify-between border-b border-slate-200 bg-white">
-    <div class="flex items-center space-x-2">
-      <a href="/profile.html" class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 hover:opacity-80 transition" aria-label="Profile">
-        <i class="fa-solid fa-user text-sm"></i>
-      </a>
-    </div>
+  <div class="market-tabs" role="tablist" aria-label="Market Categories">
+    <button type="button" class="market-tab-btn active" data-tab="crypto">Crypto</button>
+    <button type="button" class="market-tab-btn" data-tab="stocks">Stocks</button>
+    <button type="button" class="market-tab-btn" data-tab="commodities">Commodities</button>
+  </div>
 
-    <!-- Search Bar -->
-    <div class="flex-1 mx-2.5 relative">
-      <input
-        type="text"
-        id="market-search-input"
-        placeholder="Search symbol or asset"
-        aria-label="Search symbol or asset"
-        class="w-full bg-slate-100 text-slate-900 placeholder-slate-400 border border-slate-200 rounded-full px-4 py-1.5 text-xs focus:outline-none focus:border-emerald-500 pl-8"
-      />
-      <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-400"></i>
-    </div>
+  <section class="market-tab-pane active" data-tab="crypto">
+    <h2>Crypto</h2>
+    <div id="crypto-list"><div class="market-empty">Loading crypto prices...</div></div>
+  </section>
 
-    <!-- Top Icons -->
-    <div class="flex items-center space-x-2 text-slate-500">
-      <button type="button" id="refresh-market-btn" class="p-1.5 hover:opacity-80 transition" title="Refresh prices" aria-label="Refresh prices">
-        <i class="fa-solid fa-rotate-right text-sm"></i>
-      </button>
-      <a href="/notifications.html" class="p-1.5 hover:opacity-80 transition" aria-label="Notifications">
-        <i class="fa-regular fa-bell text-base"></i>
-      </a>
-    </div>
-  </header>
+  <section class="market-tab-pane" data-tab="stocks">
+    <h2>Stocks</h2>
+    <div id="stocks-list"><div class="market-empty">Loading stocks...</div></div>
+  </section>
 
-  <!-- Main Market Content -->
-  <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-4 pb-20">
+  <section class="market-tab-pane" data-tab="commodities">
+    <h2>Commodities</h2>
+    <div id="commodities-list"><div class="market-empty">Loading commodities...</div></div>
+  </section>
 
-    <!-- Page Title & Live Badge -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight text-slate-900">Markets</h1>
-        <p class="text-[11px] text-slate-500">Real-time Crypto, Stocks &amp; Commodities</p>
-      </div>
-      <span id="market-updated-at" class="text-[11px] text-slate-500"></span>
-    </div>
-
-    <!-- Category Tabs -->
-    <div class="bg-slate-100 p-1 rounded-xl grid grid-cols-3 gap-1 border border-slate-200">
-      <button
-        type="button"
-        data-category="crypto"
-        class="market-tab py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition"
-      >
-        Crypto
-      </button>
-      <button
-        type="button"
-        data-category="stocks"
-        class="market-tab py-2 text-xs font-semibold rounded-lg text-slate-600 hover:opacity-80 transition"
-      >
-        Stocks
-      </button>
-      <button
-        type="button"
-        data-category="commodities"
-        class="market-tab py-2 text-xs font-semibold rounded-lg text-slate-600 hover:opacity-80 transition"
-      >
-        Commodities
-      </button>
-    </div>
-
-    <!-- Status Banner -->
-    <div id="market-status" class="hidden p-2.5 rounded-xl text-xs border"></div>
-
-    <!-- Table Header -->
-    <div class="flex items-center justify-between px-2 text-[11px] font-medium text-slate-500">
-      <span>Name / Pair</span>
-      <div class="flex items-center space-x-6">
-        <span>Last Price</span>
-        <span class="w-16 text-right">24h Chg</span>
-      </div>
-    </div>
-
-    <!-- Market Rows List -->
-    <div id="market-list" class="space-y-2">
-      <div class="p-4 text-xs text-slate-500 text-center bg-white border border-slate-200 rounded-2xl">
-        Loading live market data...
-      </div>
-    </div>
-
-  </main>
-
-  <!-- Bottom Navigation Bar -->
-  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 py-2 px-6 flex justify-between items-center text-[10px] text-slate-500 z-50">
-    <a href="/home.html" class="flex flex-col items-center hover:text-slate-800 transition">
-      <i class="fa-solid fa-house text-base mb-0.5"></i>
+  <nav class="bottom-nav" aria-label="Main Navigation">
+    <a href="home.html" data-nav="home">
+      <i class="fa-solid fa-house"></i>
       <span>Home</span>
     </a>
-    <a href="/market.html" class="flex flex-col items-center text-emerald-600 font-medium">
-      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
+    <a href="market.html" data-nav="market" class="active">
+      <i class="fa-solid fa-chart-line"></i>
       <span>Market</span>
     </a>
-    <a href="/trade.html" class="flex flex-col items-center hover:text-slate-800 transition">
-      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
+    <a href="trade.html" data-nav="trade">
+      <i class="fa-solid fa-right-left"></i>
       <span>Trade</span>
     </a>
-    <a href="/staking.html" class="flex flex-col items-center hover:text-slate-800 transition">
-      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
+    <a href="staking.html" data-nav="staking">
+      <i class="fa-solid fa-piggy-bank"></i>
       <span>Staking</span>
     </a>
-    <a href="/assets.html" class="flex flex-col items-center hover:text-slate-800 transition">
-      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
+    <a href="assets.html" data-nav="assets">
+      <i class="fa-solid fa-wallet"></i>
       <span>Assets</span>
     </a>
   </nav>
 
   <script>
-    const REFRESH_MS = 15000;
     const previousPrices = {};
-
-    const STOCK_SYMBOLS = 'SPY,QQQ,AAPL,MSFT,NVDA';
-    const COMMODITY_SYMBOLS = 'GLD,SLV,USO';
-
-    const ASSET_NAMES = {
-      SPY: 'SPDR S&P 500 ETF',
-      QQQ: 'Invesco QQQ Trust',
-      AAPL: 'Apple Inc.',
-      MSFT: 'Microsoft Corp.',
-      NVDA: 'NVIDIA Corp.',
-      GLD: 'SPDR Gold Shares',
-      SLV: 'iShares Silver Trust',
-      USO: 'United States Oil Fund'
-    };
-
-    let activeCategory = 'crypto';
-    let searchTerm = '';
-    let itemsData = [];
 
     function formatUsd(value) {
       const num = Number(value);
@@ -185,179 +239,204 @@
       return `${sign}${num.toFixed(2)}%`;
     }
 
-    function showMarketStatus(message, type = 'info') {
+    function renderStatusBanner(message, type = 'info') {
       const el = document.getElementById('market-status');
       if (!el) return;
       if (!message) {
         el.textContent = '';
-        el.className = 'hidden p-2.5 rounded-xl text-xs border';
+        el.className = 'market-status';
+        el.style.display = 'none';
         return;
       }
-      const styles = {
-        error: 'bg-red-50 text-red-600 border-red-200',
-        warn: 'bg-amber-50 text-amber-700 border-amber-200',
-        info: 'bg-emerald-50 text-emerald-700 border-emerald-200'
-      };
       el.textContent = message;
-      el.className = `p-2.5 rounded-xl text-xs border ${styles[type] || styles.info}`;
+      el.className = `market-status status-${type}`;
+      el.style.display = 'block';
     }
 
-    function setActiveTab(category) {
-      activeCategory = category;
-      document.querySelectorAll('.market-tab').forEach((btn) => {
-        const isCurrent = btn.dataset.category === category;
-        btn.className = isCurrent
-          ? 'market-tab py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition'
-          : 'market-tab py-2 text-xs font-semibold rounded-lg text-slate-600 hover:opacity-80 transition';
+    function setActiveMarketTab(tabName) {
+      document.querySelectorAll('.market-tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      loadMarketCategory(false);
+      document.querySelectorAll('.market-tab-pane').forEach((pane) => {
+        pane.classList.toggle('active', pane.dataset.tab === tabName);
+      });
     }
 
-    function renderMarketList() {
-      const container = document.getElementById('market-list');
+    function syncBottomNavActiveState() {
+      const currentPath = window.location.pathname.toLowerCase();
+      document.querySelectorAll('.bottom-nav a').forEach((link) => {
+        const href = (link.getAttribute('href') || '').toLowerCase();
+        const isMarket = currentPath.endsWith('/market.html') || currentPath === '/market';
+        const matchesLink = isMarket && href.includes('market.html');
+        link.classList.toggle('active', matchesLink || (!isMarket && currentPath.endsWith(`/${href}`)));
+      });
+    }
+
+    function extractList(json, keys = ['data', 'prices', 'coins', 'items']) {
+      if (Array.isArray(json)) return json;
+      for (const k of keys) {
+        if (Array.isArray(json?.[k])) return json[k];
+      }
+      return [];
+    }
+
+    function renderCryptoList(coins) {
+      const container = document.getElementById('crypto-list');
       if (!container) return;
 
-      const q = searchTerm.trim().toLowerCase();
-      const filtered = itemsData.filter((item) => {
-        if (!q) return true;
-        return (
-          (item.symbol && item.symbol.toLowerCase().includes(q)) ||
-          (item.name && item.name.toLowerCase().includes(q))
-        );
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center bg-white border border-slate-200 rounded-2xl">${
-          q ? 'No matching assets found.' : 'No live market quotes available right now.'
-        }</div>`;
+      if (!Array.isArray(coins) || coins.length === 0) {
+        container.innerHTML = '<div class="market-empty">No live crypto market data available.</div>';
         return;
       }
 
-      container.innerHTML = filtered
-        .map((item) => {
-          const key = `${activeCategory}:${item.id || item.symbol}`;
-          const price = Number(item.price ?? 0);
-          const prev = previousPrices[key];
-          let flashClass = '';
-          if (prev !== undefined && price > prev) flashClass = 'flash-up';
-          if (prev !== undefined && price < prev) flashClass = 'flash-down';
-          previousPrices[key] = price;
+      container.innerHTML = coins.map((coin) => {
+        const key = coin.id || coin.symbol;
+        const price = Number(coin.price ?? coin.current_price ?? 0);
+        const prev = previousPrices[key];
+        let flashClass = '';
+        if (prev !== undefined && price > prev) flashClass = 'flash-up';
+        if (prev !== undefined && price < prev) flashClass = 'flash-down';
+        previousPrices[key] = price;
 
-          const change = Number(item.change24h ?? 0);
-          const isPositive = change >= 0;
-          const badgeBg = isPositive ? 'bg-emerald-500/15 text-emerald-600' : 'bg-red-500/15 text-red-600';
+        const change = Number(coin.change24h ?? coin.price_change_percentage_24h ?? coin.change ?? 0);
+        const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
 
-          return `
-            <a href="/trade.html?pair=${encodeURIComponent(item.id)}" class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 transition ${flashClass}">
-              <div class="flex items-center space-x-3 min-w-0">
-                <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-emerald-600 flex-shrink-0">
-                  ${item.symbol.slice(0, 4)}
-                </div>
-                <div class="truncate">
-                  <div class="flex items-baseline space-x-1">
-                    <span class="text-sm font-bold text-slate-900">${item.symbol}</span>
-                    <span class="text-[11px] text-slate-500">/USD</span>
-                  </div>
-                  <p class="text-[11px] text-slate-500 truncate">${item.name}</p>
-                </div>
+        return `
+          <div class="market-row ${flashClass}">
+            <div class="coin-info">
+              ${coin.image ? `<img class="coin-icon" src="${coin.image}" alt="${coin.symbol}" />` : ''}
+              <div>
+                <div class="coin-symbol">${coin.symbol || ''}<span>/USD</span></div>
+                <div class="coin-name">${coin.name || ''}</div>
               </div>
-
-              <div class="flex items-center space-x-3 flex-shrink-0">
-                <span class="text-sm font-semibold text-slate-900">${formatUsd(price)}</span>
-                <span class="w-16 text-center py-1 rounded-lg text-[11px] font-bold ${badgeBg}">
-                  ${formatChange(change)}
-                </span>
-              </div>
-            </a>
-          `;
-        })
-        .join('');
+            </div>
+            <div class="coin-price">${formatUsd(price)}</div>
+            <div class="coin-change ${badgeClass}">${formatChange(change)}</div>
+          </div>
+        `;
+      }).join('');
     }
 
-    async function loadMarketCategory(forceRefresh = false) {
-      const container = document.getElementById('market-list');
-      if (itemsData.length === 0 && container) {
-        container.innerHTML =
-          '<div class="p-4 text-xs text-slate-500 text-center bg-white border border-slate-200 rounded-2xl">Loading live market data...</div>';
+    function renderSimpleAssetList(containerId, items, pairLabel = '') {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      if (!Array.isArray(items) || items.length === 0) {
+        container.innerHTML = '<div class="market-empty">No live data available right now.</div>';
+        return;
       }
 
-      let endpoint = '/api/market/prices';
-      if (activeCategory === 'stocks') {
-        endpoint = `/api/market/stocks-commodities?symbols=${encodeURIComponent(STOCK_SYMBOLS)}`;
-      } else if (activeCategory === 'commodities') {
-        endpoint = `/api/market/stocks-commodities?symbols=${encodeURIComponent(COMMODITY_SYMBOLS)}`;
+      container.innerHTML = items.map((item) => {
+        const change = Number(item.change24h ?? item.change ?? 0);
+        const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
+
+        return `
+          <div class="market-row">
+            <div class="coin-info">
+              <div>
+                <div class="coin-symbol">${item.symbol || ''}${pairLabel ? `<span>${pairLabel}</span>` : ''}</div>
+                <div class="coin-name">${item.name || ''}</div>
+              </div>
+            </div>
+            <div class="coin-price">${formatUsd(item.price)}</div>
+            <div class="coin-change ${badgeClass}">${formatChange(change)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function fetchCryptoPrices() {
+      const res = await fetch('/api/market/prices', { cache: 'no-store' });
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`Invalid JSON (HTTP ${res.status})`);
       }
 
-      if (forceRefresh) {
-        endpoint += (endpoint.includes('?') ? '&' : '?') + 'refresh=1';
+      const list = extractList(json, ['data', 'prices', 'coins']);
+      if (!res.ok || json?.success === false || list.length === 0) {
+        throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
+      }
+
+      renderCryptoList(list);
+      return Boolean(json?.stale);
+    }
+
+    async function fetchStocksAndCommodities() {
+      const res = await fetch('/api/market/stocks-commodities', { cache: 'no-store' });
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`Invalid JSON (HTTP ${res.status})`);
+      }
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
+      }
+
+      const commoditySymbols = new Set(['GLD', 'SLV', 'USO', 'UNG', 'CPER', 'GOLD', 'SILVER', 'OIL']);
+      const allItems = Array.isArray(json?.data) ? json.data : [];
+
+      const stocks = Array.isArray(json?.stocks)
+        ? json.stocks
+        : allItems.filter((item) => !commoditySymbols.has(String(item.symbol || '').toUpperCase()));
+
+      const commodities = Array.isArray(json?.commodities)
+        ? json.commodities
+        : allItems.filter((item) => commoditySymbols.has(String(item.symbol || '').toUpperCase()));
+
+      renderSimpleAssetList('stocks-list', stocks, '/USD');
+      renderSimpleAssetList('commodities-list', commodities, '/USD');
+    }
+
+    async function refreshAllMarkets() {
+      const errors = [];
+      let isStale = false;
+
+      try {
+        isStale = await fetchCryptoPrices();
+      } catch (err) {
+        console.error('[Crypto Fetch Error]:', err.message);
+        errors.push('Crypto');
+        renderCryptoList([]);
       }
 
       try {
-        const res = await fetch(endpoint, { cache: 'no-store' });
-        const text = await res.text();
-        let json;
-        try {
-          json = JSON.parse(text);
-        } catch {
-          throw new Error(`Invalid JSON response (HTTP ${res.status})`);
-        }
-
-        const rawList = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
-        const normalized = rawList
-          .map((item, idx) => {
-            const symbol = String(item?.symbol || '').toUpperCase();
-            const price = Number(item?.price ?? item?.current_price ?? 0);
-            const change24h = Number(item?.change24h ?? item?.price_change_percentage_24h ?? 0);
-            return {
-              id: String(item?.id || symbol.toLowerCase() || idx),
-              symbol,
-              name: ASSET_NAMES[symbol] || item?.name || symbol,
-              price: Number.isFinite(price) ? price : 0,
-              change24h: Number.isFinite(change24h) ? change24h : 0
-            };
-          })
-          .filter((item) => item.symbol && item.price > 0);
-
-        if (!res.ok || normalized.length === 0) {
-          throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
-        }
-
-        itemsData = normalized;
-        renderMarketList();
-        showMarketStatus('');
-
-        const updatedEl = document.getElementById('market-updated-at');
-        if (updatedEl) {
-          updatedEl.textContent = 'Live';
-        }
+        await fetchStocksAndCommodities();
       } catch (err) {
-        console.error('[Market Fetch Error]:', err.message);
-        itemsData = [];
-        renderMarketList();
-        showMarketStatus(`Unable to fetch ${activeCategory} prices: ${err.message}`, 'error');
+        console.error('[Stocks/Commodities Fetch Error]:', err.message);
+        errors.push('Stocks & Commodities');
+        renderSimpleAssetList('stocks-list', []);
+        renderSimpleAssetList('commodities-list', []);
+      }
+
+      if (errors.length > 0) {
+        renderStatusBanner(`Live fetch failed for: ${errors.join(', ')}.`, 'error');
+      } else if (isStale) {
+        renderStatusBanner('Showing cached market data while upstream refreshes.', 'warn');
+      } else {
+        renderStatusBanner('');
       }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('.market-tab').forEach((btn) => {
+      syncBottomNavActiveState();
+
+      document.querySelectorAll('.market-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          itemsData = [];
-          setActiveTab(btn.dataset.category);
+          setActiveMarketTab(btn.dataset.tab);
+          syncBottomNavActiveState();
         });
       });
 
-      document.getElementById('market-search-input')?.addEventListener('input', (e) => {
-        searchTerm = e.target.value || '';
-        renderMarketList();
-      });
-
-      document.getElementById('refresh-market-btn')?.addEventListener('click', () => {
-        loadMarketCategory(true);
-      });
-
-      loadMarketCategory(false);
-      setInterval(() => loadMarketCategory(false), REFRESH_MS);
+      refreshAllMarkets();
+      setInterval(refreshAllMarkets, 15000);
     });
   </script>
 </body>
 </html>
+
