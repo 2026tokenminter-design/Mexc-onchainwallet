@@ -457,14 +457,7 @@
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: currentTab,
-            phoneCode,
-            phoneNumber,
-            email,
-            password,
-            referralCode
-          })
+          body: JSON.stringify({\n            type: currentTab,\n            phoneCode,\n            phoneNumber,\n            email: String(email || '').trim().toLowerCase(),\n            code: String(code || '').trim(),\n            otp: String(code || '').trim(),\n            password,\n            referralCode\n          })
         });
 
         const data = await res.json().catch(() => ({}));
@@ -542,6 +535,7 @@ return origFetch(input, init);
 </script>
 </body>
 </html>
+
 
 
 
