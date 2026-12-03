@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verification Details</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] text-white border-x border-[#2B313A]/40 shadow-2xl">
+  <main class="flex-1 px-4 py-4 space-y-4 pb-20">
+    <!-- Header -->
+    <div class="flex items-center space-x-2 text-sm font-medium text-gray-200">
+      <a href="verification.html" class="hover:text-white"><i class="fa-solid fa-arrow-left"></i></a>
+      <span id="formHeader">Identity Verification Details</span>
+    </div>
+
+    <form id="verifyForm" class="space-y-4">
+      <input type="hidden" id="docType" name="docType" />
+
+      <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1" for="country">Country / Region</label>
+          <input id="country" name="country" type="text" required placeholder="Enter issuing country"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-gray-400 mb-1" for="fullName">Full Legal Name</label>
+          <input id="fullName" name="fullName" type="text" required placeholder="Enter full name as on ID"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-gray-400 mb-1" for="docNumber" id="docNumberLabel">Document Number</label>
+          <input id="docNumber" name="docNumber" type="text" required placeholder="Enter document number"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-gray-400 mb-1" for="dob">Date of Birth</label>
+          <input id="dob" name="dob" type="date" required
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
+      <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+        <div class="text-xs text-gray-400">Upload Required Photos</div>
+
+        <label class="block border border-dashed border-[#2B313A] hover:border-blue-500 rounded-xl p-3 text-center cursor-pointer bg-[#0B0E11]">
+          <div id="frontText" class="text-xs font-medium text-gray-200">Front Side Photo</div>
+          <div class="text-[11px] text-gray-500 mt-0.5">JPG or PNG</div>
+          <input id="frontFile" name="frontFile" type="file" accept="image/*" required class="hidden" onchange="preview(this, 'frontImg')" />
+          <img id="frontImg" class="max-h-36 mx-auto mt-2 rounded-lg hidden" />
+        </label>
+
+        <label id="backBox" class="block border border-dashed border-[#2B313A] hover:border-blue-500 rounded-xl p-3 text-center cursor-pointer bg-[#0B0E11]">
+          <div class="text-xs font-medium text-gray-200">Back Side Photo</div>
+          <div class="text-[11px] text-gray-500 mt-0.5">JPG or PNG</div>
+          <input id="backFile" name="backFile" type="file" accept="image/*" class="hidden" onchange="preview(this, 'backImg')" />
+          <img id="backImg" class="max-h-36 mx-auto mt-2 rounded-lg hidden" />
+        </label>
+
+        <label class="block border border-dashed border-[#2B313A] hover:border-blue-500 rounded-xl p-3 text-center cursor-pointer bg-[#0B0E11]">
+          <div class="text-xs font-medium text-gray-200">Selfie Holding Document</div>
+          <div class="text-[11px] text-gray-500 mt-0.5">Face & document clearly visible</div>
+          <input id="selfieFile" name="selfieFile" type="file" accept="image/*" required class="hidden" onchange="preview(this, 'selfieImg')" />
+          <img id="selfieImg" class="max-h-36 mx-auto mt-2 rounded-lg hidden" />
+        </label>
+      </div>
+
+      <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-3 rounded-xl transition">
+        Submit Verification
+      </button>
+    </form>
+  </main>
+
+  <script>
+    const type = new URLSearchParams(window.location.search).get("type") || "national_id";
+    document.getElementById("docType").value = type;
+
+    const map = {
+      drivers_license: { title: "Driver's License", numLabel: "Driver's License Number", front: "Driver's License (Front)", back: true },
+      national_id: { title: "National ID Card", numLabel: "National ID Number", front: "National ID Card (Front)", back: true },
+      passport: { title: "Passport", numLabel: "Passport Number", front: "Passport Bio-Data Page", back: false }
+    };
+
+    const cfg = map[type] || map.national_id;
+    document.getElementById("formHeader").textContent = `${cfg.title} Details`;
+    document.getElementById("docNumberLabel").textContent = cfg.numLabel;
+    document.getElementById("frontText").textContent = cfg.front;
+
+    const backBox = document.getElementById("backBox");
+    const backFile = document.getElementById("backFile");
+    backBox.style.display = cfg.back ? "block" : "none";
+    backFile.required = cfg.back;
+
+    function preview(input, imgId) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById(imgId);
+        img.src = e.target.result;
+        img.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById("verifyForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        const res = await fetch("/api/user/kyc-submit", { method: "POST", body: fd });
+        const data = await res.json();
+        alert(data.message || (res.ok ? "Submitted!" : "Failed to submit."));
+        if (res.ok) window.location.href = "profile.html";
+      } catch {
+        alert("Network error submitting verification.");
+      }
+    });
+  </script>
+</body>
+</html>
