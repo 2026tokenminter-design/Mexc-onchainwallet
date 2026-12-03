@@ -24,7 +24,7 @@ const config = {
     kycPending: process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending',
     kycApproved: process.env.RESEND_TEMPLATE_KYC_APPROVED || 'kyc-approved',
     kycRejected: process.env.RESEND_TEMPLATE_KYC_REJECTED || 'kyc-rejected'
-  },  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || '',
+  },  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || process.env.ADMIN_API_KEY || '',
   alchemyApiKey: process.env.ALCHEMY_API_KEY || '',
   trongridApiKey: process.env.TRONGRID_API_KEY || '',
   walletEncryptionKey: process.env.WALLET_ENCRYPTION_KEY || ''
@@ -407,7 +407,7 @@ function requireAdminAuth(req, res, next) {
   if (!config.adminPanelToken) {
     return res.status(503).json({
       ok: false,
-      error: '[ADMIN_NOT_CONFIGURED] ADMIN_PANEL_TOKEN is not configured in .env.'
+      error: '[ADMIN_NOT_CONFIGURED] ADMIN_PANEL_TOKEN (or ADMIN_API_KEY) is not configured in .env.'
     });
   }
 
@@ -1825,5 +1825,6 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
