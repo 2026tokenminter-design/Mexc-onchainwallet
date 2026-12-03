@@ -503,8 +503,46 @@ return String(codeInput ? codeInput.value : '').trim();
 };
 })();
 </script>
+<script>
+(function () {
+function findEmailValue() {
+const el = document.querySelector('input[type="email"], input[name*="email" i], #email, #reg-email, #registerEmail');
+return el ? String(el.value || '').trim().toLowerCase() : '';
+}
+
+function findOtpValue() {
+const inputs = Array.from(document.querySelectorAll('input'));
+const match = inputs.find((el) => {
+  const meta = `${el.id || ''} ${el.name || ''} ${el.placeholder || ''} ${el.getAttribute('aria-label') || ''}`;
+  return /otp|code|verify|verification/i.test(meta);
+});
+return match ? String(match.value || '').trim() : '';
+}
+
+const origFetch = window.fetch.bind(window);
+window.fetch = async function (input, init = {}) {
+const url = typeof input === 'string' ? input : (input && input.url) || '';
+if (/\/api\/.*register|\/api\/auth\/signup/i.test(url) && init && typeof init.body === 'string') {
+  try {
+    const payload = JSON.parse(init.body);
+    const email = payload.email || findEmailValue();
+    const code = payload.code || payload.otp || payload.verificationCode || findOtpValue();
+    if (email) payload.email = String(email).trim().toLowerCase();
+    if (code) {
+      payload.code = String(code).trim();
+      payload.otp = String(code).trim();
+      payload.verificationCode = String(code).trim();
+    }
+    init = { ...init, body: JSON.stringify(payload) };
+  } catch {}
+}
+return origFetch(input, init);
+};
+})();
+</script>
 </body>
 </html>
+
 
 
 
