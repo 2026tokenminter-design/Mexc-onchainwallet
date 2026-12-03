@@ -114,8 +114,17 @@
       try {
         const res = await fetch("/api/user/kyc-submit", { method: "POST", body: fd });
         const data = await res.json();
-        alert(data.message || (res.ok ? "Submitted!" : "Failed to submit."));
-        if (res.ok) window.location.href = "profile.html";
+        if (res.ok) {
+          const submittedAt = data.verification?.submittedAt || new Date().toISOString();
+          const q = new URLSearchParams({
+            type: type,
+            name: document.getElementById("fullName").value.trim(),
+            submittedAt
+          });
+          window.location.href = `verification-pending.html?${q.toString()}`;
+        } else {
+          alert(data.message || "Failed to submit verification.");
+        }
       } catch {
         alert("Network error submitting verification.");
       }
