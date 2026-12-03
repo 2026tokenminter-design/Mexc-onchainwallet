@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MEXC-Onchain - Sign Up</title>
   <link rel="stylesheet" href="/css/theme.css" />
   <script src="/js/theme.js"></script>
@@ -24,10 +24,10 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
+<body class="min-h-[100dvh] flex items-center justify-center p-4">
 
   <!-- Main Registration Card -->
-  <div class="w-full max-w-md mexc-themed-surface border rounded-2xl p-6 shadow-2xl relative">
+  <div class="w-full w-full md:max-w-md mexc-themed-surface border rounded-2xl p-6 shadow-2xl relative">
 
     <!-- Brand Header -->
     <div class="flex items-center justify-between mb-6">
@@ -141,7 +141,7 @@
         </label>
       </div>
 
-      <p id="reg-feedback" class="text-xs text-center min-h-[16px] text-red-400 font-medium"></p>
+      <p id="reg-feedback" class="text-xs text-center min-h-[16px] text-red-400 font-medium break-words"></p>
 
       <!-- Submit Button -->
       <button type="submit" id="btn-submit" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-600/30 transition duration-200">
@@ -190,7 +190,9 @@
     function setRegFeedback(msg, isSuccess = false) {
       const el = document.getElementById('reg-feedback');
       el.textContent = msg;
-      el.className = `text-xs text-center min-h-[16px] font-medium ${isSuccess ? 'text-emerald-500' : 'text-red-400'}`;
+      el.className = `text-xs text-center min-h-[16px] font-medium break-words ${
+        isSuccess ? 'text-emerald-500' : 'text-red-400'
+      }`;
     }
 
     function switchTab(tab) {
@@ -211,6 +213,7 @@
         emailField.classList.remove('hidden');
         phoneField.classList.add('hidden');
       }
+      setRegFeedback('');
     }
 
     function openCountryModal() {
@@ -242,7 +245,9 @@
 
     function filterCountries() {
       const query = document.getElementById('country-search').value.toLowerCase();
-      const filtered = countries.filter((c) => c.name.toLowerCase().includes(query) || c.code.includes(query));
+      const filtered = countries.filter(
+        (c) => c.name.toLowerCase().includes(query) || c.code.includes(query)
+      );
       renderCountries(filtered);
     }
 
@@ -318,6 +323,25 @@
       icon.classList.toggle('rotate-180');
     }
 
+    function startCountdown(seconds) {
+      const btn = document.getElementById('btn-get-code');
+      let remaining = seconds;
+      btn.disabled = true;
+      btn.innerText = `${remaining}s`;
+
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          clearInterval(countdownInterval);
+          btn.innerText = 'Get Code';
+          btn.disabled = false;
+        } else {
+          btn.innerText = `${remaining}s`;
+        }
+      }, 1000);
+    }
+
     async function sendVerificationCode() {
       const btn = document.getElementById('btn-get-code');
       const phoneCode = document.getElementById('selected-code').innerText;
@@ -328,13 +352,13 @@
         setRegFeedback('Please enter a phone number first.');
         return;
       }
-      if (currentTab === 'email' && !email) {
-        setRegFeedback('Please enter an email address first.');
+      if (currentTab === 'email' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        setRegFeedback('Please enter a valid email address first.');
         return;
       }
 
       btn.disabled = true;
-      setRegFeedback('');
+      setRegFeedback('Sending verification code...', true);
 
       try {
         const endpoint = currentTab === 'email' ? '/api/otp/email/send' : '/api/sms/send';
@@ -351,37 +375,32 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const result = await response.json().catch(() => ({}));
+
+        const rawText = await response.text();
+        let result = {};
+        try {
+          result = rawText ? JSON.parse(rawText) : {};
+        } catch (_) {
+          throw new Error(`Invalid response from server (HTTP ${response.status})`);
+        }
 
         if (response.ok && (result.ok || result.success)) {
-          setRegFeedback('Verification code sent!', true);
+          setRegFeedback(
+            currentTab === 'email'
+              ? `OTP sent to ${email}. Check your inbox or spam folder.`
+              : 'Verification SMS sent!',
+            true
+          );
           startCountdown(60);
         } else {
-          setRegFeedback(result.error || result.message || 'Could not send verification code.');
+          setRegFeedback(result.error || result.message || `Failed to send code (HTTP ${response.status}).`);
           btn.disabled = false;
         }
       } catch (err) {
-        setRegFeedback('Server unreachable. Please try again.');
+        console.error('Error sending code:', err);
+        setRegFeedback(`[NETWORK_ERROR] ${err.message}`);
         btn.disabled = false;
       }
-    }
-
-    function startCountdown(seconds) {
-      const btn = document.getElementById('btn-get-code');
-      let remaining = seconds;
-      btn.innerText = `${remaining}s`;
-
-      clearInterval(countdownInterval);
-      countdownInterval = setInterval(() => {
-        remaining--;
-        if (remaining <= 0) {
-          clearInterval(countdownInterval);
-          btn.innerText = 'Get Code';
-          btn.disabled = false;
-        } else {
-          btn.innerText = `${remaining}s`;
-        }
-      }, 1000);
     }
 
     async function handleRegister(e) {
@@ -408,10 +427,6 @@
         setRegFeedback('Please enter your email address.');
         return;
       }
-      if (currentTab === 'email' && !code) {
-        setRegFeedback('Please enter the 6-digit verification code sent to your email.');
-        return;
-      }
       if (!password || password.length < 6) {
         setRegFeedback('Password must be at least 6 characters.');
         return;
@@ -425,6 +440,20 @@
       setRegFeedback('Creating account...', true);
 
       try {
+        if (currentTab === 'email' && code) {
+          const verifyRes = await fetch('/api/otp/email/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code })
+          });
+          const verifyData = await verifyRes.json().catch(() => ({}));
+          if (!verifyRes.ok || !verifyData.valid) {
+            setRegFeedback(verifyData.error || '[INVALID_OTP] Invalid or expired OTP code.');
+            submitBtn.disabled = false;
+            return;
+          }
+        }
+
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -433,15 +462,13 @@
             phoneCode,
             phoneNumber,
             email,
-            code,
             password,
-            confirmPassword,
             referralCode
           })
         });
 
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false || data.success === false) {
+        if (!res.ok || data.ok === false) {
           setRegFeedback(data.error || '[REGISTER_FAILED] Unable to create account.');
           submitBtn.disabled = false;
           return;
@@ -453,7 +480,7 @@
         setRegFeedback('Account created! Redirecting...', true);
         window.location.href = data.redirectTo || '/home.html';
       } catch (err) {
-        setRegFeedback('[NETWORK_ERROR] Unable to reach server.');
+        setRegFeedback(`[NETWORK_ERROR] ${err.message}`);
         submitBtn.disabled = false;
       }
     }
