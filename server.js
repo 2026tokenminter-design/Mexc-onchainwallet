@@ -2005,6 +2005,21 @@ app.get('/security', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'security.html'));
 });
 
+app.get('/login', (_req, res) => {
+  const candidates = [
+    path.join(__dirname, 'public', 'login.html'),
+    path.join(__dirname, 'public', 'register.html'),
+    path.join(__dirname, 'public', 'auth.html'),
+    path.join(__dirname, 'public', 'index.html'),
+    path.join(__dirname, 'public', 'home.html')
+  ];
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (found) {
+    return res.sendFile(found);
+  }
+  return res.status(404).send('Login page not found');
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -2397,6 +2412,7 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
 
