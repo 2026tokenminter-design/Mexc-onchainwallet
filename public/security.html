@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MEXC-Onchain - Security Settings</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body {
+      background-color: #0B0E11;
+      color: #EAECEF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+  </style>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="/js/theme.js"></script>
+</head>
+<body class="min-h-[100dvh] w-full flex flex-col justify-between bg-[#0B0E11]">
+
+  <!-- Header -->
+  <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
+    <div class="flex items-center space-x-3">
+      <a href="/profile" class="text-gray-300 hover:text-white transition" aria-label="Back to Settings">
+        <i class="fa-solid fa-arrow-left text-sm"></i>
+      </a>
+      <h1 class="text-base font-bold text-white">Security Settings</h1>
+    </div>
+    <span id="sec-account-chip" class="text-[11px] font-semibold text-gray-400">ID: --</span>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full px-4 py-4 space-y-4 pb-24">
+    <div id="sec-alert" class="hidden p-3 rounded-xl text-xs border"></div>
+
+    <!-- Security Menu Cards (Click Any Option to Open Its Function Panel) -->
+    <section class="bg-[#181A20] border border-[#2B313A] rounded-2xl divide-y divide-[#2B313A]/70 overflow-hidden">
+      <button
+        type="button"
+        data-panel="panel-account-password"
+        class="sec-menu-btn w-full px-4 py-4 flex items-center justify-between text-left hover:bg-[#20242C] transition"
+      >
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
+            <i class="fa-solid fa-key text-xs"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">Account Password Settings</div>
+            <div class="text-[11px] text-gray-400">Set or update your login password</div>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <span id="badge-account-password" class="text-[11px] font-semibold text-amber-400">Not Set</span>
+          <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        data-panel="panel-2fa"
+        class="sec-menu-btn w-full px-4 py-4 flex items-center justify-between text-left hover:bg-[#20242C] transition"
+      >
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+            <i class="fa-solid fa-mobile-screen-button text-xs"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">2FA Authentication</div>
+            <div class="text-[11px] text-gray-400">Google Authenticator / TOTP protection</div>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <span id="badge-2fa" class="text-[11px] font-semibold text-amber-400">Off</span>
+          <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        data-panel="panel-biometric"
+        class="sec-menu-btn w-full px-4 py-4 flex items-center justify-between text-left hover:bg-[#20242C] transition"
+      >
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+            <i class="fa-solid fa-fingerprint text-xs"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">Biometric ID</div>
+            <div class="text-[11px] text-gray-400">Fingerprint / Face ID quick verification</div>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <span id="badge-biometric" class="text-[11px] font-semibold text-amber-400">Disabled</span>
+          <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        data-panel="panel-withdrawal-password"
+        class="sec-menu-btn w-full px-4 py-4 flex items-center justify-between text-left hover:bg-[#20242C] transition"
+      >
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-vault text-xs"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">Withdrawal Password Settings</div>
+            <div class="text-[11px] text-gray-400">6-digit security PIN required for withdrawals</div>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <span id="badge-withdrawal-password" class="text-[11px] font-semibold text-amber-400">Not Set</span>
+          <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+        </div>
+      </button>
+    </section>
+
+    <!-- 1. Account Password Panel -->
+    <section id="panel-account-password" class="sec-panel hidden bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold text-white">Account Password Settings</h2>
+        <button type="button" class="close-panel-btn text-xs text-gray-400 hover:text-white">Close</button>
+      </div>
+      <form id="form-account-password" class="space-y-3">
+        <div id="current-pwd-wrap" class="hidden">
+          <label class="block text-[11px] text-gray-400 mb-1">Current Password</label>
+          <input
+            type="password"
+            id="input-current-password"
+            placeholder="Enter current password"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">New Account Password (min 8 characters)</label>
+          <input
+            type="password"
+            id="input-new-password"
+            required
+            minlength="8"
+            placeholder="Enter new password"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Confirm New Password</label>
+          <input
+            type="password"
+            id="input-confirm-password"
+            required
+            minlength="8"
+            placeholder="Re-enter new password"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition">
+          Save Account Password
+        </button>
+      </form>
+    </section>
+
+    <!-- 2. 2FA Authentication Panel -->
+    <section id="panel-2fa" class="sec-panel hidden bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold text-white">2FA Authentication (TOTP)</h2>
+        <button type="button" class="close-panel-btn text-xs text-gray-400 hover:text-white">Close</button>
+      </div>
+
+      <div id="twofa-setup-area" class="space-y-3">
+        <p class="text-[11px] text-gray-400 leading-relaxed">
+          Generate your 2FA setup key, add it to Google Authenticator or Authy, and enter the 6-digit code below to activate.
+        </p>
+        <button
+          type="button"
+          id="btn-generate-2fa"
+          class="w-full py-2.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 font-bold text-xs transition"
+        >
+          Generate 2FA Secret Key
+        </button>
+
+        <div id="twofa-secret-box" class="hidden bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 space-y-2">
+          <div class="text-[11px] text-gray-400">Authenticator Setup Key:</div>
+          <div class="flex items-center justify-between gap-2">
+            <code id="twofa-secret-text" class="text-xs font-mono text-emerald-400 break-all">--</code>
+            <button type="button" id="btn-copy-2fa" class="px-2.5 py-1 rounded-lg bg-[#181A20] border border-[#2B313A] text-[11px] text-white shrink-0">
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <form id="form-verify-2fa" class="space-y-3">
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">6-Digit Authenticator Code</label>
+            <input
+              type="text"
+              id="input-2fa-code"
+              inputmode="numeric"
+              maxlength="6"
+              required
+              placeholder="000000"
+              class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5 text-xs text-white tracking-widest focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <button type="submit" id="btn-submit-2fa" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition">
+            Enable 2FA Authentication
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. Biometric ID Panel -->
+    <section id="panel-biometric" class="sec-panel hidden bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold text-white">Biometric ID</h2>
+        <button type="button" class="close-panel-btn text-xs text-gray-400 hover:text-white">Close</button>
+      </div>
+      <p class="text-[11px] text-gray-400 leading-relaxed">
+        Bind your device fingerprint or Face ID credential to your MEXC-Onchain account for faster security confirmation.
+      </p>
+      <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 flex items-center justify-between text-xs">
+        <span class="text-gray-400">Status</span>
+        <span id="biometric-detail-status" class="font-bold text-amber-400">Disabled</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          id="btn-enable-biometric"
+          class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition"
+        >
+          Enable Biometric ID
+        </button>
+        <button
+          type="button"
+          id="btn-disable-biometric"
+          class="py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/30 text-rose-400 font-bold text-xs transition"
+        >
+          Disable
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Withdrawal Password Panel -->
+    <section id="panel-withdrawal-password" class="sec-panel hidden bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold text-white">Withdrawal Password Settings</h2>
+        <button type="button" class="close-panel-btn text-xs text-gray-400 hover:text-white">Close</button>
+      </div>
+      <form id="form-withdrawal-password" class="space-y-3">
+        <div id="current-wd-pwd-wrap" class="hidden">
+          <label class="block text-[11px] text-gray-400 mb-1">Current 6-Digit Withdrawal PIN</label>
+          <input
+            type="password"
+            id="input-current-wd-pwd"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="••••••"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5 text-xs text-white tracking-widest focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">New 6-Digit Withdrawal PIN</label>
+          <input
+            type="password"
+            id="input-new-wd-pwd"
+            inputmode="numeric"
+            pattern="\d{6}"
+            maxlength="6"
+            required
+            placeholder="Enter 6 digits"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5 text-xs text-white tracking-widest focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Confirm 6-Digit Withdrawal PIN</label>
+          <input
+            type="password"
+            id="input-confirm-wd-pwd"
+            inputmode="numeric"
+            pattern="\d{6}"
+            maxlength="6"
+            required
+            placeholder="Re-enter 6 digits"
+            class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-3 py-2.5 text-xs text-white tracking-widest focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition">
+          Save Withdrawal Password
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 w-full bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
+    <a href="/home" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-house text-base mb-0.5"></i>
+      <span>Home</span>
+    </a>
+    <a href="/market" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
+      <span>Market</span>
+    </a>
+    <a href="/trade" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
+      <span>Trade</span>
+    </a>
+    <a href="/staking" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
+      <span>Staking</span>
+    </a>
+    <a href="/assets" class="flex flex-col items-center hover:text-white transition">
+      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
+      <span>Assets</span>
+    </a>
+  </nav>
+
+  <script>
+    const USER_SESSION_KEY = 'mexc_onchain_user';
+    let currentSecurityState = {};
+
+    function getCookieAccountId() {
+      const m = document.cookie.match(/(?:^|;\s*)mexc_uid=([^;]+)/);
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function getStoredUser() {
+      try {
+        const raw = localStorage.getItem(USER_SESSION_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function getSessionIdentity() {
+      const cached = getStoredUser();
+      return {
+        accountId: cached?.accountId || cached?.id || getCookieAccountId() || '',
+        email: cached?.email || '',
+        phone: cached?.phone || ''
+      };
+    }
+
+    function showSecAlert(msg, type = 'info') {
+      const el = document.getElementById('sec-alert');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.className = 'hidden p-3 rounded-xl text-xs border';
+        return;
+      }
+      const styles = {
+        error: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
+        success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+        info: 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+      };
+      el.textContent = msg;
+      el.className = `p-3 rounded-xl text-xs border ${styles[type] || styles.info}`;
+    }
+
+    function openPanel(panelId) {
+      document.querySelectorAll('.sec-panel').forEach((p) => p.classList.add('hidden'));
+      const target = document.getElementById(panelId);
+      if (target) {
+        target.classList.remove('hidden');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function applySecurityState(sec) {
+      currentSecurityState = sec || {};
+
+      const pwdBadge = document.getElementById('badge-account-password');
+      const currentPwdWrap = document.getElementById('current-pwd-wrap');
+      if (sec?.hasAccountPassword) {
+        if (pwdBadge) {
+          pwdBadge.textContent = 'Configured';
+          pwdBadge.className = 'text-[11px] font-semibold text-emerald-400';
+        }
+        currentPwdWrap?.classList.remove('hidden');
+      } else {
+        if (pwdBadge) {
+          pwdBadge.textContent = 'Not Set';
+          pwdBadge.className = 'text-[11px] font-semibold text-amber-400';
+        }
+        currentPwdWrap?.classList.add('hidden');
+      }
+
+      const twoFaBadge = document.getElementById('badge-2fa');
+      const btnSubmit2fa = document.getElementById('btn-submit-2fa');
+      if (sec?.twoFactorEnabled) {
+        if (twoFaBadge) {
+          twoFaBadge.textContent = 'Enabled';
+          twoFaBadge.className = 'text-[11px] font-semibold text-emerald-400';
+        }
+        if (btnSubmit2fa) {
+          btnSubmit2fa.textContent = 'Disable 2FA Authentication';
+          btnSubmit2fa.className =
+            'w-full py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/30 text-rose-400 font-bold text-xs transition';
+        }
+      } else {
+        if (twoFaBadge) {
+          twoFaBadge.textContent = 'Off';
+          twoFaBadge.className = 'text-[11px] font-semibold text-amber-400';
+        }
+        if (btnSubmit2fa) {
+          btnSubmit2fa.textContent = 'Enable 2FA Authentication';
+          btnSubmit2fa.className =
+            'w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B0E11] font-bold text-xs transition';
+        }
+      }
+
+      const bioBadge = document.getElementById('badge-biometric');
+      const bioDetail = document.getElementById('biometric-detail-status');
+      if (sec?.biometricEnabled) {
+        if (bioBadge) {
+          bioBadge.textContent = 'Enabled';
+          bioBadge.className = 'text-[11px] font-semibold text-emerald-400';
+        }
+        if (bioDetail) {
+          bioDetail.textContent = sec.biometricDeviceName || 'Enabled';
+          bioDetail.className = 'font-bold text-emerald-400';
+        }
+      } else {
+        if (bioBadge) {
+          bioBadge.textContent = 'Disabled';
+          bioBadge.className = 'text-[11px] font-semibold text-amber-400';
+        }
+        if (bioDetail) {
+          bioDetail.textContent = 'Disabled';
+          bioDetail.className = 'font-bold text-amber-400';
+        }
+      }
+
+      const wdBadge = document.getElementById('badge-withdrawal-password');
+      const currentWdWrap = document.getElementById('current-wd-pwd-wrap');
+      if (sec?.hasWithdrawalPassword) {
+        if (wdBadge) {
+          wdBadge.textContent = 'Configured';
+          wdBadge.className = 'text-[11px] font-semibold text-emerald-400';
+        }
+        currentWdWrap?.classList.remove('hidden');
+      } else {
+        if (wdBadge) {
+          wdBadge.textContent = 'Not Set';
+          wdBadge.className = 'text-[11px] font-semibold text-amber-400';
+        }
+        currentWdWrap?.classList.add('hidden');
+      }
+    }
+
+    async function loadSecuritySettings() {
+      const idObj = getSessionIdentity();
+      if (!idObj.accountId && !idObj.email && !idObj.phone) {
+        window.location.href = '/login';
+        return;
+      }
+
+      const chip = document.getElementById('sec-account-chip');
+      if (chip && idObj.accountId) chip.textContent = `ID: ${idObj.accountId}`;
+
+      try {
+        const qs = new URLSearchParams(idObj);
+        const res = await fetch(`/api/account/security?${qs.toString()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          showSecAlert(data?.error || 'Unable to load security settings', 'error');
+          return;
+        }
+        if (chip && data.accountId) chip.textContent = `ID: ${data.accountId}`;
+        applySecurityState(data.security);
+      } catch (err) {
+        showSecAlert(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.sec-menu-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          showSecAlert('');
+          openPanel(btn.getAttribute('data-panel'));
+        });
+      });
+
+      document.querySelectorAll('.close-panel-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.closest('.sec-panel')?.classList.add('hidden');
+        });
+      });
+
+      // 1. Save Account Password
+      document.getElementById('form-account-password')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showSecAlert('');
+        const currentPassword = document.getElementById('input-current-password')?.value || '';
+        const newPassword = document.getElementById('input-new-password')?.value || '';
+        const confirmPassword = document.getElementById('input-confirm-password')?.value || '';
+
+        if (newPassword !== confirmPassword) {
+          showSecAlert('New password and confirmation do not match.', 'error');
+          return;
+        }
+
+        try {
+          const res = await fetch('/api/account/security/password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...getSessionIdentity(), currentPassword, newPassword })
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.ok) throw new Error(data?.error || 'Failed to update password');
+          applySecurityState(data.security);
+          e.target.reset();
+          showSecAlert(data.message || 'Account password saved.', 'success');
+        } catch (err) {
+          showSecAlert(err.message, 'error');
+        }
+      });
+
+      // 2. Generate & Verify 2FA
+      document.getElementById('btn-generate-2fa')?.addEventListener('click', async () => {
+        showSecAlert('');
+        try {
+          const res = await fetch('/api/account/security/2fa/setup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(getSessionIdentity())
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.ok) throw new Error(data?.error || 'Failed to generate 2FA secret');
+          document.getElementById('twofa-secret-text').textContent = data.secret;
+          document.getElementById('twofa-secret-box')?.classList.remove('hidden');
+          showSecAlert('2FA key generated. Enter the 6-digit code from your authenticator app.', 'info');
+        } catch (err) {
+          showSecAlert(err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-copy-2fa')?.addEventListener('click', async () => {
+        const secret = document.getElementById('twofa-secret-text')?.textContent || '';
+        if (secret && navigator.clipboard) {
+          await navigator.clipboard.writeText(secret);
+          showSecAlert('2FA secret key copied.', 'success');
+        }
+      });
+
+      document.getElementById('form-verify-2fa')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showSecAlert('');
+        const code = document.getElementById('input-2fa-code')?.value || '';
+        const action = currentSecurityState?.twoFactorEnabled ? 'disable' : 'enable';
+
+        try {
+          const res = await fetch('/api/account/security/2fa/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...getSessionIdentity(), action, code })
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.ok) throw new Error(data?.error || '2FA verification failed');
+          applySecurityState(data.security);
+          e.target.reset();
+          document.getElementById('twofa-secret-box')?.classList.add('hidden');
+          showSecAlert(data.message, 'success');
+        } catch (err) {
+          showSecAlert(err.message, 'error');
+        }
+      });
+
+      // 3. Biometric ID Enable / Disable
+      document.getElementById('btn-enable-biometric')?.addEventListener('click', async () => {
+        showSecAlert('');
+        try {
+          let credentialId = '';
+          if (window.PublicKeyCredential && navigator.credentials?.create) {
+            try {
+              const idObj = getSessionIdentity();
+              const challenge = crypto.getRandomValues(new Uint8Array(32));
+              const userIdBytes = new TextEncoder().encode(String(idObj.accountId || idObj.email || 'user'));
+              const cred = await navigator.credentials.create({
+                publicKey: {
+                  challenge,
+                  rp: { name: 'MEXC-Onchain' },
+                  user: {
+                    id: userIdBytes,
+                    name: String(idObj.email || idObj.accountId || 'user'),
+                    displayName: String(idObj.email || idObj.accountId || 'MEXC User')
+                  },
+                  pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+                  authenticatorSelection: { userVerification: 'preferred' },
+                  timeout: 30000
+                }
+              });
+              if (cred?.id) credentialId = cred.id;
+            } catch {
+              // Fallback to server-issued biometric token if device prompt is unavailable
+            }
+          }
+
+          const res = await fetch('/api/account/security/biometric', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...getSessionIdentity(),
+              enabled: true,
+              credentialId,
+              deviceName: navigator.platform || 'Biometric Device'
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.ok) throw new Error(data?.error || 'Failed to enable Biometric ID');
+          applySecurityState(data.security);
+          showSecAlert(data.message, 'success');
+        } catch (err) {
+          showSecAlert(err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-disable-biometric')?.addEventListener('click', async () => {
+        showSecAlert('');
+        try {
+          const res = await fetch('/api/account/security/biometric', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...getSessionIdentity(), enabled: false })
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.ok) throw new Error(data?.error || 'Failed to disable Biometric ID');
+          applySecurityState(data.security);
+          showSecAlert(data.message, 'success');
+        } catch (err) {
+          showSecAlert(err.message, 'error');
+        }
+      });
+
+      // 4. Withdrawal Password Settings
+      document.getElementById('form-withdrawal-password')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showSecAlert('');
+        const currentWithdrawalPassword = document.getElementById('input-current-wd-pwd')?.value || '';
+        const newWithdrawalPassword = document.getElementById('input-new-wd-pwd')?.value || '';
+        const confirmWithdrawalPassword = document.getElementById('input-confirm-wd-pwd')?.value || '';
+
+        if (newWithdrawalPassword !== confirmWithdrawalPassword) {
+          showSecAlert('Withdrawal PIN and confirmation do not match.', 'error');
+          return;
+        }
+
+        try {
+          const res = await fetch('/api/account/security/withdrawal-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...getSessionIdentity(),
+              currentWithdrawalPassword,
+              newWithdrawalPassword
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.ok) throw new Error(data?.error || 'Failed to save withdrawal password');
+          applySecurityState(data.security);
+          e.target.reset();
+          showSecAlert(data.message, 'success');
+        } catch (err) {
+          showSecAlert(err.message, 'error');
+        }
+      });
+
+      loadSecuritySettings();
+    });
+  </script>
+</body>
+</html>
