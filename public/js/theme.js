@@ -1,94 +1,106 @@
-/* public/js/theme.js */
 (function () {
-  const THEME_KEY = "mexc_onchain_theme";
-  const root = document.documentElement;
-
-  const SUN_SVG = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="4"></circle>
-      <path d="M12 2v2"></path>
-      <path d="M12 20v2"></path>
-      <path d="m4.93 4.93 1.41 1.41"></path>
-      <path d="m17.66 17.66 1.41 1.41"></path>
-      <path d="M2 12h2"></path>
-      <path d="M20 12h2"></path>
-      <path d="m6.34 17.66-1.41 1.41"></path>
-      <path d="m19.07 4.93-1.41 1.41"></path>
-    </svg>
-  `;
-
-  const MOON_SVG = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-    </svg>
-  `;
+  const THEME_STORAGE_KEY = 'mexc_theme';
 
   function getSavedTheme() {
     try {
-      return localStorage.getItem(THEME_KEY) || "dark";
-    } catch (_) {
-      return "dark";
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
     }
   }
 
-  function updateButtons(isLight) {
-    const buttons = document.querySelectorAll("[data-theme-toggle], #themeToggleBtn");
-    buttons.forEach(function (btn) {
-      btn.innerHTML = isLight ? MOON_SVG : SUN_SVG;
-      const label = isLight ? "Switch to dark mode" : "Switch to light theme";
-      btn.setAttribute("aria-label", label);
-      btn.setAttribute("title", label);
+  function updateToggleButtons(theme) {
+    const buttons = document.querySelectorAll(
+      '[data-theme-toggle], #theme-toggle, #themeToggle, #btn-theme-toggle, .theme-toggle-btn'
+    );
+    buttons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+      btn.setAttribute('title', theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode');
+      const icon = btn.querySelector('i');
+      if (icon) {
+        icon.className =
+          theme === 'light'
+            ? 'fa-solid fa-moon text-slate-800 text-sm'
+            : 'fa-solid fa-sun text-amber-400 text-sm';
+      }
     });
   }
 
-  function applyTheme(mode, persist) {
-    const isLight = mode === "light";
-    root.classList.toggle("light-theme", isLight);
-    root.setAttribute("data-theme", isLight ? "light" : "dark");
+  function applyTheme(theme) {
+    const mode = theme === 'light' ? 'light' : 'dark';
+    const root = document.documentElement;
+    root.classList.remove('dark', 'light');
+    root.classList.add(mode);
+    root.setAttribute('data-theme', mode);
 
-    if (persist) {
-      try {
-        localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
-      } catch (_) {}
+    if (document.body) {
+      document.body.classList.remove('dark', 'light');
+      document.body.classList.add(mode);
+      document.body.setAttribute('data-theme', mode);
     }
 
-    updateButtons(isLight);
-    window.dispatchEvent(
-      new CustomEvent("mexc:themechange", { detail: { theme: isLight ? "light" : "dark" } })
-    );
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {}
+
+    updateToggleButtons(mode);
+    return mode;
   }
 
   function toggleTheme() {
-    const next = root.classList.contains("light-theme") ? "dark" : "light";
-    applyTheme(next, true);
+    const next = getSavedTheme() === 'light' ? 'dark' : 'light';
+    return applyTheme(next);
   }
 
-  // Apply immediately in <head> before body renders to prevent flash
-  applyTheme(getSavedTheme(), false);
+  // Apply immediately before paint so every page keeps the selected theme
+  applyTheme(getSavedTheme());
 
-  document.addEventListener("DOMContentLoaded", function () {
-    updateButtons(root.classList.contains("light-theme"));
+  window.MEXCTheme = {
+    get: getSavedTheme,
+    apply: applyTheme,
+    toggle: toggleTheme
+  };
+  window.toggleTheme = toggleTheme;
 
-    document.addEventListener("click", function (e) {
-      const btn = e.target.closest("[data-theme-toggle], #themeToggleBtn");
-      if (btn) {
-        toggleTheme();
+  document.addEventListener('DOMContentLoaded', () => {
+    const current = getSavedTheme();
+    applyTheme(current);
+
+    // Bind explicit toggle buttons
+    const explicitBtns = document.querySelectorAll(
+      '[data-theme-toggle], #theme-toggle, #themeToggle, #btn-theme-toggle, .theme-toggle-btn'
+    );
+    explicitBtns.forEach((btn) => {
+      if (!btn.dataset.mexcThemeBound) {
+        btn.dataset.mexcThemeBound = '1';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleTheme();
+        });
+      }
+    });
+
+    // Also auto-bind any header button containing a sun/moon icon that isn't bound yet
+    document.querySelectorAll('button').forEach((btn) => {
+      if (btn.dataset.mexcThemeBound) return;
+      const hasThemeIcon = btn.querySelector('.fa-sun, .fa-moon');
+      if (hasThemeIcon) {
+        btn.dataset.mexcThemeBound = '1';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleTheme();
+        });
       }
     });
   });
 
-  // Sync theme live across multiple open tabs/windows
-  window.addEventListener("storage", function (e) {
-    if (e.key === THEME_KEY && e.newValue) {
-      applyTheme(e.newValue, false);
+  // Sync across open tabs/pages immediately
+  window.addEventListener('storage', (e) => {
+    if (e.key === THEME_STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
+      applyTheme(e.newValue);
     }
   });
-
-  window.MexcTheme = {
-    get: getSavedTheme,
-    set: function (mode) {
-      applyTheme(mode, true);
-    },
-    toggle: toggleTheme,
-  };
 })();
