@@ -2,7 +2,25 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
+const multer = require('multer');
 require('dotenv').config();
+
+const KYC_UPLOAD_DIR = path.join(__dirname, 'uploads', 'kyc');
+fs.mkdirSync(KYC_UPLOAD_DIR, { recursive: true });
+
+const kycStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, KYC_UPLOAD_DIR),
+  filename: (req, file, cb) => {
+    const accountId = req.user?.accountId || req.body?.accountId || 'user';
+    const ext = path.extname(file.originalname || '.jpg');
+    cb(null, `${accountId}-${file.fieldname}-${Date.now()}${ext}`);
+  }
+});
+
+const uploadKyc = multer({
+  storage: kycStorage,
+  limits: { fileSize: 5 * 1024 * 1024 }
+});
 
 const app = express();
 
@@ -1433,6 +1451,201 @@ app.post('/api/admin/wallets/:accountId/kyc-decision', requireAdminAuth, async (
   }
 });
 
+app.post(
+  '/api/user/kyc-submit',
+  uploadKyc.fields([
+    { name: 'frontFile', maxCount: 1 },
+    { name: 'backFile', maxCount: 1 },
+    { name: 'selfieFile', maxCount: 1 }
+  ]),
+  (req, res) => {
+    try {
+      const lookup = getEffectiveUserLookup(req);
+      const { docType, country, fullName, docNumber, dob } = req.body || {};
+      const email = req.body?.email || lookup.email;
+      const accountId = req.body?.accountId || lookup.accountId;
+
+      const db = readDb();
+      const idx = db.users.findIndex(
+        (u) =>
+          (req.user?.accountId && String(u.accountId) === String(req.user.accountId)) ||
+          (accountId && String(u.accountId) === String(accountId).trim()) ||
+          (email && normalizeEmail(u.email) === normalizeEmail(email))
+      );
+
+      if (idx === -1) {
+        return res.status(404).json({ ok: false, success: false, message: 'User account not found.' });
+      }
+
+      const verificationRecord = {
+        status: 'pending',
+        confirmationRequired: true,
+        docType: docType || 'national_id',
+        country: String(country || '').trim(),
+        fullName: String(fullName || '').trim(),
+        docNumber: String(docNumber || '').trim(),
+        dob: String(dob || '').trim(),
+        files: {
+          frontFile: req.files?.frontFile?.[0]?.filename || null,
+          backFile: req.files?.backFile?.[0]?.filename || null,
+          selfieFile: req.files?.selfieFile?.[0]?.filename || null
+        },
+        submittedAt: new Date().toISOString(),
+        reviewedAt: null,
+        reviewedBy: null
+      };
+
+      const updated = normalizeUserRecord(
+        {
+          ...db.users[idx],
+          verified: false,
+          kycStatus: 'pending',
+          verification: verificationRecord,
+          kyc: {
+            fullName: verificationRecord.fullName,
+            documentType: verificationRecord.docType,
+            documentNumber: verificationRecord.docNumber,
+            country: verificationRecord.country || null,
+            dob: verificationRecord.dob || null,
+            files: verificationRecord.files,
+            status: 'pending',
+            submittedAt: verificationRecord.submittedAt,
+            rejectReason: null
+          },
+          updatedAt: new Date().toISOString()
+        },
+        db.users[idx].accountId
+      );
+
+      db.users[idx] = updated;
+      writeDb(db);
+      setAccountCookie(res, updated.accountId);
+
+      if (updated.email) {
+        sendResendTemplateEmail({
+          toEmail: updated.email,
+          templateKey: 'kycPending',
+          subject: 'MEXC-Onchain — KYC Verification Under Review',
+          variables: buildUserTemplateVariables(updated, { userName: verificationRecord.fullName })
+        }).catch((err) => console.error('[Resend kyc-pending Error]:', err.message));
+      }
+
+      if (config.resendSupportEmail) {
+        sendResendTemplateEmail({
+          toEmail: config.resendSupportEmail,
+          templateKey: 'supportAlert',
+          subject: `New KYC Submission — Account ID ${updated.accountId}`,
+          variables: buildUserTemplateVariables(updated, {
+            userName: verificationRecord.fullName,
+            reason: `New KYC (${verificationRecord.docType}) submitted by ${updated.email || updated.accountId}`
+          })
+        }).catch((err) => console.error('[Resend supportAlert KYC Error]:', err.message));
+      }
+
+      return res.json({
+        ok: true,
+        success: true,
+        message: 'Verification submitted and waiting control panel confirmation.',
+        verification: verificationRecord,
+        user: sanitizePublicUserView(updated)
+      });
+    } catch (err) {
+      console.error('KYC submit error:', err);
+      return res.status(500).json({ ok: false, success: false, message: 'Failed to save verification submission.' });
+    }
+  }
+);
+
+app.get('/api/admin/kyc/pending', requireAdminAuth, (_req, res) => {
+  const db = readDb();
+  const pendingApplications = db.users
+    .filter((u) => (u.verification?.status || u.kycStatus) === 'pending')
+    .map((u) => ({
+      accountId: u.accountId,
+      email: u.email,
+      verification: u.verification || u.kyc || null
+    }));
+  return res.json({ ok: true, pending: pendingApplications });
+});
+
+app.post('/api/admin/kyc/decision', requireAdminAuth, async (req, res) => {
+  try {
+    const { accountId, decision } = req.body || {};
+    const rejectReason = String(
+      req.body?.rejectReason || req.body?.reason || 'Your submitted KYC details could not be approved.'
+    ).trim();
+
+    if (!['verified', 'approved', 'rejected'].includes(decision)) {
+      return res.status(400).json({ ok: false, message: 'Invalid decision.' });
+    }
+
+    const isApproved = decision === 'verified' || decision === 'approved';
+    const finalStatus = isApproved ? 'verified' : 'rejected';
+
+    const db = readDb();
+    const idx = db.users.findIndex(
+      (u) => String(u.accountId) === String(accountId).trim() || String(u.id) === String(accountId).trim()
+    );
+
+    if (idx === -1 || (!db.users[idx].verification && !db.users[idx].kyc)) {
+      return res.status(404).json({ ok: false, message: 'Verification application not found.' });
+    }
+
+    const reviewedAt = new Date().toISOString();
+    const existing = normalizeUserRecord(db.users[idx], db.users[idx].accountId);
+    const updatedVerification = {
+      ...(existing.verification || existing.kyc || {}),
+      status: finalStatus,
+      confirmationRequired: false,
+      reviewedAt,
+      reviewedBy: 'admin',
+      rejectReason: isApproved ? null : rejectReason
+    };
+
+    const updated = normalizeUserRecord(
+      {
+        ...existing,
+        verified: isApproved,
+        kycStatus: finalStatus,
+        verification: updatedVerification,
+        kyc: {
+          ...(existing.kyc || {}),
+          status: isApproved ? 'approved' : 'rejected',
+          reviewedAt,
+          rejectReason: isApproved ? null : rejectReason
+        },
+        updatedAt: reviewedAt
+      },
+      existing.accountId
+    );
+
+    db.users[idx] = updated;
+    writeDb(db);
+
+    if (updated.email) {
+      sendResendTemplateEmail({
+        toEmail: updated.email,
+        templateKey: isApproved ? 'kycApproved' : 'kycRejected',
+        subject: isApproved
+          ? 'MEXC-Onchain — KYC Verification Approved'
+          : 'MEXC-Onchain — KYC Verification Rejected',
+        variables: buildUserTemplateVariables(updated, { reason: rejectReason })
+      }).catch((err) => console.error('[Resend KYC Decision Error]:', err.message));
+    }
+
+    return res.json({
+      ok: true,
+      success: true,
+      accountId: updated.accountId,
+      status: finalStatus,
+      user: sanitizePublicUserView(updated)
+    });
+  } catch (err) {
+    console.error('[/api/admin/kyc/decision error]:', err);
+    return res.status(500).json({ ok: false, message: 'Failed to update KYC decision.' });
+  }
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -1825,6 +2038,7 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
 
