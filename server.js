@@ -183,7 +183,7 @@ function normalizeUserRecord(user, fallbackId = 108000) {
     ...user,
     id: accountId,
     accountId,
-    verified: Boolean(user?.verified),
+    verified: Boolean(user?.verified === true),
     vipLevel: Number.isFinite(Number(user?.vipLevel)) ? Number(user.vipLevel) : 0,
     keyAlgorithm: user?.keyAlgorithm || generated?.keyAlgorithm || 'ed25519',
     privateKey: user?.privateKey || generated?.privateKey,
@@ -340,6 +340,8 @@ function resolveOrCreateUserWallet(db, { accountId, email, phone } = {}) {
       email: cleanEmail || null,
       phone: cleanPhone || null,
       verified: false,
+
+      kycStatus: 'unverified',
       vipLevel: 0,
       holdings: {},
       creditedTxIds: [],
@@ -945,6 +947,8 @@ app.post('/api/auth/register', (req, res) => {
         passwordHash: hashPassword(password),
         referralCode,
         verified: false,
+
+        kycStatus: 'unverified',
         vipLevel: 0,
         holdings: {},
         creditedTxIds: [],
@@ -2038,6 +2042,7 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
 
