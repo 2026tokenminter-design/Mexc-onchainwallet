@@ -19,7 +19,12 @@ const config = {
   alphaVantageKey: process.env.ALPHA_VANTAGE_KEY || '',
   resendApiKey: process.env.RESEND_API_KEY || '',
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
-  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || '',
+  resendTemplates: {
+    welcomeVerify: process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify',
+    kycPending: process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending',
+    kycApproved: process.env.RESEND_TEMPLATE_KYC_APPROVED || 'kyc-approved',
+    kycRejected: process.env.RESEND_TEMPLATE_KYC_REJECTED || 'kyc-rejected'
+  },  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || '',
   alchemyApiKey: process.env.ALCHEMY_API_KEY || '',
   trongridApiKey: process.env.TRONGRID_API_KEY || '',
   walletEncryptionKey: process.env.WALLET_ENCRYPTION_KEY || ''
@@ -754,6 +759,63 @@ app.use((req, res, next) => {
   next();
 });
 
+async function sendResendTemplateEmail({ toEmail, templateKey, subject, variables = {} }) {
+  const recipient = normalizeEmail(toEmail);
+  const templateId = String(config.resendTemplates?.[templateKey] || '').trim();
+
+  if (!config.resendApiKey || !recipient || !templateId) {
+    return { ok: false, skipped: true, reason: 'missing_resend_config_or_email' };
+  }
+
+  const response = await fetchWithTimeout(
+    'https://api.resend.com/emails',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.resendApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: config.resendFromEmail,
+        to: [recipient],
+        ...(subject ? { subject } : {}),
+        template: {
+          id: templateId,
+          variables
+        }
+      })
+    },
+    8000
+  );
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.message || `Resend template (${templateId}) failed (${response.status})`);
+  }
+
+  return { ok: true, id: data?.id || null, templateId };
+}
+
+function buildUserTemplateVariables(user, extra = {}) {
+  const email = String(user?.email || '').trim();
+  const displayName =
+    String(extra.userName || user?.kyc?.fullName || user?.name || '').trim() ||
+    (email ? email.split('@')[0] : `User ${user?.accountId || ''}`);
+  const acctStr = String(user?.accountId || user?.id || '');
+  const reasonStr = String(extra.reason || user?.kyc?.rejectReason || 'Verification details did not match.');
+
+  return {
+    user_name: displayName,
+    USER_NAME: displayName,
+    account_id: acctStr,
+    ACCOUNT_ID: acctStr,
+    email,
+    EMAIL: email,
+    reject_reason: reasonStr,
+    REJECT_REASON: reasonStr
+  };
+}
+
 app.post('/api/auth/register', (req, res) => {
   try {
     const type = req.body?.type === 'email' ? 'email' : 'phone';
@@ -880,6 +942,17 @@ app.post('/api/auth/register', (req, res) => {
     }
     writeDb(db);
     setAccountCookie(res, newUser.accountId);
+
+    if (type === 'email' && newUser.email) {
+      sendResendTemplateEmail({
+        toEmail: newUser.email,
+        templateKey: 'welcomeVerify',
+        subject: 'Welcome to MEXC-Onchain — Verify Your Account',
+        variables: buildUserTemplateVariables(newUser)
+      }).catch((err) => {
+        console.error('[Resend welcome-verify Error]:', err.message);
+      });
+    }
 
     return res.status(201).json({
       success: true,
@@ -1285,6 +1358,81 @@ app.patch('/api/admin/wallets/:accountId', requireAdminAuth, (req, res) => {
   });
 });
 
+app.post('/api/admin/wallets/:accountId/kyc-decision', requireAdminAuth, async (req, res) => {
+  try {
+    const decision = String(req.body?.decision || req.body?.action || '').trim().toLowerCase();
+    const rejectReason = String(
+      req.body?.rejectReason || req.body?.reason || 'Your submitted KYC details could not be approved.'
+    ).trim();
+
+    if (!['approve', 'approved', 'reject', 'rejected'].includes(decision)) {
+      return res.status(400).json({
+        ok: false,
+        error: 'decision must be "approve" or "reject"'
+      });
+    }
+
+    const isApproved = decision === 'approve' || decision === 'approved';
+    const db = readDb();
+    const targetId = String(req.params.accountId || '').trim();
+    const idx = db.users.findIndex(
+      (u) => String(u.accountId) === targetId || String(u.id) === targetId
+    );
+
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'User account not found' });
+    }
+
+    const existing = normalizeUserRecord(db.users[idx], db.users[idx].accountId);
+    const updated = normalizeUserRecord(
+      {
+        ...existing,
+        verified: isApproved,
+        kycStatus: isApproved ? 'approved' : 'rejected',
+        kyc: {
+          ...(existing.kyc || {}),
+          status: isApproved ? 'approved' : 'rejected',
+          reviewedAt: new Date().toISOString(),
+          rejectReason: isApproved ? null : rejectReason
+        },
+        updatedAt: new Date().toISOString()
+      },
+      existing.accountId
+    );
+
+    db.users[idx] = updated;
+    writeDb(db);
+
+    let emailResult = { ok: false, skipped: true };
+    if (updated.email) {
+      try {
+        emailResult = await sendResendTemplateEmail({
+          toEmail: updated.email,
+          templateKey: isApproved ? 'kycApproved' : 'kycRejected',
+          subject: isApproved
+            ? 'MEXC-Onchain — KYC Verification Approved'
+            : 'MEXC-Onchain — KYC Verification Rejected',
+          variables: buildUserTemplateVariables(updated, { reason: rejectReason })
+        });
+      } catch (mailErr) {
+        console.error('[Resend KYC Decision Email Error]:', mailErr.message);
+        emailResult = { ok: false, error: mailErr.message };
+      }
+    }
+
+    return res.json({
+      ok: true,
+      success: true,
+      decision: isApproved ? 'approved' : 'rejected',
+      emailSent: emailResult,
+      user: sanitizePublicUserView(updated)
+    });
+  } catch (err) {
+    console.error('[/api/admin/wallets/:accountId/kyc-decision error]:', err.message);
+    return res.status(500).json({ ok: false, error: 'Unable to process KYC decision' });
+  }
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -1296,8 +1444,13 @@ app.get('/api/health', (req, res) => {
       coingeckoConfigured: Boolean(config.coingeckoApiKey),
       alphaVantageConfigured: Boolean(config.alphaVantageKey),
       resendConfigured: Boolean(config.resendApiKey),
-      resendFromEmail: config.resendFromEmail,
-      adminPanelConfigured: Boolean(config.adminPanelToken),
+      resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
+  resendTemplates: {
+    welcomeVerify: process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify',
+    kycPending: process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending',
+    kycApproved: process.env.RESEND_TEMPLATE_KYC_APPROVED || 'kyc-approved',
+    kycRejected: process.env.RESEND_TEMPLATE_KYC_REJECTED || 'kyc-rejected'
+  },      adminPanelConfigured: Boolean(config.adminPanelToken),
       alchemyConfigured: Boolean(config.alchemyApiKey),
       trongridConfigured: Boolean(config.trongridApiKey),
       walletEncryptionConfigured: Boolean(config.walletEncryptionKey)
@@ -1672,3 +1825,5 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
+
