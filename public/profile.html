@@ -1,16 +1,26 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MEXC-Onchain - Profile & Settings</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEXC-Onchain - Settings</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     body {
       background-color: #0B0E11;
       color: #EAECEF;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #181A20;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #2B313A;
+      border-radius: 4px;
     }
   </style>
   <link rel="stylesheet" href="/css/theme.css" />
@@ -18,156 +28,250 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] border-x border-[#2B313A]/40 shadow-2xl">
 
-  <!-- Top Header / App Bar -->
   <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
     <div class="flex items-center space-x-3">
-      <a href="home.html" class="text-gray-400 hover:text-white transition">
-        <i class="fa-solid fa-arrow-left text-base"></i>
+      <a href="/home" class="text-gray-300 hover:text-white transition" aria-label="Back to Home">
+        <i class="fa-solid fa-arrow-left text-sm"></i>
       </a>
-      <h1 class="text-base font-bold text-white tracking-tight">Settings</h1>
+      <h1 class="text-base font-bold text-white">Settings</h1>
     </div>
-    <div class="w-8 h-8 rounded-full bg-blue-600/10 text-blue-500 flex items-center justify-center font-bold text-xs">
-      <i class="fa-solid fa-user"></i>
+    <div class="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+      <i class="fa-solid fa-user text-xs"></i>
     </div>
   </header>
 
-  <!-- Profile & Account Info Card -->
-  <main class="flex-1 px-4 py-4 space-y-5 pb-20">
-    <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 flex items-center space-x-4">
-      <div class="w-12 h-12 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center text-lg font-bold">
-        <i class="fa-solid fa-user-shield"></i>
+  <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-4 pb-24">
+
+    <section class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 flex items-center space-x-3.5">
+      <div class="w-12 h-12 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+        <i class="fa-solid fa-user-gear text-lg"></i>
       </div>
-      <div>
-        <h2 id="userEmailDisplay" class="text-sm font-bold text-white">sawwanjin@gmail.com</h2>
-        <p class="text-[11px] text-gray-400 mt-0.5">Account ID: <span id="userIdDisplay" class="text-gray-200 font-mono">108000</span></p>
-        <span class="inline-block mt-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-semibold rounded-full">Verified Account</span>
+      <div class="min-w-0 flex-1 space-y-1">
+        <div id="profile-user-identifier" class="text-sm font-bold text-white truncate">Syncing account...</div>
+        <div class="text-xs text-gray-400">
+          Account ID: <span id="profile-account-id" class="text-gray-300 font-semibold">--</span>
+        </div>
+        <div>
+          <span
+            id="profile-verification-badge"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30"
+          >
+            Unverified Account
+          </span>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Settings Menu Options -->
-    <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl overflow-hidden divide-y divide-[#2B313A]">
-      <a href="#profile" class="flex items-center justify-between px-4 py-3.5 hover:bg-[#20242C] transition text-xs font-medium text-gray-200">
+    <section class="bg-[#181A20] border border-[#2B313A] rounded-2xl divide-y divide-[#2B313A]/70 overflow-hidden">
+      <a href="/verification" class="px-4 py-3.5 flex items-center justify-between hover:bg-[#20242C] transition">
         <div class="flex items-center space-x-3">
-          <i class="fa-solid fa-id-card text-blue-500 w-4"></i>
-          <span>My Profile</span>
+          <i class="fa-solid fa-id-card text-blue-400 w-4 text-center text-xs"></i>
+          <span class="text-xs font-semibold text-white">My Profile</span>
         </div>
-        <i class="fa-solid fa-chevron-right text-[10px] text-gray-500"></i>
+        <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
       </a>
 
-      <a href="#verification" class="flex items-center justify-between px-4 py-3.5 hover:bg-[#20242C] transition text-xs font-medium text-gray-200">
+      <a href="/verification" class="px-4 py-3.5 flex items-center justify-between hover:bg-[#20242C] transition">
         <div class="flex items-center space-x-3">
-          <i class="fa-solid fa-shield-check text-blue-500 w-4"></i>
-          <span>Account Verification</span>
+          <i class="fa-solid fa-shield-halved text-emerald-400 w-4 text-center text-xs"></i>
+          <span class="text-xs font-semibold text-white">Account Verification</span>
         </div>
-        <i class="fa-solid fa-chevron-right text-[10px] text-gray-500"></i>
+        <div class="flex items-center space-x-2">
+          <span id="menu-verify-status" class="text-[11px] font-semibold text-amber-400">Unverified</span>
+          <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+        </div>
       </a>
 
-      <a href="#security" class="flex items-center justify-between px-4 py-3.5 hover:bg-[#20242C] transition text-xs font-medium text-gray-200">
+      <a href="/verification" class="px-4 py-3.5 flex items-center justify-between hover:bg-[#20242C] transition">
         <div class="flex items-center space-x-3">
-          <i class="fa-solid fa-lock text-blue-500 w-4"></i>
-          <span>Security Settings</span>
+          <i class="fa-solid fa-lock text-blue-400 w-4 text-center text-xs"></i>
+          <span class="text-xs font-semibold text-white">Security Settings</span>
         </div>
-        <i class="fa-solid fa-chevron-right text-[10px] text-gray-500"></i>
+        <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
       </a>
 
-      <a href="#language" class="flex items-center justify-between px-4 py-3.5 hover:bg-[#20242C] transition text-xs font-medium text-gray-200">
+      <div class="px-4 py-3.5 flex items-center justify-between hover:bg-[#20242C] transition">
         <div class="flex items-center space-x-3">
-          <i class="fa-solid fa-globe text-blue-500 w-4"></i>
-          <span>Language Settings</span>
+          <i class="fa-solid fa-globe text-blue-400 w-4 text-center text-xs"></i>
+          <span class="text-xs font-semibold text-white">Language Settings</span>
         </div>
-        <i class="fa-solid fa-chevron-right text-[10px] text-gray-500"></i>
+        <div class="flex items-center space-x-2 text-xs text-gray-400">
+          <span>English</span>
+          <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+        </div>
+      </div>
+
+      <a href="/trade" class="px-4 py-3.5 flex items-center justify-between hover:bg-[#20242C] transition">
+        <div class="flex items-center space-x-3">
+          <i class="fa-solid fa-clock-rotate-left text-blue-400 w-4 text-center text-xs"></i>
+          <span class="text-xs font-semibold text-white">Activities</span>
+        </div>
+        <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
       </a>
 
-      <a href="#activities" class="flex items-center justify-between px-4 py-3.5 hover:bg-[#20242C] transition text-xs font-medium text-gray-200">
+      <div class="px-4 py-3.5 flex items-center justify-between hover:bg-[#20242C] transition">
         <div class="flex items-center space-x-3">
-          <i class="fa-solid fa-clock-rotate-left text-blue-500 w-4"></i>
-          <span>Activities</span>
+          <i class="fa-solid fa-circle-question text-blue-400 w-4 text-center text-xs"></i>
+          <span class="text-xs font-semibold text-white">Help Center</span>
         </div>
-        <i class="fa-solid fa-chevron-right text-[10px] text-gray-500"></i>
-      </a>
+        <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+      </div>
 
-      <a href="#help-center" class="flex items-center justify-between px-4 py-3.5 hover:bg-[#20242C] transition text-xs font-medium text-gray-200">
+      <div class="px-4 py-3.5 flex items-center justify-between hover:bg-[#20242C] transition">
         <div class="flex items-center space-x-3">
-          <i class="fa-solid fa-circle-question text-blue-500 w-4"></i>
-          <span>Help Center</span>
+          <i class="fa-solid fa-file-contract text-blue-400 w-4 text-center text-xs"></i>
+          <span class="text-xs font-semibold text-white">User Agreement</span>
         </div>
-        <i class="fa-solid fa-chevron-right text-[10px] text-gray-500"></i>
-      </a>
+        <i class="fa-solid fa-chevron-right text-[11px] text-gray-500"></i>
+      </div>
+    </section>
 
-      <a href="#user-agreement" class="flex items-center justify-between px-4 py-3.5 hover:bg-[#20242C] transition text-xs font-medium text-gray-200">
-        <div class="flex items-center space-x-3">
-          <i class="fa-solid fa-file-contract text-blue-500 w-4"></i>
-          <span>User Agreement</span>
-        </div>
-        <i class="fa-solid fa-chevron-right text-[10px] text-gray-500"></i>
-      </a>
-    </div>
+    <button
+      type="button"
+      id="logout-account-btn"
+      class="w-full py-3 rounded-2xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center justify-center space-x-2 transition"
+    >
+      <i class="fa-solid fa-right-from-bracket"></i>
+      <span>Log Out Account</span>
+    </button>
 
-    <!-- Logout Button -->
-    <div class="pt-2">
-      <button 
-        onclick="handleLogout()" 
-        class="w-full py-3 px-4 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-semibold rounded-xl text-xs transition-all flex items-center justify-center space-x-2"
-      >
-        <i class="fa-solid fa-right-from-bracket"></i>
-        <span>Log Out Account</span>
-      </button>
-    </div>
-
-    <!-- Footer Copyright -->
-    <div class="text-center pt-2 text-[10px] text-gray-500">
+    <p class="text-center text-[10px] text-gray-500 pt-1">
       &copy; 2026 MEXC-Onchain Inc. All rights reserved.
-    </div>
+    </p>
   </main>
 
-  <!-- Bottom Navigation Bar -->
   <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
-    <a href="home.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/home" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-house text-base mb-0.5"></i>
       <span>Home</span>
     </a>
-    <a href="market.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/market" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
       <span>Market</span>
     </a>
-    <a href="trade.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/trade" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-right-left text-base mb-0.5"></i>
       <span>Trade</span>
     </a>
-    <a href="staking.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/staking" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
       <span>Staking</span>
     </a>
-    <a href="assets.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/assets" class="flex flex-col items-center hover:text-white transition">
       <i class="fa-solid fa-wallet text-base mb-0.5"></i>
       <span>Assets</span>
     </a>
   </nav>
 
-  <!-- Profile & Logout Script Logic -->
   <script>
-    // Load logged in user details from localStorage
-    window.addEventListener('DOMContentLoaded', () => {
-      const savedEmail = localStorage.getItem('mexc_user_email');
-      const savedId = localStorage.getItem('mexc_user_id');
+    const USER_SESSION_KEY = 'mexc_onchain_user';
+    const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
 
-      if (savedEmail) {
-        document.getElementById('userEmailDisplay').innerText = savedEmail;
+    function getCookieAccountId() {
+      const m = document.cookie.match(/(?:^|;\s*)mexc_uid=([^;]+)/);
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function getStoredUser() {
+      try {
+        const raw = localStorage.getItem(USER_SESSION_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
       }
-      if (savedId) {
-        document.getElementById('userIdDisplay').innerText = savedId;
+    }
+
+    function applyUserToProfileUi(user) {
+      const identifierEl = document.getElementById('profile-user-identifier');
+      const accountIdEl = document.getElementById('profile-account-id');
+      const badgeEl = document.getElementById('profile-verification-badge');
+      const menuStatusEl = document.getElementById('menu-verify-status');
+
+      const displayContact =
+        user?.email ||
+        (user?.phone ? `${user.phoneCode || ''}${user.phone}` : '') ||
+        (user?.accountId ? `Account ${user.accountId}` : '--');
+
+      if (identifierEl) identifierEl.textContent = displayContact;
+      if (accountIdEl) accountIdEl.textContent = user?.accountId || user?.id || '--';
+
+      const isVerified = user?.verified === true || user?.kycStatus === 'verified' || user?.kycStatus === 'approved';
+      const isPending = !isVerified && (user?.kycStatus === 'pending' || user?.verification?.status === 'pending');
+
+      if (badgeEl) {
+        if (isVerified) {
+          badgeEl.textContent = 'Verified Account';
+          badgeEl.className =
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        } else if (isPending) {
+          badgeEl.textContent = 'Pending Verification';
+          badgeEl.className =
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30';
+        } else {
+          badgeEl.textContent = 'Unverified Account';
+          badgeEl.className =
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+        }
       }
-    });
+
+      if (menuStatusEl) {
+        if (isVerified) {
+          menuStatusEl.textContent = 'Verified';
+          menuStatusEl.className = 'text-[11px] font-semibold text-emerald-400';
+        } else if (isPending) {
+          menuStatusEl.textContent = 'Pending';
+          menuStatusEl.className = 'text-[11px] font-semibold text-blue-300';
+        } else {
+          menuStatusEl.textContent = 'Unverified';
+          menuStatusEl.className = 'text-[11px] font-semibold text-amber-400';
+        }
+      }
+    }
+
+    async function loadCurrentUserProfile() {
+      const cached = getStoredUser();
+      const acctId = cached?.accountId || cached?.id || getCookieAccountId() || '';
+      const email = cached?.email || '';
+      const phone = cached?.phone || '';
+
+      if (!acctId && !email && !phone) {
+        localStorage.removeItem(USER_SESSION_KEY);
+        window.location.href = '/login';
+        return;
+      }
+
+      try {
+        const qs = new URLSearchParams({ accountId: acctId, email, phone });
+        const res = await fetch(`/api/account/profile?${qs.toString()}`, { cache: 'no-store' });
+        const data = await res.json();
+
+        if (!res.ok || !data?.ok || !data?.user) {
+          localStorage.removeItem(USER_SESSION_KEY);
+          document.cookie = 'mexc_uid=; Path=/; Max-Age=0; SameSite=Lax';
+          window.location.href = '/login';
+          return;
+        }
+
+        const freshUser = { ...data.user };
+        localStorage.setItem(USER_SESSION_KEY, JSON.stringify(freshUser));
+        document.cookie = `mexc_uid=${encodeURIComponent(String(freshUser.accountId))}; Path=/; Max-Age=31536000; SameSite=Lax`;
+        applyUserToProfileUi(freshUser);
+      } catch {
+        applyUserToProfileUi({ ...cached, verified: Boolean(cached?.verified === true) });
+      }
+    }
 
     function handleLogout() {
-      // Clear user session storage/localstorage keys
-      localStorage.removeItem('mexc_user_email');
-      localStorage.removeItem('mexc_user_id');
-      sessionStorage.clear();
-
-      // Redirect back to login page
-      window.location.href = 'index.html';
+      localStorage.removeItem(USER_SESSION_KEY);
+      localStorage.removeItem(HOLDINGS_STORAGE_KEY);
+      document.cookie = 'mexc_uid=; Path=/; Max-Age=0; SameSite=Lax';
+      window.location.href = '/login';
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('logout-account-btn')?.addEventListener('click', handleLogout);
+      loadCurrentUserProfile();
+    });
   </script>
 </body>
 </html>
