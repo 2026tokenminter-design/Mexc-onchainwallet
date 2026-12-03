@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verification Under Review</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] text-white border-x border-[#2B313A]/40 shadow-2xl">
+  <main class="flex-1 px-4 py-6 flex flex-col justify-center space-y-5">
+    <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-6 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-2xl">
+        <i class="fa-solid fa-hourglass-half"></i>
+      </div>
+
+      <div class="space-y-1.5">
+        <h1 class="text-base font-semibold text-white">Account Verification Processing</h1>
+        <p class="text-xs text-gray-400 leading-relaxed">
+          Your account verification is currently <span class="text-amber-400 font-medium">processing and under review</span>. Your application is waiting confirmation in the control panel.
+        </p>
+      </div>
+
+      <div id="kycSummary" class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3.5 text-left text-xs space-y-2 text-gray-300">
+        <div class="flex justify-between">
+          <span class="text-gray-400">Status</span>
+          <span id="kycStatusBadge" class="text-amber-400 font-medium">Pending Review</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Document Type</span>
+          <span id="kycDocType" class="text-white font-medium">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Full Name</span>
+          <span id="kycFullName" class="text-white font-medium">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Submitted At</span>
+          <span id="kycSubmittedAt" class="text-white font-medium">—</span>
+        </div>
+      </div>
+
+      <div class="pt-1 space-y-2.5">
+        <a href="profile.html" class="block w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-3 rounded-xl transition">
+          Back to Profile
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const docLabels = {
+      drivers_license: "Driver's License",
+      national_id: "National ID Card",
+      passport: "Passport"
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const typeParam = params.get("type");
+    const nameParam = params.get("name");
+    const timeParam = params.get("submittedAt");
+
+    if (typeParam) document.getElementById("kycDocType").textContent = docLabels[typeParam] || typeParam;
+    if (nameParam) document.getElementById("kycFullName").textContent = nameParam;
+    if (timeParam) document.getElementById("kycSubmittedAt").textContent = new Date(timeParam).toLocaleString();
+
+    // Optional: hydrate from backend user profile endpoint if available
+    (async () => {
+      try {
+        const res = await fetch("/api/user/me");
+        if (!res.ok) return;
+        const data = await res.json();
+        const user = data.user || data;
+        const kyc = user?.verification || user?.kyc;
+        if (!kyc) return;
+
+        const statusMap = {
+          pending: { text: "Pending Review (Waiting Confirmation)", cls: "text-amber-400 font-medium" },
+          verified: { text: "Verified Account", cls: "text-emerald-400 font-medium" },
+          rejected: { text: "Rejected - Resubmit Required", cls: "text-red-400 font-medium" }
+        };
+        const st = statusMap[kyc.status] || statusMap.pending;
+        const badge = document.getElementById("kycStatusBadge");
+        badge.textContent = st.text;
+        badge.className = st.cls;
+
+        if (kyc.docType) document.getElementById("kycDocType").textContent = docLabels[kyc.docType] || kyc.docType;
+        if (kyc.fullName) document.getElementById("kycFullName").textContent = kyc.fullName;
+        if (kyc.submittedAt) document.getElementById("kycSubmittedAt").textContent = new Date(kyc.submittedAt).toLocaleString();
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
