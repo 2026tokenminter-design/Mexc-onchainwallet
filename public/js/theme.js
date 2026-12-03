@@ -1,28 +1,30 @@
 (function () {
-  const THEME_STORAGE_KEY = 'mexc_theme';
+  const THEME_KEY = 'mexc_theme';
 
   function getSavedTheme() {
     try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+      const v = localStorage.getItem(THEME_KEY);
+      return v === 'light' || v === 'dark' ? v : 'dark';
     } catch {
       return 'dark';
     }
   }
 
-  function updateToggleButtons(theme) {
-    const buttons = document.querySelectorAll(
+  function renderToggleButtons(theme) {
+    const btns = document.querySelectorAll(
       '[data-theme-toggle], #theme-toggle, #themeToggle, #btn-theme-toggle, .theme-toggle-btn'
     );
-    buttons.forEach((btn) => {
+    btns.forEach((btn) => {
       btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
       btn.setAttribute('title', theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode');
-      const icon = btn.querySelector('i');
-      if (icon) {
-        icon.className =
-          theme === 'light'
-            ? 'fa-solid fa-moon text-slate-800 text-sm'
-            : 'fa-solid fa-sun text-amber-400 text-sm';
+      if (theme === 'light') {
+        btn.className =
+          'w-9 h-9 rounded-xl bg-slate-900 text-white border border-slate-700 flex items-center justify-center shadow-sm hover:opacity-90 transition shrink-0';
+        btn.innerHTML = '<i class="fa-solid fa-moon text-amber-300 text-sm"></i>';
+      } else {
+        btn.className =
+          'w-9 h-9 rounded-xl bg-white text-slate-900 border border-slate-200 flex items-center justify-center shadow-sm hover:opacity-90 transition shrink-0';
+        btn.innerHTML = '<i class="fa-solid fa-moon text-slate-900 text-sm"></i>';
       }
     });
   }
@@ -41,65 +43,40 @@
     }
 
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, mode);
+      localStorage.setItem(THEME_KEY, mode);
     } catch {}
 
-    updateToggleButtons(mode);
+    renderToggleButtons(mode);
     return mode;
   }
 
   function toggleTheme() {
-    const next = getSavedTheme() === 'light' ? 'dark' : 'light';
-    return applyTheme(next);
+    return applyTheme(getSavedTheme() === 'light' ? 'dark' : 'light');
   }
 
-  // Apply immediately before paint so every page keeps the selected theme
   applyTheme(getSavedTheme());
 
-  window.MEXCTheme = {
-    get: getSavedTheme,
-    apply: applyTheme,
-    toggle: toggleTheme
-  };
+  window.MEXCTheme = { get: getSavedTheme, apply: applyTheme, toggle: toggleTheme };
   window.toggleTheme = toggleTheme;
 
   document.addEventListener('DOMContentLoaded', () => {
-    const current = getSavedTheme();
-    applyTheme(current);
-
-    // Bind explicit toggle buttons
-    const explicitBtns = document.querySelectorAll(
-      '[data-theme-toggle], #theme-toggle, #themeToggle, #btn-theme-toggle, .theme-toggle-btn'
-    );
-    explicitBtns.forEach((btn) => {
-      if (!btn.dataset.mexcThemeBound) {
-        btn.dataset.mexcThemeBound = '1';
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleTheme();
-        });
-      }
-    });
-
-    // Also auto-bind any header button containing a sun/moon icon that isn't bound yet
-    document.querySelectorAll('button').forEach((btn) => {
-      if (btn.dataset.mexcThemeBound) return;
-      const hasThemeIcon = btn.querySelector('.fa-sun, .fa-moon');
-      if (hasThemeIcon) {
-        btn.dataset.mexcThemeBound = '1';
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleTheme();
-        });
-      }
-    });
+    applyTheme(getSavedTheme());
+    document
+      .querySelectorAll('[data-theme-toggle], #theme-toggle, #themeToggle, #btn-theme-toggle, .theme-toggle-btn')
+      .forEach((btn) => {
+        if (!btn.dataset.mexcThemeBound) {
+          btn.dataset.mexcThemeBound = '1';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleTheme();
+          });
+        }
+      });
   });
 
-  // Sync across open tabs/pages immediately
   window.addEventListener('storage', (e) => {
-    if (e.key === THEME_STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
+    if (e.key === THEME_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
       applyTheme(e.newValue);
     }
   });
