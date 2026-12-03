@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MEXC-Onchain | Sign In</title>
   <link rel="stylesheet" href="/css/theme.css" />
   <script src="/js/theme.js"></script>
@@ -365,7 +365,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a href="/home" class="brand" aria-label="MEXC-Onchain Home">
+    <a href="/home.html" class="brand" aria-label="MEXC-Onchain Home">
       <span class="brand-logo">M</span>
       <span>MEXC<span class="brand-accent">-Onchain</span></span>
     </a>
@@ -456,7 +456,7 @@
             <input type="checkbox" id="rememberPassword" />
             <span>Remember password</span>
           </label>
-          <a href="/forgot-password" id="forgotPasswordLink" class="link-btn">Forgot password?</a>
+          <a href="/forgot-password.html" id="forgotPasswordLink" class="link-btn">Forgot password?</a>
         </div>
 
         <button type="submit" class="btn-primary">
@@ -469,7 +469,7 @@
 
       <div class="divider-text">Or connect using decentralized key</div>
 
-      <button type="button" id="connectWalletBtn" class="btn-secondary" onclick="window.location.href='/home'">
+      <button type="button" id="connectWalletBtn" class="btn-secondary" onclick="window.location.href='/home.html'">
         <span class="key-icon" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="7.5" cy="15.5" r="5.5"></circle>
@@ -481,7 +481,7 @@
       </button>
 
       <p class="card-footer">
-        A new user? <a href="/register" class="link-btn">Sign up now</a>
+        A new user? <a href="/register.html" class="link-btn">Sign up now</a>
       </p>
     </section>
   </main>
@@ -581,9 +581,13 @@
             })
           });
 
-          const data = await response.json().catch(function () {
-            return {};
-          });
+          const rawText = await response.text();
+          let data = {};
+          try {
+            data = rawText ? JSON.parse(rawText) : {};
+          } catch (_) {
+            throw new Error(`Invalid JSON response (HTTP ${response.status})`);
+          }
 
           if (!response.ok || data.ok === false || data.success === false) {
             const code =
@@ -615,9 +619,9 @@
           }
 
           setFeedback('Login successful! Redirecting...', 'success');
-          window.location.href = data.redirectTo || '/home';
+          window.location.href = data.redirectTo || '/home.html';
         } catch (err) {
-          setFeedback('[NETWORK_ERROR] Unable to reach the server. Please try again.', 'error');
+          setFeedback(`[NETWORK_ERROR] ${err.message}`, 'error');
           submitBtn.disabled = false;
         }
       });
