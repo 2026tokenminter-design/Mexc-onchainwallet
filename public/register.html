@@ -444,7 +444,16 @@
           const verifyRes = await fetch('/api/otp/email/verify', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, code })
+            body: JSON.stringify({
+            type: currentTab,
+            phoneCode,
+            phoneNumber,
+            email: String(email || '').trim().toLowerCase(),
+            code: String(code || '').trim(),
+            otp: String(code || '').trim(),
+            password,
+            referralCode
+          })
           });
           const verifyData = await verifyRes.json().catch(() => ({}));
           if (!verifyRes.ok || !verifyData.valid) {
@@ -457,7 +466,16 @@
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({\n            type: currentTab,\n            phoneCode,\n            phoneNumber,\n            email: String(email || '').trim().toLowerCase(),\n            code: String(code || '').trim(),\n            otp: String(code || '').trim(),\n            password,\n            referralCode\n          })
+          body: JSON.stringify({
+            type: currentTab,
+            phoneCode,
+            phoneNumber,
+            email: String(email || '').trim().toLowerCase(),
+            code: String(code || '').trim(),
+            otp: String(code || '').trim(),
+            password,
+            referralCode
+          })
         });
 
         const data = await res.json().catch(() => ({}));
@@ -533,8 +551,81 @@ return origFetch(input, init);
 };
 })();
 </script>
+<script>
+(function () {
+  window.mexcSwitchRegisterTab = function (tab) {
+    const mode = tab === 'email' ? 'email' : 'phone';
+    window.currentTab = mode;
+    if (typeof currentTab !== 'undefined') {
+      try { currentTab = mode; } catch {}
+    }
+
+    const tabPhone = document.getElementById('tab-phone');
+    const tabEmail = document.getElementById('tab-email');
+    const fieldPhone = document.getElementById('field-phone');
+    const fieldEmail = document.getElementById('field-email');
+    const emailInput = document.getElementById('email-input');
+    const phoneInput = document.getElementById('phone-input');
+
+    if (fieldEmail) {
+      fieldEmail.classList.toggle('hidden', mode !== 'email');
+      fieldEmail.style.display = mode === 'email' ? '' : 'none';
+    }
+    if (fieldPhone) {
+      fieldPhone.classList.toggle('hidden', mode !== 'phone');
+      fieldPhone.style.display = mode === 'phone' ? '' : 'none';
+    }
+
+    if (tabEmail) {
+      tabEmail.classList.toggle('bg-blue-600', mode === 'email');
+      tabEmail.classList.toggle('text-white', mode === 'email');
+      tabEmail.classList.toggle('mexc-muted', mode !== 'email');
+    }
+    if (tabPhone) {
+      tabPhone.classList.toggle('bg-blue-600', mode === 'phone');
+      tabPhone.classList.toggle('text-white', mode === 'phone');
+      tabPhone.classList.toggle('mexc-muted', mode !== 'phone');
+    }
+
+    if (mode === 'email' && emailInput) {
+      setTimeout(() => emailInput.focus(), 30);
+    } else if (mode === 'phone' && phoneInput) {
+      setTimeout(() => phoneInput.focus(), 30);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabEmail = document.getElementById('tab-email');
+    const tabPhone = document.getElementById('tab-phone');
+    if (tabEmail) {
+      tabEmail.removeAttribute('onclick');
+      tabEmail.style.pointerEvents = 'auto';
+      tabEmail.style.position = 'relative';
+      tabEmail.style.zIndex = '20';
+      tabEmail.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.mexcSwitchRegisterTab('email');
+      });
+    }
+    if (tabPhone) {
+      tabPhone.removeAttribute('onclick');
+      tabPhone.style.pointerEvents = 'auto';
+      tabPhone.style.position = 'relative';
+      tabPhone.style.zIndex = '20';
+      tabPhone.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.mexcSwitchRegisterTab('phone');
+      });
+    }
+  });
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
