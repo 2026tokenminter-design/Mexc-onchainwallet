@@ -2020,6 +2020,60 @@ app.get('/login', (_req, res) => {
   return res.status(404).send('Login page not found');
 });
 
+// Server-side registration OTP store keyed by normalized email (30-minute expiry)
+const REGISTER_OTP_TTL_MS = 30 * 60 * 1000;
+const registerOtpStore = new Map();
+
+function normalizeRegEmail(email) {
+return String(email || '').trim().toLowerCase();
+}
+
+function saveRegisterOtp(email, code) {
+const key = normalizeRegEmail(email);
+if (!key) return null;
+const now = Date.now();
+const record = {
+email: key,
+code: String(code || '').trim(),
+createdAt: now,
+expiresAt: now + REGISTER_OTP_TTL_MS
+};
+registerOtpStore.set(key, record);
+return record;
+}
+
+function getValidRegisterOtpRecord(email) {
+const key = normalizeRegEmail(email);
+const record = registerOtpStore.get(key);
+if (!record) return null;
+if (Date.now() > record.expiresAt) {
+registerOtpStore.delete(key);
+return null;
+}
+return record;
+}
+
+function verifyRegisterOtp(email, submittedCode) {
+const cleanCode = String(submittedCode || '').trim();
+if (!/^\d{6}$/.test(cleanCode)) return false;
+const record = getValidRegisterOtpRecord(email);
+if (!record) return false;
+return record.code === cleanCode;
+}
+
+app.post('/api/auth/register-otp/verify-check', (req, res) => {
+const email = normalizeRegEmail(req.body?.email);
+const code = String(req.body?.code || req.body?.otp || req.body?.verificationCode || '').trim();
+const record = getValidRegisterOtpRecord(email);
+if (!record) {
+return res.status(400).json({ ok: false, error: 'Verification code expired or not requested. Click Get Code.' });
+}
+if (record.code !== code) {
+return res.status(400).json({ ok: false, error: 'Verification code does not match.' });
+}
+return res.json({ ok: true, expiresAt: record.expiresAt });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -2412,6 +2466,7 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
 
