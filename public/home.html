@@ -1,25 +1,25 @@
-﻿<!DOCTYPE html>
-<html lang="en" class="dark">
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MEXC-Onchain - Wallet Dashboard</title>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="/js/theme.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     body {
-      background-color: #0B0E11;
-      color: #EAECEF;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
     .custom-scrollbar::-webkit-scrollbar {
       width: 4px;
     }
     .custom-scrollbar::-webkit-scrollbar-track {
-      background: #181A20;
+      background: var(--bg-surface);
     }
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #2B313A;
+      background: var(--border-input);
       border-radius: 4px;
     }
     .flash-up {
@@ -31,39 +31,38 @@
       transition: background-color 0.4s;
     }
   </style>
-  <link rel="stylesheet" href="/css/theme.css" />
-  <script src="/js/theme.js"></script>
 </head>
-<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-[#0B0E11] border-x border-[#2B313A]/40 shadow-2xl">
+<body class="min-h-[100dvh] flex flex-col justify-between w-full md:max-w-md mx-auto md:border-x border-[var(--border-subtle)] shadow-2xl">
 
   <!-- Top App Bar -->
-  <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
-    <div class="flex items-center space-x-3">
-      <a href="profile.html" class="w-9 h-9 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Profile">
+  <header class="px-4 py-3 flex items-center justify-between border-b border-[var(--border-subtle)] mexc-themed-surface">
+    <div class="flex items-center space-x-2">
+      <a href="/profile.html" class="w-9 h-9 rounded-full mexc-themed-input border flex items-center justify-center mexc-muted hover:opacity-80 transition" aria-label="Profile">
         <i class="fa-solid fa-user text-sm"></i>
       </a>
     </div>
 
     <!-- Search Bar -->
-    <div class="flex-1 mx-3 relative">
+    <div class="flex-1 mx-2.5 relative">
       <input
         type="text"
         id="home-search-input"
         placeholder="Search cryptocurrency"
         aria-label="Search cryptocurrency"
-        class="w-full bg-[#181A20] border border-[#2B313A] rounded-full px-4 py-1.5 text-xs text-white focus:outline-none placeholder-gray-500 pl-8"
+        class="w-full mexc-themed-input border rounded-full px-4 py-1.5 text-xs focus:outline-none pl-8"
       />
-      <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-gray-500"></i>
+      <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs mexc-muted"></i>
     </div>
 
-    <!-- Top Icons -->
-    <div class="flex items-center space-x-3 text-gray-300">
-      <button type="button" id="refresh-home-btn" class="hover:text-white transition" title="Refresh prices" aria-label="Refresh prices">
+    <!-- Top Icons & Theme Toggle -->
+    <div class="flex items-center space-x-2 mexc-muted">
+      <button type="button" id="refresh-home-btn" class="p-1.5 hover:opacity-80 transition" title="Refresh prices" aria-label="Refresh prices">
         <i class="fa-solid fa-rotate-right text-sm"></i>
       </button>
-      <a href="notifications.html" class="hover:text-white transition" aria-label="Notifications">
+      <a href="/notifications.html" class="p-1.5 hover:opacity-80 transition" aria-label="Notifications">
         <i class="fa-regular fa-bell text-base"></i>
       </a>
+      <button type="button" class="theme-toggle-btn" data-theme-toggle></button>
     </div>
   </header>
 
@@ -75,58 +74,61 @@
 
     <!-- Balance Header -->
     <div>
-      <div class="flex items-center space-x-1.5 text-xs text-gray-400">
-        <span>Total balance</span>
-        <button type="button" id="toggle-balance-btn" class="text-gray-400 hover:text-white transition" aria-label="Toggle balance visibility">
-          <i id="balance-eye-icon" class="fa-regular fa-eye text-xs"></i>
-        </button>
+      <div class="flex items-center justify-between text-xs mexc-muted">
+        <div class="flex items-center space-x-1.5">
+          <span>Total balance</span>
+          <button type="button" id="toggle-balance-btn" class="hover:opacity-80 transition" aria-label="Toggle balance visibility">
+            <i id="balance-eye-icon" class="fa-regular fa-eye text-xs"></i>
+          </button>
+        </div>
+        <span id="home-account-badge" class="text-[11px] font-medium"></span>
       </div>
       <div class="flex items-baseline space-x-2 mt-1">
-        <h1 id="home-total-balance" class="text-3xl font-extrabold text-white tracking-tight">$0.00</h1>
+        <h1 id="home-total-balance" class="text-3xl font-extrabold tracking-tight">$0.00</h1>
       </div>
     </div>
 
     <!-- Quick Action Grid -->
     <div class="grid grid-cols-5 gap-2 pt-1">
-      <a href="withdraw.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+      <a href="/withdraw.html" class="flex flex-col items-center justify-center p-2.5 mexc-themed-surface border rounded-2xl transition group">
         <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
           <i class="fa-solid fa-arrow-up text-xs"></i>
         </div>
-        <span class="text-[11px] text-gray-300 font-medium">Withdraw</span>
+        <span class="text-[11px] font-medium">Withdraw</span>
       </a>
 
-      <a href="deposit.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+      <a href="/deposit.html" class="flex flex-col items-center justify-center p-2.5 mexc-themed-surface border rounded-2xl transition group">
         <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
           <i class="fa-solid fa-arrow-down text-xs"></i>
         </div>
-        <span class="text-[11px] text-gray-300 font-medium">Deposit</span>
+        <span class="text-[11px] font-medium">Deposit</span>
       </a>
 
-      <a href="swap.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+      <a href="/swap.html" class="flex flex-col items-center justify-center p-2.5 mexc-themed-surface border rounded-2xl transition group">
         <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
           <i class="fa-solid fa-right-left text-xs"></i>
         </div>
-        <span class="text-[11px] text-gray-300 font-medium">Swap</span>
+        <span class="text-[11px] font-medium">Swap</span>
       </a>
 
-      <a href="staking.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+      <a href="/staking.html" class="flex flex-col items-center justify-center p-2.5 mexc-themed-surface border rounded-2xl transition group">
         <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
           <i class="fa-solid fa-dollar-sign text-xs"></i>
         </div>
-        <span class="text-[11px] text-gray-300 font-medium">Stake</span>
+        <span class="text-[11px] font-medium">Stake</span>
       </a>
 
-      <a href="assets.html" class="flex flex-col items-center justify-center p-2.5 bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] rounded-2xl transition group">
+      <a href="/assets.html" class="flex flex-col items-center justify-center p-2.5 mexc-themed-surface border rounded-2xl transition group">
         <div class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center mb-1 group-hover:scale-105 transition">
           <i class="fa-solid fa-wallet text-xs"></i>
         </div>
-        <span class="text-[11px] text-gray-300 font-medium">Asset</span>
+        <span class="text-[11px] font-medium">Asset</span>
       </a>
     </div>
 
     <!-- Crypto Market & Owned Coin Balances List -->
     <div id="home-market-list" class="space-y-2 pt-1">
-      <div class="p-4 text-xs text-gray-400 text-center bg-[#181A20]/40 border border-[#2B313A]/60 rounded-2xl">
+      <div class="p-4 text-xs mexc-muted text-center mexc-themed-surface border rounded-2xl">
         Loading live market data...
       </div>
     </div>
@@ -134,24 +136,24 @@
   </main>
 
   <!-- Bottom Navigation Bar -->
-  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
-    <a href="home.html" class="flex flex-col items-center text-emerald-500">
+  <nav class="fixed bottom-0 left-0 right-0 w-full md:max-w-md mx-auto mexc-themed-surface border-t py-2 px-6 flex justify-between items-center text-[10px] mexc-muted z-50">
+    <a href="/home.html" class="flex flex-col items-center text-emerald-500">
       <i class="fa-solid fa-house text-base mb-0.5"></i>
       <span>Home</span>
     </a>
-    <a href="market.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/market.html" class="flex flex-col items-center hover:opacity-80 transition">
       <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
       <span>Market</span>
     </a>
-    <a href="trade.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/trade.html" class="flex flex-col items-center hover:opacity-80 transition">
       <i class="fa-solid fa-right-left text-base mb-0.5"></i>
       <span>Trade</span>
     </a>
-    <a href="staking.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/staking.html" class="flex flex-col items-center hover:opacity-80 transition">
       <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
       <span>Staking</span>
     </a>
-    <a href="assets.html" class="flex flex-col items-center hover:text-white transition">
+    <a href="/assets.html" class="flex flex-col items-center hover:opacity-80 transition">
       <i class="fa-solid fa-wallet text-base mb-0.5"></i>
       <span>Assets</span>
     </a>
@@ -165,6 +167,21 @@
     let coinsData = [];
     let searchTerm = '';
     let hideBalance = false;
+
+    function renderLoggedInUser() {
+      const badge = document.getElementById('home-account-badge');
+      if (!badge) return;
+      try {
+        const rawUser = localStorage.getItem('mexc_current_user');
+        if (!rawUser) {
+          badge.innerHTML = '<a href="/index.html" class="text-blue-500 hover:underline">Sign In</a>';
+          return;
+        }
+        const user = JSON.parse(rawUser);
+        const label = user.accountId || user.email || user.phone || 'Member';
+        badge.textContent = `ID: ${label}`;
+      } catch (_) {}
+    }
 
     function loadSavedHoldings() {
       try {
@@ -282,51 +299,53 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-4 text-xs text-gray-400 text-center bg-[#181A20]/40 border border-[#2B313A]/60 rounded-2xl">${
+        container.innerHTML = `<div class="p-4 text-xs mexc-muted text-center mexc-themed-surface border rounded-2xl">${
           q ? 'No matching cryptocurrencies found.' : 'No live market prices available.'
         }</div>`;
         return;
       }
 
-      container.innerHTML = filtered.map((coin) => {
-        const key = coin.id || coin.symbol;
-        const price = Number(coin.price ?? 0);
-        const prev = previousPrices[key];
-        let flashClass = '';
-        if (prev !== undefined && price > prev) flashClass = 'flash-up';
-        if (prev !== undefined && price < prev) flashClass = 'flash-down';
-        previousPrices[key] = price;
+      container.innerHTML = filtered
+        .map((coin) => {
+          const key = coin.id || coin.symbol;
+          const price = Number(coin.price ?? 0);
+          const prev = previousPrices[key];
+          let flashClass = '';
+          if (prev !== undefined && price > prev) flashClass = 'flash-up';
+          if (prev !== undefined && price < prev) flashClass = 'flash-down';
+          previousPrices[key] = price;
 
-        const qty = Number(holdings[coin.id] || holdings[coin.symbol] || 0);
-        const ownedUsd = qty * price;
-        const change = Number(coin.change24h ?? 0);
-        const changeColor = change >= 0 ? 'text-emerald-500' : 'text-red-500';
+          const qty = Number(holdings[coin.id] || holdings[coin.symbol] || 0);
+          const ownedUsd = qty * price;
+          const change = Number(coin.change24h ?? 0);
+          const changeColor = change >= 0 ? 'text-emerald-500' : 'text-red-500';
 
-        const ownedText = hideBalance
-          ? `Owned: ****** (${coin.symbol || ''})`
-          : `Owned: ${formatQty(qty)} ${coin.symbol || ''} (${formatUsd(ownedUsd)})`;
+          const ownedText = hideBalance
+            ? `Owned: ****** (${coin.symbol || ''})`
+            : `Owned: ${formatQty(qty)} ${coin.symbol || ''} (${formatUsd(ownedUsd)})`;
 
-        return `
-          <a href="trade.html?pair=${encodeURIComponent(coin.id)}" class="flex items-center justify-between py-2.5 px-2.5 rounded-xl hover:bg-[#181A20]/70 transition ${flashClass}">
-            <div class="flex items-center space-x-3">
-              ${
-                coin.image
-                  ? `<img src="${coin.image}" alt="${coin.symbol}" class="w-9 h-9 rounded-full bg-[#181A20]" />`
-                  : `<div class="w-9 h-9 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-xs font-bold text-emerald-400">${coin.symbol || ''}</div>`
-              }
-              <div>
-                <h4 class="text-sm font-bold text-white">${coin.symbol || ''}</h4>
-                <p class="text-[11px] text-gray-400">${coin.name || ''}</p>
-                <p class="text-[11px] font-medium ${qty > 0 ? 'text-emerald-400' : 'text-gray-500'}">${ownedText}</p>
+          return `
+            <a href="/trade.html?pair=${encodeURIComponent(coin.id)}" class="flex items-center justify-between py-2.5 px-2.5 rounded-xl hover:opacity-90 transition ${flashClass}">
+              <div class="flex items-center space-x-3">
+                ${
+                  coin.image
+                    ? `<img src="${coin.image}" alt="${coin.symbol}" class="w-9 h-9 rounded-full" />`
+                    : `<div class="w-9 h-9 rounded-full mexc-themed-input border flex items-center justify-center text-xs font-bold text-emerald-500">${coin.symbol || ''}</div>`
+                }
+                <div>
+                  <h4 class="text-sm font-bold">${coin.symbol || ''}</h4>
+                  <p class="text-[11px] mexc-muted">${coin.name || ''}</p>
+                  <p class="text-[11px] font-medium ${qty > 0 ? 'text-emerald-500' : 'mexc-muted'}">${ownedText}</p>
+                </div>
               </div>
-            </div>
-            <div class="text-right">
-              <div class="text-sm font-semibold text-white">${formatUsd(price)}</div>
-              <div class="text-[11px] font-medium ${changeColor}">${formatChange(change)}</div>
-            </div>
-          </a>
-        `;
-      }).join('');
+              <div class="text-right">
+                <div class="text-sm font-semibold">${formatUsd(price)}</div>
+                <div class="text-[11px] font-medium ${changeColor}">${formatChange(change)}</div>
+              </div>
+            </a>
+          `;
+        })
+        .join('');
     }
 
     async function loadHomeMarketData(forceRefresh = false) {
@@ -364,6 +383,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      renderLoggedInUser();
+
       document.getElementById('home-search-input')?.addEventListener('input', (e) => {
         searchTerm = e.target.value || '';
         renderHomeCoins();
