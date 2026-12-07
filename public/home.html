@@ -9,18 +9,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      padding-bottom: 5.5rem;
-    }
-    .card-surface {
-      background-color: #181B20;
-      border: 1px solid #262B35;
-    }
-    html.light .card-surface {
-      background-color: #FFFFFF;
-      border: 1px solid #E2E8F0;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding-bottom: 5.5rem; }
+    .card-surface { background-color: #181B20; border: 1px solid #262B35; }
+    html.light .card-surface { background-color: #FFFFFF; border: 1px solid #E2E8F0; }
   </style>
 </head>
 <body class="min-h-[100dvh] w-full bg-[#12151A] text-gray-100 antialiased">
@@ -47,18 +38,16 @@
         </a>
       </div>
     </header>
-
     <section class="mb-4">
       <div class="flex items-center justify-between">
-        <div id="total-assets-value" class="text-4xl font-extrabold tracking-tight">$12,425.51</div>
+        <div id="total-assets-value" class="text-4xl font-extrabold tracking-tight">$0.00</div>
         <a href="/assets" class="px-3 py-1.5 rounded-xl card-surface text-xs font-semibold flex items-center space-x-1.5 hover:border-blue-500/50 transition">
           <i class="fa-solid fa-wallet text-blue-400 text-xs"></i>
           <span>My Assets</span>
         </a>
       </div>
-      <div id="total-assets-delta" class="mt-1 text-sm font-semibold text-emerald-400">+$7,823.30 +169.99% 24h Change</div>
+      <div id="total-assets-delta" class="mt-1 text-sm font-semibold text-emerald-400">+$0.00 +0.00% 24h Change</div>
     </section>
-
     <section class="card-surface rounded-2xl p-3.5 mb-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div class="flex items-center space-x-2">
@@ -72,19 +61,12 @@
         </div>
         <span id="active-wallets-pill" class="px-2 py-0.5 rounded-md text-[11px] bg-white/5 text-gray-400">Active Wallets: 45.2k</span>
       </div>
-
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-baseline space-x-2">
           <span id="live-pair-price" class="text-2xl font-bold">$96,425.51</span>
           <span id="live-pair-change" class="px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-500/15 text-emerald-400">+4.12%</span>
         </div>
-        <div class="flex items-center space-x-1.5 text-[11px] text-gray-400">
-          <span id="gas-metric" class="px-2 py-0.5 rounded bg-white/5">GAS: 18 Gwei</span>
-          <a href="/trade" class="px-2 py-0.5 rounded bg-white/5 hover:text-white">Order Book</a>
-          <button type="button" id="toggle-ema-btn" class="px-2 py-0.5 rounded bg-white/5 hover:text-white">Indicators</button>
-        </div>
       </div>
-
       <div id="ema-legend" class="flex items-center justify-between text-[11px] mb-2">
         <div class="space-x-2.5">
           <span class="text-amber-400">EMA(7)</span>
@@ -93,7 +75,6 @@
         </div>
         <div id="market-status-text" class="text-gray-400">Live API Syncing...</div>
       </div>
-
       <div class="relative w-full h-44 rounded-xl overflow-hidden bg-black/20">
         <svg id="price-chart-svg" viewBox="0 0 360 160" class="w-full h-full">
           <line x1="0" y1="40" x2="360" y2="40" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
@@ -109,7 +90,6 @@
           <div id="chart-vol-label">Volume: 24h $4.2B</div>
         </div>
       </div>
-
       <div class="mt-3 flex items-center justify-between gap-1.5 text-xs">
         <div class="flex items-center space-x-1" id="timeframe-bar">
           <button type="button" data-tf="1D" class="tf-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold">1D</button>
@@ -123,258 +103,180 @@
         </div>
       </div>
     </section>
-
     <section class="grid grid-cols-2 gap-3 mb-5">
-      <a href="/deposit" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition">
-        <i class="fa-solid fa-download text-xs"></i>
-        <span>Deposit</span>
-      </a>
-      <a href="/withdraw" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-rose-600/20 transition">
-        <i class="fa-solid fa-upload text-xs"></i>
-        <span>Withdraw</span>
-      </a>
+      <a href="/deposit" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition"><i class="fa-solid fa-download text-xs"></i><span>Deposit</span></a>
+      <a href="/withdraw" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-rose-600/20 transition"><i class="fa-solid fa-upload text-xs"></i><span>Withdraw</span></a>
     </section>
-
     <section class="mb-5">
-      <div class="flex items-center justify-between mb-2.5">
-        <h2 class="text-base font-bold">Earning Products</h2>
-        <a href="/earn" class="text-xs font-semibold text-blue-400">Risk: Low &gt;</a>
-      </div>
+      <div class="flex items-center justify-between mb-2.5"><h2 class="text-base font-bold">Earning Products</h2><a href="/earn" class="text-xs font-semibold text-blue-400">Risk: Low &gt;</a></div>
       <div class="grid grid-cols-2 gap-3">
         <div class="card-surface rounded-2xl p-3 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center space-x-2 mb-1">
-              <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">ETH</span>
-              <span class="font-bold text-sm">ETH Staking</span>
-            </div>
-            <div class="text-[11px] text-emerald-400 mb-1.5">Smart Contract Verified</div>
-            <div class="text-[11px] text-gray-400">Fixed Term: 4.5%-5.2%</div>
-            <div class="text-[11px] text-gray-400 mb-3">Auto-compounding APY: 8.5%</div>
-          </div>
+          <div><div class="flex items-center space-x-2 mb-1"><span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">ETH</span><span class="font-bold text-sm">ETH Staking</span></div><div class="text-[11px] text-emerald-400 mb-1.5">Smart Contract Verified</div><div class="text-[11px] text-gray-400">Fixed Term: 4.5%-5.2%</div><div class="text-[11px] text-gray-400 mb-3">Auto-compounding APY: 8.5%</div></div>
           <a href="/earn?product=eth-staking" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-center text-xs font-bold transition">Stake Now / Deposit</a>
         </div>
-
         <div class="card-surface rounded-2xl p-3 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center space-x-2 mb-1">
-              <span class="w-6 h-6 rounded-full bg-teal-500/20 text-teal-400 flex items-center justify-center text-xs font-bold">USDT</span>
-              <span class="font-bold text-sm">USDT Earn</span>
-            </div>
-            <div class="text-[11px] text-emerald-400 mb-1.5">Smart Contract Verified</div>
-            <div class="text-[11px] text-gray-400">Fixed Term: 30 Days</div>
-            <div class="text-[11px] text-gray-400 mb-3">Min. Lock-up: 1000 USDT</div>
-          </div>
+          <div><div class="flex items-center space-x-2 mb-1"><span class="w-6 h-6 rounded-full bg-teal-500/20 text-teal-400 flex items-center justify-center text-xs font-bold">USDT</span><span class="font-bold text-sm">USDT Earn</span></div><div class="text-[11px] text-emerald-400 mb-1.5">Smart Contract Verified</div><div class="text-[11px] text-gray-400">Fixed Term: 30 Days</div><div class="text-[11px] text-gray-400 mb-3">Min. Lock-up: 1000 USDT</div></div>
           <a href="/earn?product=usdt-earn" class="w-full py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-center text-xs font-bold transition">Earn Now</a>
         </div>
       </div>
     </section>
-
     <section>
-      <div class="flex items-center justify-between mb-2.5">
-        <h2 class="text-base font-bold">Crypto Hot Market</h2>
-        <a href="/markets" class="text-xs font-semibold text-blue-400">More &gt;</a>
-      </div>
-      <div id="hot-market-list" class="space-y-2.5">
-        <div class="card-surface rounded-2xl p-3 text-xs text-gray-400">Loading real-time market prices...</div>
-      </div>
+      <div class="flex items-center justify-between mb-2.5"><h2 class="text-base font-bold">Crypto Hot Market</h2><a href="/markets" class="text-xs font-semibold text-blue-400">More &gt;</a></div>
+      <div id="hot-market-list" class="space-y-2.5"><div class="card-surface rounded-2xl p-3 text-xs text-gray-400">Loading real-time market prices...</div></div>
     </section>
   </div>
-
   <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#181B20]/95 backdrop-blur border-t border-[#262B35]">
     <div class="max-w-md mx-auto grid grid-cols-5 py-2 text-[11px] font-medium">
-      <a href="/home" class="flex flex-col items-center text-blue-500 font-semibold">
-        <i class="fa-solid fa-house text-base mb-0.5"></i>
-        <span>Home</span>
-      </a>
-      <a href="/markets" class="flex flex-col items-center text-gray-400 hover:text-white">
-        <i class="fa-solid fa-chart-simple text-base mb-0.5"></i>
-        <span>Markets</span>
-      </a>
-      <a href="/trade" class="flex flex-col items-center text-gray-400 hover:text-white">
-        <i class="fa-solid fa-right-left text-base mb-0.5"></i>
-        <span>Trade</span>
-      </a>
-      <a href="/earn" class="flex flex-col items-center text-gray-400 hover:text-white">
-        <i class="fa-solid fa-sack-dollar text-base mb-0.5"></i>
-        <span>Earn</span>
-      </a>
-      <a href="/wallet" class="flex flex-col items-center text-gray-400 hover:text-white">
-        <i class="fa-solid fa-wallet text-base mb-0.5"></i>
-        <span>Wallet</span>
-      </a>
+      <a href="/home" class="flex flex-col items-center text-blue-500 font-semibold"><i class="fa-solid fa-house text-base mb-0.5"></i><span>Home</span></a>
+      <a href="/markets" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-chart-simple text-base mb-0.5"></i><span>Markets</span></a>
+      <a href="/trade" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-right-left text-base mb-0.5"></i><span>Trade</span></a>
+      <a href="/earn" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-sack-dollar text-base mb-0.5"></i><span>Earn</span></a>
+      <a href="/wallet" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-wallet text-base mb-0.5"></i><span>Wallet</span></a>
     </div>
   </nav>
-
   <script>
-    (function () {
-      let selectedCoinId = 'bitcoin';
-      let selectedRange = '1D';
-      let showEma = true;
-      let latestMarkets = [];
-
-      function formatUsd(num) {
-        const val = Number(num || 0);
-        return '$' + val.toLocaleString('en-US', {
-          minimumFractionDigits: val < 1 ? 4 : 2,
-          maximumFractionDigits: val < 1 ? 4 : 2
-        });
+  (function () {
+    let selectedCoinId = "bitcoin";
+    let selectedRange = "1D";
+    let latestMarkets = [];
+    function formatUsd(num) {
+      const val = Number(num || 0);
+      return "$" + val.toLocaleString("en-US", { minimumFractionDigits: val > 0 && val < 1 ? 4 : 2, maximumFractionDigits: val > 0 && val < 1 ? 4 : 2 });
+    }
+    function computeEma(values, period) {
+      if (!values.length) return [];
+      const k = 2 / (period + 1);
+      const out = [values[0]];
+      for (let i = 1; i < values.length; i++) out.push(values[i] * k + out[i - 1] * (1 - k));
+      return out;
+    }
+    function buildPath(values, width, height, padTop) {
+      width = width || 360; height = height || 150; padTop = padTop || 10;
+      if (!values.length) return "";
+      const min = Math.min.apply(null, values);
+      const max = Math.max.apply(null, values);
+      const span = max - min || 1;
+      return values.map(function (v, idx) {
+        const x = (idx / Math.max(values.length - 1, 1)) * width;
+        const y = padTop + (1 - (v - min) / span) * (height - padTop * 2);
+        return (idx === 0 ? "M" : "L") + x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+    }
+    async function loadChart() {
+      try {
+        const res = await fetch("/api/market/chart?coinId=" + encodeURIComponent(selectedCoinId) + "&range=" + encodeURIComponent(selectedRange));
+        const data = await res.json().catch(function () { return {}; });
+        const prices = Array.isArray(data.prices) ? data.prices.map(function (p) { return p.price; }) : [];
+        if (!prices.length) return;
+        document.getElementById("main-price-path").setAttribute("d", buildPath(prices));
+        document.getElementById("ema7-path").setAttribute("d", buildPath(computeEma(prices, 7)));
+        document.getElementById("ema25-path").setAttribute("d", buildPath(computeEma(prices, 25)));
+        document.getElementById("ema200-path").setAttribute("d", buildPath(computeEma(prices, Math.min(200, prices.length))));
+      } catch (e) {}
+    }
+    function renderHotMarket(markets) {
+      const container = document.getElementById("hot-market-list");
+      if (!Array.isArray(markets) || !markets.length) {
+        container.innerHTML = "<div class=\"card-surface rounded-2xl p-3 text-xs text-gray-400\">No market items returned.</div>";
+        return;
       }
-
-      function computeEma(values, period) {
-        if (!values.length) return [];
-        const k = 2 / (period + 1);
-        const out = [values[0]];
-        for (let i = 1; i < values.length; i++) {
-          out.push(values[i] * k + out[i - 1] * (1 - k));
-        }
-        return out;
-      }
-
-      function buildPath(values, width = 360, height = 150, padTop = 10) {
-        if (!values.length) return '';
-        const min = Math.min(...values);
-        const max = Math.max(...values);
-        const span = max - min || 1;
-        return values
-          .map((v, idx) => {
-            const x = (idx / Math.max(values.length - 1, 1)) * width;
-            const y = padTop + (1 - (v - min) / span) * (height - padTop * 2);
-            return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-          })
-          .join(' ');
-      }
-
-      async function loadChart() {
-        try {
-          const res = await fetch(`/api/market/chart?coinId=${encodeURIComponent(selectedCoinId)}&range=${encodeURIComponent(selectedRange)}`);
-          const data = await res.json().catch(() => ({}));
-          const prices = Array.isArray(data.prices) ? data.prices.map((p) => p.price) : [];
-          if (!prices.length) return;
-
-          document.getElementById('main-price-path').setAttribute('d', buildPath(prices));
-          document.getElementById('ema7-path').setAttribute('d', showEma ? buildPath(computeEma(prices, 7)) : '');
-          document.getElementById('ema25-path').setAttribute('d', showEma ? buildPath(computeEma(prices, 25)) : '');
-          document.getElementById('ema200-path').setAttribute('d', showEma ? buildPath(computeEma(prices, Math.min(200, prices.length))) : '');
-        } catch {}
-      }
-
-      function renderHotMarket(markets) {
-        const container = document.getElementById('hot-market-list');
-        if (!Array.isArray(markets) || !markets.length) {
-          container.innerHTML = '<div class="card-surface rounded-2xl p-3 text-xs text-gray-400">No market items returned.</div>';
-          return;
-        }
-
-        container.innerHTML = markets
-          .map((m) => {
-            const pos = Number(m.change24h || 0) >= 0;
-            const sign = pos ? '+' : '';
-            const colorClass = pos ? 'text-emerald-400' : 'text-rose-400';
-            return `
-              <button type="button" data-coin-id="${m.id}" class="hot-row w-full text-left card-surface rounded-2xl p-3 flex items-center justify-between hover:border-blue-500/50 transition">
-                <div class="flex items-center space-x-3">
-                  <img src="${m.image || ''}" alt="${m.symbol}" class="w-8 h-8 rounded-full bg-white/10 object-cover" onerror="this.style.display='none'" />
-                  <div>
-                    <div class="font-bold text-sm">${m.symbol} <span class="text-xs font-normal text-gray-400">| ${m.name}</span></div>
-                    <div class="text-[11px] text-gray-400">Vol 24h: ${formatUsd(m.volume24h)}</div>
-                  </div>
-                </div>
-                <div class="text-right">
-                  <div class="font-bold text-sm">${formatUsd(m.price)}</div>
-                  <div class="text-xs font-semibold ${colorClass}">${sign}${Number(m.change24h || 0).toFixed(2)}%</div>
-                </div>
-              </button>
-            `;
-          })
-          .join('');
-
-        container.querySelectorAll('.hot-row').forEach((row) => {
-          row.addEventListener('click', () => {
-            const cid = row.getAttribute('data-coin-id');
-            if (!cid) return;
-            selectedCoinId = cid;
-            const selectEl = document.getElementById('pair-select');
-            if (selectEl) selectEl.value = cid;
-            syncSelectedPairHeader();
-            loadChart();
-          });
-        });
-      }
-
-      function syncSelectedPairHeader() {
-        const match = latestMarkets.find((m) => m.id === selectedCoinId);
-        if (!match) return;
-        const pos = Number(match.change24h || 0) >= 0;
-        const sign = pos ? '+' : '';
-        document.getElementById('live-pair-price').textContent = formatUsd(match.price);
-        const chgEl = document.getElementById('live-pair-change');
-        chgEl.textContent = `${sign}${Number(match.change24h || 0).toFixed(2)}%`;
-        chgEl.className = `px-1.5 py-0.5 rounded text-xs font-bold ${
-          pos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
-        }`;
-        document.getElementById('chart-vol-label').textContent = `Volume: 24h ${formatUsd(match.volume24h)}`;
-      }
-
-      async function loadMarketOverview() {
-        const statusEl = document.getElementById('market-status-text');
-        try {
-          const res = await fetch('/api/market/overview');
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.ok || !Array.isArray(data.markets)) {
-            statusEl.textContent = data.error || 'Live API unavailable';
-            return;
-          }
-          latestMarkets = data.markets;
-          renderHotMarket(latestMarkets);
+      container.innerHTML = markets.map(function (m) {
+        const pos = Number(m.change24h || 0) >= 0;
+        const sign = pos ? "+" : "";
+        const colorClass = pos ? "text-emerald-400" : "text-rose-400";
+        return "<button type=\"button\" data-coin-id=\"" + m.id + "\" class=\"hot-row w-full text-left card-surface rounded-2xl p-3 flex items-center justify-between hover:border-blue-500/50 transition\">" +
+          "<div class=\"flex items-center space-x-3\"><img src=\"" + (m.image || "") + "\" alt=\"" + m.symbol + "\" class=\"w-8 h-8 rounded-full bg-white/10 object-cover\" onerror=\"this.style.display='none'\" />" +
+          "<div><div class=\"font-bold text-sm\">" + m.symbol + " <span class=\"text-xs font-normal text-gray-400\">| " + m.name + "</span></div><div class=\"text-[11px] text-gray-400\">Vol 24h: " + formatUsd(m.volume24h) + "</div></div></div>" +
+          "<div class=\"text-right\"><div class=\"font-bold text-sm\">" + formatUsd(m.price) + "</div><div class=\"text-xs font-semibold " + colorClass + "\">" + sign + Number(m.change24h || 0).toFixed(2) + "%</div></div></button>";
+      }).join("");
+      container.querySelectorAll(".hot-row").forEach(function (row) {
+        row.addEventListener("click", function () {
+          const cid = row.getAttribute("data-coin-id");
+          if (!cid) return;
+          selectedCoinId = cid;
+          const selectEl = document.getElementById("pair-select");
+          if (selectEl) selectEl.value = cid;
           syncSelectedPairHeader();
-          statusEl.textContent = 'Live API Connected';
-        } catch (err) {
-          statusEl.textContent = 'Offline / Retrying...';
-        }
-      }
-
-      function hydrateUserSession() {
-        try {
-          const raw = localStorage.getItem('mexc_current_user');
-          if (!raw) return;
-          const user = JSON.parse(raw);
-          if (user && user.accountId) {
-            document.getElementById('user-account-badge').textContent = `ID: ${user.accountId} - Mainnet`;
-          }
-          if (user && typeof user.balanceUsd === 'number') {
-            document.getElementById('total-assets-value').textContent = formatUsd(user.balanceUsd);
-          }
-        } catch {}
-      }
-
-      document.getElementById('pair-select').addEventListener('change', (e) => {
-        selectedCoinId = e.target.value;
-        syncSelectedPairHeader();
-        loadChart();
-      });
-
-      document.querySelectorAll('.tf-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          selectedRange = btn.getAttribute('data-tf') || '1D';
-          document.querySelectorAll('.tf-btn').forEach((b) => {
-            b.className = 'tf-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white';
-          });
-          btn.className = 'tf-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold';
           loadChart();
         });
       });
-
-      document.getElementById('toggle-ema-btn').addEventListener('click', () => {
-        showEma = !showEma;
+    }
+    function syncSelectedPairHeader() {
+      const match = latestMarkets.find(function (m) { return m.id === selectedCoinId; });
+      if (!match) return;
+      const pos = Number(match.change24h || 0) >= 0;
+      const sign = pos ? "+" : "";
+      document.getElementById("live-pair-price").textContent = formatUsd(match.price);
+      const chgEl = document.getElementById("live-pair-change");
+      chgEl.textContent = sign + Number(match.change24h || 0).toFixed(2) + "%";
+      chgEl.className = "px-1.5 py-0.5 rounded text-xs font-bold " + (pos ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400");
+      document.getElementById("chart-vol-label").textContent = "Volume: 24h " + formatUsd(match.volume24h);
+    }
+    async function loadMarketOverview() {
+      const statusEl = document.getElementById("market-status-text");
+      try {
+        const res = await fetch("/api/market/overview");
+        const data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.ok || !Array.isArray(data.markets)) {
+          statusEl.textContent = data.error || "Live API unavailable";
+          return;
+        }
+        latestMarkets = data.markets;
+        renderHotMarket(latestMarkets);
+        syncSelectedPairHeader();
+        statusEl.textContent = "Live API Connected";
+      } catch (e) {
+        statusEl.textContent = "Offline / Retrying...";
+      }
+    }
+    async function loadAccountAssets() {
+      const balanceEl = document.getElementById("total-assets-value");
+      const badgeEl = document.getElementById("user-account-badge");
+      let accountId = "";
+      try {
+        const raw = localStorage.getItem("mexc_current_user");
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (cached && cached.accountId) {
+            accountId = String(cached.accountId);
+            if (badgeEl) badgeEl.textContent = "ID: " + accountId + " - Mainnet";
+          }
+        }
+      } catch (e) {}
+      try {
+        const query = accountId ? "?accountId=" + encodeURIComponent(accountId) : "";
+        const res = await fetch("/api/account/assets" + query, { credentials: "include", headers: { "Accept": "application/json" } });
+        if (!res.ok) { if (balanceEl) balanceEl.textContent = formatUsd(0); return; }
+        const data = await res.json().catch(function () { return {}; });
+        if (data && data.accountId && badgeEl) badgeEl.textContent = "ID: " + data.accountId + " - Mainnet";
+        const rawBalance = (data && (data.totalBalanceUsd ?? data.balanceUsd ?? data.totalAssets ?? data.balance ?? data.defaultBalance)) ?? 0;
+        const parsed = Number(rawBalance);
+        const safeBalance = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        if (balanceEl) balanceEl.textContent = formatUsd(safeBalance);
+      } catch (e) {
+        if (balanceEl) balanceEl.textContent = formatUsd(0);
+      }
+    }
+    document.getElementById("pair-select").addEventListener("change", function (e) {
+      selectedCoinId = e.target.value;
+      syncSelectedPairHeader();
+      loadChart();
+    });
+    document.querySelectorAll(".tf-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        selectedRange = btn.getAttribute("data-tf") || "1D";
+        document.querySelectorAll(".tf-btn").forEach(function (b) { b.className = "tf-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white"; });
+        btn.className = "tf-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold";
         loadChart();
       });
-
-      hydrateUserSession();
-      loadMarketOverview();
-      loadChart();
-      setInterval(loadMarketOverview, 20000);
-      setInterval(loadChart, 30000);
-    })();
+    });
+    loadAccountAssets();
+    loadMarketOverview();
+    loadChart();
+    setInterval(loadAccountAssets, 20000);
+    setInterval(loadMarketOverview, 20000);
+    setInterval(loadChart, 30000);
+  })();
   </script>
 </body>
 </html>
