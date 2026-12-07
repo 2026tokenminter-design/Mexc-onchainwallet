@@ -62,6 +62,7 @@ const USDT_ERC20_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
 
 app.set('trust proxy', 1);
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 function parseCookies(req) {
   const header = req.headers?.cookie || '';
@@ -493,7 +494,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
-    clearTimeout(timeoutId);
+    clearTimeout(timer);
   }
 }
 
@@ -2090,6 +2091,19 @@ app.post('/api/account/security/withdrawal-password', (req, res) => {
   }
 });
 
+app.get(['/markets', '/market'], (_req, res) => {
+  const candidates = [
+    path.join(PUBLIC_DIR, 'market.html'),
+    path.join(PUBLIC_DIR, 'market_2.html'),
+    path.join(PUBLIC_DIR, 'markets.html')
+  ];
+  const found = candidates.find((filePath) => fs.existsSync(filePath));
+  if (found) {
+    return res.sendFile(found);
+  }
+  return res.status(404).send('Market page not found');
+});
+
 app.get('/security', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'security.html'));
 });
@@ -2374,38 +2388,50 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
     .filter((s) => /^[A-Z0-9.:-]{1,20}$/.test(s));
 
   const symbols = requested.length > 0 ? requested.slice(0, 12) : defaultSymbols;
+  const cacheKey = `stocks_commodities:${symbols.join(',')}`;
+  const forceRefresh = String(req.query.refresh || '') === '1';
+
+  if (!forceRefresh) {
+    const cached = getCachedMarket(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+  }
 
   try {
-    const quotes = [];
+    const results = await Promise.all(
+      symbols.map(async (symbol) => {
+        const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(
+          symbol
+        )}&apikey=${encodeURIComponent(config.alphaVantageKey)}`;
 
-    for (const symbol of symbols) {
-      const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(
-        symbol
-      )}&apikey=${encodeURIComponent(config.alphaVantageKey)}`;
+        const response = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 8000);
+        if (!response.ok) return null;
 
-      const response = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 8000);
-      if (!response.ok) continue;
+        const payload = await response.json();
+        const q = payload?.['Global Quote'];
+        const price = Number(q?.['05. price']);
 
-      const payload = await response.json();
-      const q = payload?.['Global Quote'];
-      const price = Number(q?.['05. price']);
+        if (q && Number.isFinite(price) && price > 0) {
+          const cleanSym = String(q['01. symbol'] || symbol).toUpperCase();
+          const rawChangePct = String(q['10. change percent'] || '0').replace('%', '');
+          const changeNum = Number(rawChangePct) || 0;
+          return {
+            id: cleanSym.toLowerCase(),
+            symbol: cleanSym,
+            name: cleanSym,
+            price,
+            change24h: changeNum,
+            change: changeNum,
+            changePercent: q['10. change percent'] || null,
+            latestTradingDay: q['07. latest trading day'] || null
+          };
+        }
+        return null;
+      })
+    );
 
-      if (q && Number.isFinite(price) && price > 0) {
-        const cleanSym = String(q['01. symbol'] || symbol).toUpperCase();
-        const rawChangePct = String(q['10. change percent'] || '0').replace('%', '');
-        const changeNum = Number(rawChangePct) || 0;
-        quotes.push({
-          id: cleanSym.toLowerCase(),
-          symbol: cleanSym,
-          name: cleanSym,
-          price,
-          change24h: changeNum,
-          change: changeNum,
-          changePercent: q['10. change percent'] || null,
-          latestTradingDay: q['07. latest trading day'] || null
-        });
-      }
-    }
+    const quotes = results.filter(Boolean);
 
     if (quotes.length === 0) {
       return res.status(502).json({
@@ -2416,15 +2442,18 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
     const stocks = quotes.filter((item) => !commoditySet.has(item.symbol));
     const commodities = quotes.filter((item) => commoditySet.has(item.symbol));
 
-    res.json({
+    const responsePayload = {
       data: quotes,
       stocks,
       commodities,
       updatedAt: new Date().toISOString()
-    });
+    };
+
+    setCachedMarket(cacheKey, responsePayload, 60000);
+    return res.json(responsePayload);
   } catch (err) {
     console.error('[/api/market/stocks-commodities error]:', err.message);
-    res.status(502).json({
+    return res.status(502).json({
       error: 'Unable to fetch stocks and commodities data',
       message: err.message
     });
