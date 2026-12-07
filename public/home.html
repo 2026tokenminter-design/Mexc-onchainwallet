@@ -131,7 +131,7 @@
       <a href="/markets" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-chart-simple text-base mb-0.5"></i><span>Markets</span></a>
       <a href="/trade" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-right-left text-base mb-0.5"></i><span>Trade</span></a>
       <a href="/earn" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-sack-dollar text-base mb-0.5"></i><span>Earn</span></a>
-      <a href="/wallet" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-wallet text-base mb-0.5"></i><span>Wallet</span></a>
+      <a href="/assets" class="flex flex-col items-center text-gray-400 hover:text-white"><i class="fa-solid fa-wallet text-base mb-0.5"></i><span>Wallet</span></a>
     </div>
   </nav>
   <script>
@@ -139,10 +139,21 @@
     let selectedCoinId = "bitcoin";
     let selectedRange = "1D";
     let latestMarkets = [];
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function formatUsd(num) {
       const val = Number(num || 0);
       return "$" + val.toLocaleString("en-US", { minimumFractionDigits: val > 0 && val < 1 ? 4 : 2, maximumFractionDigits: val > 0 && val < 1 ? 4 : 2 });
     }
+
     function computeEma(values, period) {
       if (!values.length) return [];
       const k = 2 / (period + 1);
@@ -150,8 +161,9 @@
       for (let i = 1; i < values.length; i++) out.push(values[i] * k + out[i - 1] * (1 - k));
       return out;
     }
+
     function buildPath(values, width, height, padTop) {
-      width = width || 360; height = height || 150; padTop = padTop || 10;
+      width = width || 360; height = height || 160; padTop = padTop || 10;
       if (!values.length) return "";
       const min = Math.min.apply(null, values);
       const max = Math.max.apply(null, values);
@@ -162,11 +174,12 @@
         return (idx === 0 ? "M" : "L") + x.toFixed(1) + "," + y.toFixed(1);
       }).join(" ");
     }
+
     async function loadChart() {
       try {
-        const res = await fetch("/api/market/chart?coinId=" + encodeURIComponent(selectedCoinId) + "&range=" + encodeURIComponent(selectedRange));
+        const res = await fetch("/api/market/chart?coinId=" + encodeURIComponent(selectedCoinId) + "&range=" + encodeURIComponent(selectedRange), { cache: "no-store" });
         const data = await res.json().catch(function () { return {}; });
-        const prices = Array.isArray(data.prices) ? data.prices.map(function (p) { return p.price; }) : [];
+        const prices = Array.isArray(data.prices) ? data.prices.map(function (p) { return Number(p.price); }).filter(Number.isFinite) : [];
         if (!prices.length) return;
         document.getElementById("main-price-path").setAttribute("d", buildPath(prices));
         document.getElementById("ema7-path").setAttribute("d", buildPath(computeEma(prices, 7)));
@@ -174,8 +187,10 @@
         document.getElementById("ema200-path").setAttribute("d", buildPath(computeEma(prices, Math.min(200, prices.length))));
       } catch (e) {}
     }
+
     function renderHotMarket(markets) {
       const container = document.getElementById("hot-market-list");
+      if (!container) return;
       if (!Array.isArray(markets) || !markets.length) {
         container.innerHTML = "<div class=\"card-surface rounded-2xl p-3 text-xs text-gray-400\">No market items returned.</div>";
         return;
@@ -184,9 +199,13 @@
         const pos = Number(m.change24h || 0) >= 0;
         const sign = pos ? "+" : "";
         const colorClass = pos ? "text-emerald-400" : "text-rose-400";
-        return "<button type=\"button\" data-coin-id=\"" + m.id + "\" class=\"hot-row w-full text-left card-surface rounded-2xl p-3 flex items-center justify-between hover:border-blue-500/50 transition\">" +
-          "<div class=\"flex items-center space-x-3\"><img src=\"" + (m.image || "") + "\" alt=\"" + m.symbol + "\" class=\"w-8 h-8 rounded-full bg-white/10 object-cover\" onerror=\"this.style.display='none'\" />" +
-          "<div><div class=\"font-bold text-sm\">" + m.symbol + " <span class=\"text-xs font-normal text-gray-400\">| " + m.name + "</span></div><div class=\"text-[11px] text-gray-400\">Vol 24h: " + formatUsd(m.volume24h) + "</div></div></div>" +
+        const safeId = escapeHtml(m.id);
+        const safeSymbol = escapeHtml(m.symbol);
+        const safeName = escapeHtml(m.name);
+        const safeImg = m.image ? escapeHtml(m.image) : "";
+        return "<button type=\"button\" data-coin-id=\"" + safeId + "\" class=\"hot-row w-full text-left card-surface rounded-2xl p-3 flex items-center justify-between hover:border-blue-500/50 transition\">" +
+          "<div class=\"flex items-center space-x-3\">" + (safeImg ? "<img src=\"" + safeImg + "\" alt=\"" + safeSymbol + "\" class=\"w-8 h-8 rounded-full bg-white/10 object-cover\" onerror=\"this.style.display='none'\" />" : "") +
+          "<div><div class=\"font-bold text-sm\">" + safeSymbol + " <span class=\"text-xs font-normal text-gray-400\">| " + safeName + "</span></div><div class=\"text-[11px] text-gray-400\">Vol 24h: " + formatUsd(m.volume24h) + "</div></div></div>" +
           "<div class=\"text-right\"><div class=\"font-bold text-sm\">" + formatUsd(m.price) + "</div><div class=\"text-xs font-semibold " + colorClass + "\">" + sign + Number(m.change24h || 0).toFixed(2) + "%</div></div></button>";
       }).join("");
       container.querySelectorAll(".hot-row").forEach(function (row) {
@@ -195,12 +214,15 @@
           if (!cid) return;
           selectedCoinId = cid;
           const selectEl = document.getElementById("pair-select");
-          if (selectEl) selectEl.value = cid;
+          if (selectEl && Array.from(selectEl.options).some(function (o) { return o.value === cid; })) {
+            selectEl.value = cid;
+          }
           syncSelectedPairHeader();
           loadChart();
         });
       });
     }
+
     function syncSelectedPairHeader() {
       const match = latestMarkets.find(function (m) { return m.id === selectedCoinId; });
       if (!match) return;
@@ -212,10 +234,11 @@
       chgEl.className = "px-1.5 py-0.5 rounded text-xs font-bold " + (pos ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400");
       document.getElementById("chart-vol-label").textContent = "Volume: 24h " + formatUsd(match.volume24h);
     }
+
     async function loadMarketOverview() {
       const statusEl = document.getElementById("market-status-text");
       try {
-        const res = await fetch("/api/market/overview");
+        const res = await fetch("/api/market/overview", { cache: "no-store" });
         const data = await res.json().catch(function () { return {}; });
         if (!res.ok || !data.ok || !Array.isArray(data.markets)) {
           statusEl.textContent = data.error || "Live API unavailable";
@@ -229,6 +252,7 @@
         statusEl.textContent = "Offline / Retrying...";
       }
     }
+
     async function loadAccountAssets() {
       const balanceEl = document.getElementById("total-assets-value");
       const badgeEl = document.getElementById("user-account-badge");
@@ -245,7 +269,7 @@
       } catch (e) {}
       try {
         const query = accountId ? "?accountId=" + encodeURIComponent(accountId) : "";
-        const res = await fetch("/api/account/assets" + query, { credentials: "include", headers: { "Accept": "application/json" } });
+        const res = await fetch("/api/account/assets" + query, { credentials: "include", cache: "no-store", headers: { "Accept": "application/json" } });
         if (!res.ok) { if (balanceEl) balanceEl.textContent = formatUsd(0); return; }
         const data = await res.json().catch(function () { return {}; });
         if (data && data.accountId && badgeEl) badgeEl.textContent = "ID: " + data.accountId + " - Mainnet";
@@ -257,11 +281,13 @@
         if (balanceEl) balanceEl.textContent = formatUsd(0);
       }
     }
+
     document.getElementById("pair-select").addEventListener("change", function (e) {
       selectedCoinId = e.target.value;
       syncSelectedPairHeader();
       loadChart();
     });
+
     document.querySelectorAll(".tf-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         selectedRange = btn.getAttribute("data-tf") || "1D";
@@ -270,6 +296,7 @@
         loadChart();
       });
     });
+
     loadAccountAssets();
     loadMarketOverview();
     loadChart();
