@@ -2114,6 +2114,121 @@ async function sendResendEmailByPurpose(purpose, { to, subject, html, text }) {
   return data;
 }
 
+// Live market overview & chart endpoints wired to .env API keys
+const marketCache = new Map();
+
+function getCachedMarket(key) {
+  const hit = marketCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    marketCache.delete(key);
+    return null;
+  }
+  return hit.data;
+}
+
+function setCachedMarket(key, data, ttlMs = 20000) {
+  marketCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+
+app.get('/api/market/overview', async (req, res) => {
+  try {
+    const cached = getCachedMarket('overview');
+    if (cached) return res.json(cached);
+
+    const cgKey = process.env.COINGECKO_API_KEY || process.env.CG_API_KEY || config.coingeckoApiKey || '';
+    const avKey = process.env.ALPHA_VANTAGE_KEY || config.alphaVantageKey || '';
+    const headers = { Accept: 'application/json' };
+    if (cgKey) {
+      headers['x-cg-demo-api-key'] = cgKey;
+      headers['x-cg-pro-api-key'] = cgKey;
+    }
+
+    const ids = 'bitcoin,ethereum,solana,binancecoin';
+    const cgUrl = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=10&page=1&sparkline=false&price_change_percentage=24h`;
+    const cgRes = await fetchWithTimeout(cgUrl, { headers }, 8000);
+    if (!cgRes.ok) {
+      const errBody = await cgRes.text().catch(() => '');
+      return res.status(cgRes.status).json({
+        ok: false,
+        error: `[MARKET_API_ERROR] CoinGecko returned HTTP ${cgRes.status}`,
+        detail: errBody.slice(0, 200)
+      });
+    }
+
+    const coins = await cgRes.json();
+    const formatted = Array.isArray(coins)
+      ? coins.map((c) => ({
+          id: c.id,
+          symbol: String(c.symbol || '').toUpperCase(),
+          pair: `${String(c.symbol || '').toUpperCase()} / USDT`,
+          name: c.name,
+          image: c.image,
+          price: Number(c.current_price || 0),
+          change24h: Number(c.price_change_percentage_24h || 0),
+          volume24h: Number(c.total_volume || 0),
+          marketCap: Number(c.market_cap || 0)
+        }))
+      : [];
+
+    const payload = {
+      ok: true,
+      source: 'coingecko',
+      alphaVantageConfigured: Boolean(avKey),
+      coingeckoConfigured: Boolean(cgKey),
+      updatedAt: new Date().toISOString(),
+      markets: formatted
+    };
+
+    setCachedMarket('overview', payload, 20000);
+    return res.json(payload);
+  } catch (err) {
+    return res.status(502).json({
+      ok: false,
+      error: `[MARKET_FETCH_FAILED] ${err.message || 'Unable to fetch live market prices.'}`
+    });
+  }
+});
+
+app.get('/api/market/chart', async (req, res) => {
+  try {
+    const coinId = String(req.query.coinId || 'bitcoin').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    const range = String(req.query.range || '1D').toUpperCase();
+    const daysMap = { '1D': '1', '7D': '7', '30D': '30', '90D': '90' };
+    const days = daysMap[range] || '1';
+    const cacheKey = `chart:${coinId}:${days}`;
+    const cached = getCachedMarket(cacheKey);
+    if (cached) return res.json(cached);
+
+    const cgKey = process.env.COINGECKO_API_KEY || process.env.CG_API_KEY || config.coingeckoApiKey || '';
+    const headers = { Accept: 'application/json' };
+    if (cgKey) {
+      headers['x-cg-demo-api-key'] = cgKey;
+      headers['x-cg-pro-api-key'] = cgKey;
+    }
+
+    const chartUrl = `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}/market_chart?vs_currency=usd&days=${days}`;
+    const chartRes = await fetchWithTimeout(chartUrl, { headers }, 8000);
+    if (!chartRes.ok) {
+      return res.status(chartRes.status).json({
+        ok: false,
+        error: `[CHART_API_ERROR] Unable to load chart for ${coinId} (HTTP ${chartRes.status})`
+      });
+    }
+
+    const data = await chartRes.json();
+    const prices = Array.isArray(data?.prices) ? data.prices.map(([ts, val]) => ({ ts, price: Number(val) })) : [];
+    const payload = { ok: true, coinId, range, prices };
+    setCachedMarket(cacheKey, payload, 30000);
+    return res.json(payload);
+  } catch (err) {
+    return res.status(502).json({
+      ok: false,
+      error: `[CHART_FETCH_FAILED] ${err.message || 'Unable to fetch chart data.'}`
+    });
+  }
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -2505,6 +2620,7 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
 
 
 
