@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
   const REFRESH_MS = 15000;
   const previousPrices = {};
@@ -7,6 +7,17 @@
   let backendHoldings = {};
   let searchQuery = '';
   let hideBalances = false;
+
+  function getStoredAccountId() {
+    try {
+      const raw = localStorage.getItem('mexc_current_user');
+      if (!raw) return '';
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.accountId ? String(parsed.accountId).trim() : '';
+    } catch {
+      return '';
+    }
+  }
 
   function formatUsd(value) {
     const num = Number(value);
@@ -27,7 +38,7 @@
     const num = Number(change);
     if (!Number.isFinite(num)) return '0.00%';
     const sign = num >= 0 ? '+' : '';
-    return `${sign}${num.toFixed(2)}%`;
+    return sign + num.toFixed(2) + '%';
   }
 
   function showAssetsStatus(message, type = 'error') {
@@ -44,7 +55,7 @@
       info: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
     };
     el.textContent = message;
-    el.className = `p-3 rounded-xl text-xs border ${classes[type] || classes.error}`;
+    el.className = 'p-3 rounded-xl text-xs border ' + (classes[type] || classes.error);
   }
 
   function getActiveHoldingsMap() {
@@ -68,9 +79,7 @@
           }
         }
       }
-    } catch {
-      // Ignore storage parse errors
-    }
+    } catch {}
     return merged;
   }
 
@@ -88,7 +97,6 @@
     if (!totalEl || !listEl) return;
 
     const holdings = getActiveHoldingsMap();
-
     let totalUsd = 0;
     for (const coin of coinsList) {
       const qty = getCoinHoldingQty(coin, holdings);
@@ -109,11 +117,7 @@
     });
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `
-        <div class="p-4 text-xs text-gray-400 text-center bg-[#181A20]/50 border border-[#2B313A] rounded-2xl">
-          ${q ? 'No matching cryptocurrencies found.' : 'No live market tokens available.'}
-        </div>
-      `;
+      listEl.innerHTML = '<div class="p-4 text-xs text-gray-400 text-center bg-[#181A20]/50 border border-[#2B313A] rounded-2xl">' + (q ? 'No matching cryptocurrencies found.' : 'No live market tokens available.') + '</div>';
       return;
     }
 
@@ -130,46 +134,27 @@
       const ownedUsd = qty * price;
       const change = Number(coin.change24h ?? 0);
       const changeColor = change >= 0 ? 'text-emerald-500' : 'text-red-500';
+      const ownedText = hideBalances ? 'Owned: ****** (' + coin.symbol + ')' : 'Owned: ' + formatQty(qty) + ' ' + coin.symbol + ' (' + formatUsd(ownedUsd) + ')';
 
-      const ownedText = hideBalances
-        ? `Owned: ****** (${coin.symbol})`
-        : `Owned: ${formatQty(qty)} ${coin.symbol} (${formatUsd(ownedUsd)})`;
-
-      return `
-        <a href="trade.html?pair=${encodeURIComponent(coin.id)}" class="flex items-center justify-between py-2.5 px-3 rounded-2xl bg-[#181A20]/60 hover:bg-[#181A20] border border-[#2B313A]/70 transition ${flashClass}">
-          <div class="flex items-center space-x-3">
-            ${
-              coin.image
-                ? `<img src="${coin.image}" alt="${coin.symbol}" class="w-9 h-9 rounded-full bg-[#0B0E11] object-cover" />`
-                : `<div class="w-9 h-9 rounded-full bg-[#0B0E11] border border-[#2B313A] flex items-center justify-center text-xs font-bold text-emerald-400">${coin.symbol}</div>`
-            }
-            <div>
-              <div class="flex items-center space-x-1.5">
-                <span class="text-sm font-bold text-white">${coin.symbol}</span>
-                <span class="text-[11px] text-gray-400">${coin.name}</span>
-              </div>
-              <p class="text-[11px] font-medium ${qty > 0 ? 'text-emerald-400' : 'text-gray-400'}">${ownedText}</p>
-            </div>
-          </div>
-          <div class="text-right">
-            <div class="text-sm font-semibold text-white">${formatUsd(price)}</div>
-            <div class="text-[11px] font-medium ${changeColor}">${formatChange(change)}</div>
-          </div>
-        </a>
-      `;
+      return '<a href="/trade?pair=' + encodeURIComponent(coin.id) + '" class="flex items-center justify-between py-2.5 px-3 rounded-2xl bg-[#181A20]/60 hover:bg-[#181A20] border border-[#2B313A]/70 transition ' + flashClass + '">' +
+        '<div class="flex items-center space-x-3">' +
+        (coin.image ? '<img src="' + coin.image + '" alt="' + coin.symbol + '" class="w-9 h-9 rounded-full bg-[#0B0E11] object-cover" />' : '<div class="w-9 h-9 rounded-full bg-[#0B0E11] border border-[#2B313A] flex items-center justify-center text-xs font-bold text-emerald-400">' + coin.symbol + '</div>') +
+        '<div><div class="flex items-center space-x-1.5"><span class="text-sm font-bold text-white">' + coin.symbol + '</span><span class="text-[11px] text-gray-400">' + coin.name + '</span></div><p class="text-[11px] font-medium ' + (qty > 0 ? 'text-emerald-400' : 'text-gray-400') + '">' + ownedText + '</p></div></div>' +
+        '<div class="text-right"><div class="text-sm font-semibold text-white">' + formatUsd(price) + '</div><div class="text-[11px] font-medium ' + changeColor + '">' + formatChange(change) + '</div></div></a>';
     }).join('');
   }
 
   async function loadAccountHoldings() {
     try {
-      const res = await fetch('/api/account/assets', { cache: 'no-store' });
+      const acctId = getStoredAccountId();
+      const url = acctId ? '/api/account/assets?accountId=' + encodeURIComponent(acctId) : '/api/account/assets';
+      const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
       if (!res.ok) {
         backendHoldings = {};
         return;
       }
       const json = await res.json();
-      backendHoldings =
-        json && typeof json.holdings === 'object' && json.holdings !== null ? json.holdings : {};
+      backendHoldings = json && typeof json.holdings === 'object' && json.holdings !== null ? json.holdings : {};
     } catch {
       backendHoldings = {};
     }
@@ -183,19 +168,12 @@
       try {
         json = JSON.parse(text);
       } catch {
-        throw new Error(`Invalid JSON (HTTP ${res.status})`);
+        throw new Error('Invalid JSON (HTTP ' + res.status + ')');
       }
 
-      const rawList = Array.isArray(json)
-        ? json
-        : Array.isArray(json?.data)
-        ? json.data
-        : Array.isArray(json?.prices)
-        ? json.prices
-        : [];
-
+      const rawList = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : Array.isArray(json?.prices) ? json.prices : [];
       if (!res.ok || json?.success === false || rawList.length === 0) {
-        throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
+        throw new Error(json?.error || json?.message || ('HTTP ' + res.status));
       }
 
       coinsList = rawList
@@ -219,7 +197,7 @@
       showAssetsStatus('', 'info');
     } catch (err) {
       coinsList = [];
-      showAssetsStatus(`Unable to fetch live market tokens: ${err.message}`, 'error');
+      showAssetsStatus('Unable to fetch live market tokens: ' + err.message, 'error');
     }
   }
 
