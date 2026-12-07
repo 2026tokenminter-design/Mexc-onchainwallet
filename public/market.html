@@ -2,441 +2,61 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Markets — MEXC Onchain</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Markets - MEXC Onchain</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 16px 16px 84px;
-      background-color: #0B0E11;
-      color: #EAECEF;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    h2 {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 14px 0 10px;
-      color: #FFFFFF;
-    }
-
-    .market-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-      overflow-x: auto;
-    }
-    .market-tab-btn {
-      background: #181A20;
-      color: #9CA3AF;
-      border: 1px solid #2B313A;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-    }
-    .market-tab-btn:hover {
-      color: #FFFFFF;
-      border-color: #3B424E;
-    }
-    .market-tab-btn.active {
-      background: #1F242D;
-      color: #10B981;
-      border-color: #10B981;
-    }
-
+    body { margin: 0; padding: 16px 16px 84px; background-color: #0B0E11; color: #EAECEF; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    h2 { font-size: 16px; font-weight: 700; margin: 14px 0 10px; color: #FFFFFF; }
+    .market-tabs { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; }
+    .market-tab-btn { background: #181A20; color: #9CA3AF; border: 1px solid #2B313A; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.2s ease; }
+    .market-tab-btn:hover { color: #FFFFFF; border-color: #3B424E; }
+    .market-tab-btn.active { background: #1F242D; color: #10B981; border-color: #10B981; }
     .market-tab-pane { display: none; }
     .market-tab-pane.active { display: block; }
-
-    .market-status {
-      display: none;
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      font-size: 13px;
-    }
-    .status-error {
-      background: rgba(239, 68, 68, 0.14);
-      color: #FCA5A5;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-    }
-    .status-warn {
-      background: rgba(245, 158, 11, 0.14);
-      color: #FCD34D;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-
-    .market-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 10px;
-      border-bottom: 1px solid #1E2329;
-      transition: background-color 0.2s ease;
-    }
-    .market-row:hover {
-      background: rgba(24, 26, 32, 0.65);
-    }
-    .coin-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .coin-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
-      object-fit: cover;
-      background: #181A20;
-    }
-    .coin-symbol {
-      font-weight: 700;
-      font-size: 14px;
-      color: #FFFFFF;
-    }
-    .coin-symbol span {
-      color: #848E9C;
-      font-size: 12px;
-      font-weight: 500;
-      margin-left: 2px;
-    }
-    .coin-name {
-      font-size: 12px;
-      color: #848E9C;
-      margin-top: 1px;
-    }
-    .coin-price {
-      font-weight: 700;
-      font-size: 14px;
-      color: #FFFFFF;
-      text-align: right;
-    }
-    .coin-change {
-      font-size: 12px;
-      font-weight: 600;
-      text-align: right;
-      min-width: 68px;
-    }
+    .market-status { display: none; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+    .status-error { background: rgba(239, 68, 68, 0.14); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .status-warn { background: rgba(245, 158, 11, 0.14); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .market-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 10px; border-bottom: 1px solid #1E2329; transition: background-color 0.2s ease; }
+    .market-row:hover { background: rgba(24, 26, 32, 0.65); }
+    .coin-info { display: flex; align-items: center; gap: 12px; }
+    .coin-icon { width: 28px; height: 28px; border-radius: 9999px; object-fit: cover; background: #181A20; }
+    .coin-symbol { font-weight: 700; font-size: 14px; color: #FFFFFF; }
+    .coin-symbol span { color: #848E9C; font-size: 12px; font-weight: 500; margin-left: 2px; }
+    .coin-name { font-size: 12px; color: #848E9C; margin-top: 1px; }
+    .coin-price { font-weight: 700; font-size: 14px; color: #FFFFFF; text-align: right; }
+    .coin-change { font-size: 12px; font-weight: 600; text-align: right; min-width: 68px; }
     .badge-up { color: #10B981; font-weight: 600; }
     .badge-down { color: #EF4444; font-weight: 600; }
     .flash-up { background-color: rgba(16, 185, 129, 0.14); transition: background-color 0.4s; }
     .flash-down { background-color: rgba(239, 68, 68, 0.14); transition: background-color 0.4s; }
-    .market-empty {
-      padding: 16px;
-      color: #848E9C;
-      font-size: 13px;
-    }
-
-    .bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 64px;
-      background: #181A20;
-      border-top: 1px solid #2B313A;
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 100;
-    }
-    .bottom-nav a {
-      flex: 1;
-      text-decoration: none;
-      color: #9CA3AF;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 6px 0;
-      transition: color 0.2s ease;
-    }
-    .bottom-nav a i {
-      font-size: 16px;
-      line-height: 1;
-    }
-    .bottom-nav a:hover {
-      color: #FFFFFF;
-    }
-    .bottom-nav a.active {
-      color: #10B981;
-    }
+    .market-empty { padding: 16px; color: #848E9C; font-size: 13px; }
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; background: #181A20; border-top: 1px solid #2B313A; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
+    .bottom-nav a { flex: 1; text-decoration: none; color: #9CA3AF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; padding: 6px 0; transition: color 0.2s ease; }
+    .bottom-nav a i { font-size: 16px; line-height: 1; }
+    .bottom-nav a:hover { color: #FFFFFF; }
+    .bottom-nav a.active { color: #10B981; }
   </style>
-  <link rel="stylesheet" href="/css/theme.css" />
-  <script src="/js/theme.js"></script>
 </head>
 <body>
   <div id="market-status" class="market-status"></div>
-
   <div class="market-tabs" role="tablist" aria-label="Market Categories">
     <button type="button" class="market-tab-btn active" data-tab="crypto">Crypto</button>
     <button type="button" class="market-tab-btn" data-tab="stocks">Stocks</button>
     <button type="button" class="market-tab-btn" data-tab="commodities">Commodities</button>
   </div>
-
-  <section class="market-tab-pane active" data-tab="crypto">
-    <h2>Crypto</h2>
-    <div id="crypto-list"><div class="market-empty">Loading crypto prices...</div></div>
-  </section>
-
-  <section class="market-tab-pane" data-tab="stocks">
-    <h2>Stocks</h2>
-    <div id="stocks-list"><div class="market-empty">Loading stocks...</div></div>
-  </section>
-
-  <section class="market-tab-pane" data-tab="commodities">
-    <h2>Commodities</h2>
-    <div id="commodities-list"><div class="market-empty">Loading commodities...</div></div>
-  </section>
-
+  <section class="market-tab-pane active" data-tab="crypto"><h2>Crypto</h2><div id="crypto-list"><div class="market-empty">Loading crypto prices...</div></div></section>
+  <section class="market-tab-pane" data-tab="stocks"><h2>Stocks</h2><div id="stocks-list"><div class="market-empty">Loading stocks...</div></div></section>
+  <section class="market-tab-pane" data-tab="commodities"><h2>Commodities</h2><div id="commodities-list"><div class="market-empty">Loading commodities...</div></div></section>
   <nav class="bottom-nav" aria-label="Main Navigation">
-    <a href="home.html" data-nav="home">
-      <i class="fa-solid fa-house"></i>
-      <span>Home</span>
-    </a>
-    <a href="market.html" data-nav="market" class="active">
-      <i class="fa-solid fa-chart-line"></i>
-      <span>Market</span>
-    </a>
-    <a href="trade.html" data-nav="trade">
-      <i class="fa-solid fa-right-left"></i>
-      <span>Trade</span>
-    </a>
-    <a href="staking.html" data-nav="staking">
-      <i class="fa-solid fa-piggy-bank"></i>
-      <span>Staking</span>
-    </a>
-    <a href="assets.html" data-nav="assets">
-      <i class="fa-solid fa-wallet"></i>
-      <span>Assets</span>
-    </a>
+    <a href="/home" data-nav="home"><i class="fa-solid fa-house"></i><span>Home</span></a>
+    <a href="/market" data-nav="market" class="active"><i class="fa-solid fa-chart-line"></i><span>Market</span></a>
+    <a href="/trade" data-nav="trade"><i class="fa-solid fa-right-left"></i><span>Trade</span></a>
+    <a href="/staking" data-nav="staking"><i class="fa-solid fa-piggy-bank"></i><span>Staking</span></a>
+    <a href="/assets" data-nav="assets"><i class="fa-solid fa-wallet"></i><span>Assets</span></a>
   </nav>
-
-  <script>
-    const previousPrices = {};
-
-    function formatUsd(value) {
-      const num = Number(value);
-      if (!Number.isFinite(num)) return '$0.00';
-      if (num >= 1) {
-        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-      return '$' + num.toFixed(6);
-    }
-
-    function formatChange(change) {
-      const num = Number(change);
-      if (!Number.isFinite(num)) return '0.00%';
-      const sign = num >= 0 ? '+' : '';
-      return `${sign}${num.toFixed(2)}%`;
-    }
-
-    function renderStatusBanner(message, type = 'info') {
-      const el = document.getElementById('market-status');
-      if (!el) return;
-      if (!message) {
-        el.textContent = '';
-        el.className = 'market-status';
-        el.style.display = 'none';
-        return;
-      }
-      el.textContent = message;
-      el.className = `market-status status-${type}`;
-      el.style.display = 'block';
-    }
-
-    function setActiveMarketTab(tabName) {
-      document.querySelectorAll('.market-tab-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
-      });
-      document.querySelectorAll('.market-tab-pane').forEach((pane) => {
-        pane.classList.toggle('active', pane.dataset.tab === tabName);
-      });
-    }
-
-    function syncBottomNavActiveState() {
-      const currentPath = window.location.pathname.toLowerCase();
-      document.querySelectorAll('.bottom-nav a').forEach((link) => {
-        const href = (link.getAttribute('href') || '').toLowerCase();
-        const isMarket = currentPath.endsWith('/market.html') || currentPath === '/market';
-        const matchesLink = isMarket && href.includes('market.html');
-        link.classList.toggle('active', matchesLink || (!isMarket && currentPath.endsWith(`/${href}`)));
-      });
-    }
-
-    function extractList(json, keys = ['data', 'prices', 'coins', 'items']) {
-      if (Array.isArray(json)) return json;
-      for (const k of keys) {
-        if (Array.isArray(json?.[k])) return json[k];
-      }
-      return [];
-    }
-
-    function renderCryptoList(coins) {
-      const container = document.getElementById('crypto-list');
-      if (!container) return;
-
-      if (!Array.isArray(coins) || coins.length === 0) {
-        container.innerHTML = '<div class="market-empty">No live crypto market data available.</div>';
-        return;
-      }
-
-      container.innerHTML = coins.map((coin) => {
-        const key = coin.id || coin.symbol;
-        const price = Number(coin.price ?? coin.current_price ?? 0);
-        const prev = previousPrices[key];
-        let flashClass = '';
-        if (prev !== undefined && price > prev) flashClass = 'flash-up';
-        if (prev !== undefined && price < prev) flashClass = 'flash-down';
-        previousPrices[key] = price;
-
-        const change = Number(coin.change24h ?? coin.price_change_percentage_24h ?? coin.change ?? 0);
-        const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
-
-        return `
-          <div class="market-row ${flashClass}">
-            <div class="coin-info">
-              ${coin.image ? `<img class="coin-icon" src="${coin.image}" alt="${coin.symbol}" />` : ''}
-              <div>
-                <div class="coin-symbol">${coin.symbol || ''}<span>/USD</span></div>
-                <div class="coin-name">${coin.name || ''}</div>
-              </div>
-            </div>
-            <div class="coin-price">${formatUsd(price)}</div>
-            <div class="coin-change ${badgeClass}">${formatChange(change)}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderSimpleAssetList(containerId, items, pairLabel = '') {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-
-      if (!Array.isArray(items) || items.length === 0) {
-        container.innerHTML = '<div class="market-empty">No live data available right now.</div>';
-        return;
-      }
-
-      container.innerHTML = items.map((item) => {
-        const change = Number(item.change24h ?? item.change ?? 0);
-        const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
-
-        return `
-          <div class="market-row">
-            <div class="coin-info">
-              <div>
-                <div class="coin-symbol">${item.symbol || ''}${pairLabel ? `<span>${pairLabel}</span>` : ''}</div>
-                <div class="coin-name">${item.name || ''}</div>
-              </div>
-            </div>
-            <div class="coin-price">${formatUsd(item.price)}</div>
-            <div class="coin-change ${badgeClass}">${formatChange(change)}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function fetchCryptoPrices() {
-      const res = await fetch('/api/market/prices', { cache: 'no-store' });
-      const text = await res.text();
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        throw new Error(`Invalid JSON (HTTP ${res.status})`);
-      }
-
-      const list = extractList(json, ['data', 'prices', 'coins']);
-      if (!res.ok || json?.success === false || list.length === 0) {
-        throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
-      }
-
-      renderCryptoList(list);
-      return Boolean(json?.stale);
-    }
-
-    async function fetchStocksAndCommodities() {
-      const res = await fetch('/api/market/stocks-commodities', { cache: 'no-store' });
-      const text = await res.text();
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        throw new Error(`Invalid JSON (HTTP ${res.status})`);
-      }
-
-      if (!res.ok || json?.success === false) {
-        throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
-      }
-
-      const commoditySymbols = new Set(['GLD', 'SLV', 'USO', 'UNG', 'CPER', 'GOLD', 'SILVER', 'OIL']);
-      const allItems = Array.isArray(json?.data) ? json.data : [];
-
-      const stocks = Array.isArray(json?.stocks)
-        ? json.stocks
-        : allItems.filter((item) => !commoditySymbols.has(String(item.symbol || '').toUpperCase()));
-
-      const commodities = Array.isArray(json?.commodities)
-        ? json.commodities
-        : allItems.filter((item) => commoditySymbols.has(String(item.symbol || '').toUpperCase()));
-
-      renderSimpleAssetList('stocks-list', stocks, '/USD');
-      renderSimpleAssetList('commodities-list', commodities, '/USD');
-    }
-
-    async function refreshAllMarkets() {
-      const errors = [];
-      let isStale = false;
-
-      try {
-        isStale = await fetchCryptoPrices();
-      } catch (err) {
-        console.error('[Crypto Fetch Error]:', err.message);
-        errors.push('Crypto');
-        renderCryptoList([]);
-      }
-
-      try {
-        await fetchStocksAndCommodities();
-      } catch (err) {
-        console.error('[Stocks/Commodities Fetch Error]:', err.message);
-        errors.push('Stocks & Commodities');
-        renderSimpleAssetList('stocks-list', []);
-        renderSimpleAssetList('commodities-list', []);
-      }
-
-      if (errors.length > 0) {
-        renderStatusBanner(`Live fetch failed for: ${errors.join(', ')}.`, 'error');
-      } else if (isStale) {
-        renderStatusBanner('Showing cached market data while upstream refreshes.', 'warn');
-      } else {
-        renderStatusBanner('');
-      }
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      syncBottomNavActiveState();
-
-      document.querySelectorAll('.market-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          setActiveMarketTab(btn.dataset.tab);
-          syncBottomNavActiveState();
-        });
-      });
-
-      refreshAllMarkets();
-      setInterval(refreshAllMarkets, 15000);
-    });
-  </script>
+  <script src="/js/market.js"></script>
 </body>
 </html>
-
