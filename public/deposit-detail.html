@@ -7,346 +7,148 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
-    body {
-      background-color: #0B0E11;
-      color: #EAECEF;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #181A20;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #2B313A;
-      border-radius: 4px;
-    }
+    body { background-color: #0B0E11; color: #EAECEF; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #181A20; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #2B313A; border-radius: 4px; }
   </style>
   <link rel="stylesheet" href="/css/theme.css" />
   <script src="/js/theme.js"></script>
 </head>
 <body class="min-h-[100dvh] flex flex-col justify-between w-full md:max-w-md mx-auto bg-[#0B0E11] md:border-x border-[#2B313A]/40 shadow-2xl">
-
   <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
     <div class="flex items-center space-x-2.5">
-      <a href="/deposit" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Back to Deposit">
-        <i class="fa-solid fa-arrow-left text-xs"></i>
-      </a>
+      <a href="/deposit" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Back to Deposit"><i class="fa-solid fa-arrow-left text-xs"></i></a>
       <h1 id="detail-page-title" class="text-base font-bold text-white">Deposit Wallet</h1>
     </div>
-    <a href="/assets" class="text-xs font-semibold text-emerald-500 hover:underline">
-      View Assets <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i>
-    </a>
+    <a href="/assets" class="text-xs font-semibold text-emerald-500 hover:underline">View Assets <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i></a>
   </header>
-
   <main class="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar space-y-4 pb-20">
     <div id="wallet-status" class="hidden p-2.5 rounded-xl text-xs border"></div>
-
     <div class="flex items-center justify-between bg-[#181A20] border border-[#2B313A] rounded-xl px-3.5 py-2.5 text-xs">
-      <div>
-        <span class="text-gray-400">Token / Network:</span>
-        <span id="selected-token-label" class="font-bold text-white ml-1">USDT</span>
-      </div>
+      <div><span class="text-gray-400">Token / Network:</span><span id="selected-token-label" class="font-bold text-white ml-1">USDT</span></div>
       <a href="/deposit" class="text-emerald-400 hover:underline font-semibold">Switch Coin</a>
     </div>
-
     <div class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <span class="text-xs text-gray-400">Your Deposit Wallet Address</span>
-        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">
-          Auto-Credit Active
-        </span>
-      </div>
-
+      <div class="flex items-center justify-between"><span class="text-xs text-gray-400">Your Deposit Wallet Address</span><span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">Auto-Credit Active</span></div>
       <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 flex items-center justify-between gap-2">
         <code id="user-wallet-address" class="text-xs text-white font-mono break-all select-all">Loading user wallet...</code>
-        <button
-          type="button"
-          id="copy-wallet-btn"
-          class="shrink-0 px-3 py-1.5 rounded-lg bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] text-xs font-semibold text-emerald-400 transition"
-          aria-label="Copy wallet address"
-        >
-          <i id="copy-wallet-icon" class="fa-regular fa-copy mr-1"></i>
-          <span id="copy-wallet-label">Copy</span>
-        </button>
+        <button type="button" id="copy-wallet-btn" class="shrink-0 px-3 py-1.5 rounded-lg bg-[#181A20] hover:bg-[#20242C] border border-[#2B313A] text-xs font-semibold text-emerald-400 transition" aria-label="Copy wallet address"><i id="copy-wallet-icon" class="fa-regular fa-copy mr-1"></i><span id="copy-wallet-label">Copy</span></button>
       </div>
-
       <div class="bg-[#0B0E11]/80 border border-[#2B313A]/70 rounded-xl p-2.5 text-[11px] space-y-1">
-        <div class="flex items-center justify-between">
-          <span class="text-gray-400">Account ID:</span>
-          <span id="user-account-id" class="font-bold text-white">--</span>
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-gray-400 shrink-0">Public Key ID:</span>
-          <code id="user-key-fingerprint" class="text-emerald-400 truncate">--</code>
-        </div>
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2B313A]/50">
-          <span class="text-gray-400 shrink-0">Blockchain Monitor:</span>
-          <span id="chain-watch-indicator" class="text-emerald-400 font-semibold">Watching live chain...</span>
-        </div>
+        <div class="flex items-center justify-between"><span class="text-gray-400">Account ID:</span><span id="user-account-id" class="font-bold text-white">--</span></div>
+        <div class="flex items-center justify-between gap-2"><span class="text-gray-400 shrink-0">Public Key ID:</span><code id="user-key-fingerprint" class="text-emerald-400 truncate">--</code></div>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2B313A]/50"><span class="text-gray-400 shrink-0">Blockchain Monitor:</span><span id="chain-watch-indicator" class="text-emerald-400 font-semibold">Watching live chain...</span></div>
       </div>
-
-      <p id="wallet-send-warning" class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
-        <i class="fa-solid fa-circle-exclamation mr-1"></i>
-        Send assets to your assigned address above. Real-time blockchain monitoring automatically credits your wallet balance.
-      </p>
+      <p id="wallet-send-warning" class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5"><i class="fa-solid fa-circle-exclamation mr-1"></i>Send assets to your assigned address above. Real-time blockchain monitoring automatically credits your wallet balance.</p>
     </div>
-
     <section class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-4 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-white">Recent Auto-Credited Deposits</span>
-        <span id="last-chain-check" class="text-[10px] text-gray-400">--</span>
-      </div>
-      <div id="auto-deposit-history" class="space-y-2 text-xs text-gray-400">
-        No incoming blockchain transfers credited yet.
-      </div>
+      <div class="flex items-center justify-between"><span class="text-xs font-bold text-white">Recent Auto-Credited Deposits</span><span id="last-chain-check" class="text-[10px] text-gray-400">--</span></div>
+      <div id="auto-deposit-history" class="space-y-2 text-xs text-gray-400">No incoming blockchain transfers credited yet.</div>
     </section>
   </main>
-
   <nav class="fixed bottom-0 left-0 right-0 w-full md:max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
-    <a href="/home" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-house text-base mb-0.5"></i>
-      <span>Home</span>
-    </a>
-    <a href="/market" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
-      <span>Market</span>
-    </a>
-    <a href="/trade" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
-      <span>Trade</span>
-    </a>
-    <a href="/staking" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
-      <span>Staking</span>
-    </a>
-    <a href="/assets" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
-      <span>Assets</span>
-    </a>
+    <a href="/home" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-house text-base mb-0.5"></i><span>Home</span></a>
+    <a href="/market" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span>Market</span></a>
+    <a href="/trade" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-right-left text-base mb-0.5"></i><span>Trade</span></a>
+    <a href="/staking" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-piggy-bank text-base mb-0.5"></i><span>Staking</span></a>
+    <a href="/assets" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-wallet text-base mb-0.5"></i><span>Assets</span></a>
   </nav>
-
   <script>
     const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
     const USER_SESSION_KEY = 'mexc_onchain_user';
+    const ALT_USER_KEY = 'mexc_current_user';
     let currentWalletAddress = '';
     let currentAccountId = '';
-
     function getCookieAccountId() {
       const match = document.cookie.match(/(?:^|;\s*)mexc_uid=([^;]+)/);
       return match ? decodeURIComponent(match[1]) : '';
     }
-
     function getQueryParams() {
       const params = new URLSearchParams(window.location.search);
-      return {
-        coin: (params.get('coin') || 'USDT').trim().toUpperCase(),
-        network: (params.get('network') || '').trim().toUpperCase(),
-        accountId: (params.get('accountId') || '').trim()
-      };
+      return { coin: (params.get('coin') || 'USDT').trim().toUpperCase(), network: (params.get('network') || '').trim().toUpperCase(), coinId: (params.get('id') || '').trim().toLowerCase(), accountId: (params.get('accountId') || '').trim() };
     }
-
     function getSessionUser() {
       try {
-        const raw = localStorage.getItem(USER_SESSION_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch {
-        return {};
-      }
+        const a = JSON.parse(localStorage.getItem(USER_SESSION_KEY) || '{}');
+        const b = JSON.parse(localStorage.getItem(ALT_USER_KEY) || '{}');
+        return { ...b, ...a };
+      } catch { return {}; }
     }
-
     function persistSessionUserAccount(accountId, extra = {}) {
       if (!accountId) return;
-      const prev = getSessionUser();
-      const next = {
-        ...prev,
-        ...extra,
-        id: Number(accountId),
-        accountId: Number(accountId)
-      };
+      const next = { ...getSessionUser(), ...extra, id: Number(accountId), accountId: Number(accountId) };
       localStorage.setItem(USER_SESSION_KEY, JSON.stringify(next));
-      document.cookie = `mexc_uid=${encodeURIComponent(String(accountId))}; Path=/; Max-Age=31536000; SameSite=Lax`;
+      localStorage.setItem(ALT_USER_KEY, JSON.stringify(next));
+      document.cookie = 'mexc_uid=' + encodeURIComponent(String(accountId)) + '; Path=/; Max-Age=31536000; SameSite=Lax';
       currentAccountId = String(accountId);
     }
-
     function showStatus(msg, type = 'info') {
       const el = document.getElementById('wallet-status');
       if (!el) return;
-      if (!msg) {
-        el.textContent = '';
-        el.className = 'hidden p-2.5 rounded-xl text-xs border';
-        return;
-      }
-      const map = {
-        error: 'bg-red-500/10 text-red-400 border-red-500/30',
-        success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-        info: 'bg-blue-500/10 text-blue-300 border-blue-500/30'
-      };
+      if (!msg) { el.textContent = ''; el.className = 'hidden p-2.5 rounded-xl text-xs border'; return; }
+      const map = { error: 'bg-red-500/10 text-red-400 border-red-500/30', success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30', info: 'bg-blue-500/10 text-blue-300 border-blue-500/30' };
       el.textContent = msg;
-      el.className = `p-2.5 rounded-xl text-xs border ${map[type] || map.info}`;
+      el.className = 'p-2.5 rounded-xl text-xs border ' + (map[type] || map.info);
     }
-
     function renderDepositHistory(historyList = []) {
       const el = document.getElementById('auto-deposit-history');
       if (!el) return;
-      if (!Array.isArray(historyList) || historyList.length === 0) {
-        el.innerHTML = '<div class="text-xs text-gray-400">No incoming blockchain transfers credited yet.</div>';
-        return;
-      }
-      el.innerHTML = historyList
-        .slice(0, 10)
-        .map(
-          (item) => `
-          <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-2.5 flex items-center justify-between text-[11px]">
-            <div class="min-w-0">
-              <div class="font-bold text-emerald-400">+${item.amount} ${item.coin}</div>
-              <div class="text-gray-500 truncate font-mono">${item.txId}</div>
-            </div>
-            <div class="text-right text-gray-400 shrink-0 ml-2">
-              <div class="text-white font-semibold">${item.network || 'CHAIN'}</div>
-              <div class="text-[10px]">${new Date(item.creditedAt).toLocaleTimeString()}</div>
-            </div>
-          </div>
-        `
-        )
-        .join('');
+      if (!Array.isArray(historyList) || historyList.length === 0) { el.innerHTML = '<div class="text-xs text-gray-400">No incoming blockchain transfers credited yet.</div>'; return; }
+      el.innerHTML = historyList.slice(0, 10).map((item) => '<div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-2.5 flex items-center justify-between text-[11px]"><div class="min-w-0"><div class="font-bold text-emerald-400">+' + item.amount + ' ' + item.coin + '</div><div class="text-gray-500 truncate font-mono">' + item.txId + '</div></div><div class="text-right text-gray-400 shrink-0 ml-2"><div class="text-white font-semibold">' + (item.network || 'CHAIN') + '</div><div class="text-[10px]">' + new Date(item.creditedAt).toLocaleTimeString() + '</div></div></div>').join('');
     }
-
-    async function loadUserWalletFromBackend(coin, network, urlAccountId) {
+    async function loadUserWalletFromBackend(coin, network, urlAccountId, coinId) {
       const user = getSessionUser();
-      const acctToSend =
-        currentAccountId ||
-        urlAccountId ||
-        user?.accountId ||
-        user?.id ||
-        getCookieAccountId() ||
-        '';
-
-      const query = new URLSearchParams({
-        coin: coin || 'USDT',
-        network: network || '',
-        accountId: acctToSend,
-        email: user?.email || '',
-        phone: user?.phone || ''
-      });
-
-      const res = await fetch(`/api/wallet/deposit?${query.toString()}`, { cache: 'no-store' });
+      const acctToSend = currentAccountId || urlAccountId || user?.accountId || user?.id || getCookieAccountId() || '';
+      const query = new URLSearchParams({ coin: coin || 'USDT', network: network || '', id: coinId || '', accountId: acctToSend, email: user?.email || '', phone: user?.phone || '' });
+      const res = await fetch('/api/wallet/deposit?' + query.toString(), { cache: 'no-store' });
       const data = await res.json();
-      if (!res.ok || !data?.ok || !data?.depositAddress) {
-        throw new Error(data?.error || 'Failed to load user wallet address from server');
-      }
-
+      if (!res.ok || !data?.ok || !data?.depositAddress) throw new Error(data?.error || 'Failed to load user wallet address from server');
       currentWalletAddress = data.depositAddress;
-      persistSessionUserAccount(data.accountId, {
-        publicKey: data.publicKey,
-        publicKeyFingerprint: data.publicKeyFingerprint,
-        depositAddresses: data.depositAddresses
-      });
-
-      const addrEl = document.getElementById('user-wallet-address');
-      const acctEl = document.getElementById('user-account-id');
-      const fpEl = document.getElementById('user-key-fingerprint');
-      const warnEl = document.getElementById('wallet-send-warning');
-
-      if (addrEl) addrEl.textContent = currentWalletAddress;
-      if (acctEl) acctEl.textContent = currentAccountId || '--';
-      if (fpEl) fpEl.textContent = data.publicKeyFingerprint || '--';
-      if (warnEl) {
-        const netText = network ? ` (${network})` : '';
-        warnEl.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i>Send <span class="font-semibold">${coin}${netText}</span> to <span class="font-semibold">${currentWalletAddress}</span>. Real-time blockchain monitoring automatically credits your wallet balance.`;
-      }
-
-      if (data.holdings && typeof data.holdings === 'object') {
-        localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(data.holdings));
-      }
+      persistSessionUserAccount(data.accountId, { publicKey: data.publicKey, publicKeyFingerprint: data.publicKeyFingerprint, depositAddresses: data.depositAddresses });
+      if (document.getElementById('user-wallet-address')) document.getElementById('user-wallet-address').textContent = currentWalletAddress;
+      if (document.getElementById('user-account-id')) document.getElementById('user-account-id').textContent = currentAccountId || '--';
+      if (document.getElementById('user-key-fingerprint')) document.getElementById('user-key-fingerprint').textContent = data.publicKeyFingerprint || '--';
+      if (document.getElementById('wallet-send-warning')) { const netText = network ? ' (' + network + ')' : ''; document.getElementById('wallet-send-warning').innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1"></i>Send <span class="font-semibold">' + coin + netText + '</span> to <span class="font-semibold">' + currentWalletAddress + '</span>. Real-time blockchain monitoring automatically credits your wallet balance.'; }
+      if (data.holdings && typeof data.holdings === 'object') localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(data.holdings));
       renderDepositHistory(data.depositHistory || []);
     }
-
-    async function pollBlockchainAndAutoCredit(coin, network) {
+    async function pollBlockchainAndAutoCredit(coin, network, coinId) {
       const indicatorEl = document.getElementById('chain-watch-indicator');
       const lastCheckEl = document.getElementById('last-chain-check');
       const user = getSessionUser();
       const acctToSend = currentAccountId || user?.accountId || user?.id || getCookieAccountId() || '';
-
       try {
-        const query = new URLSearchParams({
-          coin: coin || 'USDT',
-          network: network || '',
-          accountId: acctToSend,
-          email: user?.email || '',
-          phone: user?.phone || ''
-        });
-
-        const res = await fetch(`/api/wallet/deposit/watch?${query.toString()}`, { cache: 'no-store' });
+        const query = new URLSearchParams({ coin: coin || 'USDT', network: network || '', id: coinId || '', accountId: acctToSend, email: user?.email || '', phone: user?.phone || '' });
+        const res = await fetch('/api/wallet/deposit/watch?' + query.toString(), { cache: 'no-store' });
         const data = await res.json();
         if (!res.ok || !data?.ok) return;
-
         if (data.accountId) persistSessionUserAccount(data.accountId);
-        if (data.holdings && typeof data.holdings === 'object') {
-          localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(data.holdings));
-        }
+        if (data.holdings && typeof data.holdings === 'object') localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(data.holdings));
         renderDepositHistory(data.depositHistory || []);
-
-        if (Array.isArray(data.newlyCredited) && data.newlyCredited.length > 0) {
-          const first = data.newlyCredited[0];
-          showStatus(
-            `Blockchain transfer detected and auto-credited: +${first.amount} ${first.coin} (${first.txId}).`,
-            'success'
-          );
-        }
-
+        if (Array.isArray(data.newlyCredited) && data.newlyCredited.length > 0) { const first = data.newlyCredited[0]; showStatus('Blockchain transfer detected and auto-credited: +' + first.amount + ' ' + first.coin + ' (' + first.txId + ').', 'success'); }
         if (indicatorEl) indicatorEl.textContent = 'Live chain synced';
-        if (lastCheckEl) lastCheckEl.textContent = `Checked ${new Date().toLocaleTimeString()}`;
-      } catch {
-        if (indicatorEl) indicatorEl.textContent = 'Retrying chain poll...';
-      }
+        if (lastCheckEl) lastCheckEl.textContent = 'Checked ' + new Date().toLocaleTimeString();
+      } catch { if (indicatorEl) indicatorEl.textContent = 'Retrying chain poll...'; }
     }
-
     async function handleCopyWalletAddress() {
       if (!currentWalletAddress) return;
       const labelEl = document.getElementById('copy-wallet-label');
       const iconEl = document.getElementById('copy-wallet-icon');
-      try {
-        await navigator.clipboard.writeText(currentWalletAddress);
-      } catch {
-        const temp = document.createElement('textarea');
-        temp.value = currentWalletAddress;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-      }
-
+      try { await navigator.clipboard.writeText(currentWalletAddress); } catch { const temp = document.createElement('textarea'); temp.value = currentWalletAddress; document.body.appendChild(temp); temp.select(); document.execCommand('copy'); document.body.removeChild(temp); }
       if (labelEl) labelEl.textContent = 'Copied';
       if (iconEl) iconEl.className = 'fa-solid fa-check mr-1';
-      setTimeout(() => {
-        if (labelEl) labelEl.textContent = 'Copy';
-        if (iconEl) iconEl.className = 'fa-regular fa-copy mr-1';
-      }, 1500);
+      setTimeout(() => { if (labelEl) labelEl.textContent = 'Copy'; if (iconEl) iconEl.className = 'fa-regular fa-copy mr-1'; }, 1500);
     }
-
     document.addEventListener('DOMContentLoaded', async () => {
-      const { coin, network, accountId } = getQueryParams();
+      const { coin, network, coinId, accountId } = getQueryParams();
       const displayCoin = coin || 'USDT';
-      const labelEl = document.getElementById('selected-token-label');
-      const titleEl = document.getElementById('detail-page-title');
-
-      if (labelEl) labelEl.textContent = network ? `${displayCoin} (${network})` : displayCoin;
-      if (titleEl) titleEl.textContent = `${displayCoin} Deposit`;
-
+      if (document.getElementById('selected-token-label')) document.getElementById('selected-token-label').textContent = network ? displayCoin + ' (' + network + ')' : displayCoin;
+      if (document.getElementById('detail-page-title')) document.getElementById('detail-page-title').textContent = displayCoin + ' Deposit';
       document.getElementById('copy-wallet-btn')?.addEventListener('click', handleCopyWalletAddress);
-
-      try {
-        await loadUserWalletFromBackend(displayCoin, network, accountId);
-        await pollBlockchainAndAutoCredit(displayCoin, network);
-      } catch (err) {
-        showStatus(err.message, 'error');
-      }
-
-      setInterval(() => pollBlockchainAndAutoCredit(displayCoin, network), 15000);
+      try { await loadUserWalletFromBackend(displayCoin, network, accountId, coinId); await pollBlockchainAndAutoCredit(displayCoin, network, coinId); } catch (err) { showStatus(err.message, 'error'); }
+      setInterval(() => pollBlockchainAndAutoCredit(displayCoin, network, coinId), 15000);
     });
   </script>
 </body>
 </html>
-
