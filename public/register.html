@@ -445,15 +445,9 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-            type: currentTab,
-            phoneCode,
-            phoneNumber,
-            email: String(email || '').trim().toLowerCase(),
-            code: String(code || '').trim(),
-            otp: String(code || '').trim(),
-            password,
-            referralCode
-          })
+              email: String(email || '').trim().toLowerCase(),
+              code: String(code || '').trim()
+            })
           });
           const verifyData = await verifyRes.json().catch(() => ({}));
           if (!verifyRes.ok || !verifyData.valid) {
@@ -474,6 +468,7 @@
             code: String(code || '').trim(),
             otp: String(code || '').trim(),
             password,
+            confirmPassword,
             referralCode
           })
         });
