@@ -1,4 +1,3 @@
-// public/js/market.js
 const MARKET_REFRESH_MS = 15000;
 const previousMarketPrices = {};
 
@@ -15,7 +14,7 @@ function formatChange(change) {
   const num = Number(change);
   if (!Number.isFinite(num)) return '0.00%';
   const sign = num >= 0 ? '+' : '';
-  return `${sign}${num.toFixed(2)}%`;
+  return sign + num.toFixed(2) + '%';
 }
 
 function renderStatusBanner(message, type = 'info') {
@@ -28,7 +27,7 @@ function renderStatusBanner(message, type = 'info') {
     return;
   }
   el.textContent = message;
-  el.className = `market-status status-${type}`;
+  el.className = 'market-status status-' + type;
   el.style.display = 'block';
 }
 
@@ -44,11 +43,9 @@ function setActiveMarketTab(tabName) {
 function syncBottomNavActiveState() {
   const currentPath = window.location.pathname.toLowerCase();
   document.querySelectorAll('.bottom-nav a').forEach((link) => {
-    const href = (link.getAttribute('href') || '').toLowerCase();
-    const isMarket = currentPath.endsWith('/market.html') || currentPath === '/market';
-    const matchesMarket = isMarket && href.includes('market.html');
-    const matchesOther = !isMarket && href && currentPath.endsWith(`/${href.replace(/^\//, '')}`);
-    link.classList.toggle('active', matchesMarket || matchesOther);
+    const href = (link.getAttribute('href') || '').toLowerCase().replace(/^\/+/, '').replace(/\.html$/, '');
+    const cleanPath = currentPath.replace(/^\/+/, '').replace(/\.html$/, '');
+    link.classList.toggle('active', Boolean(href && cleanPath === href));
   });
 }
 
@@ -61,34 +58,25 @@ function renderCryptoList(coins) {
     return;
   }
 
-  container.innerHTML = coins
-    .map((coin) => {
-      const key = coin.id || coin.symbol;
-      const price = Number(coin.price ?? coin.current_price ?? 0);
-      const prev = previousMarketPrices[key];
-      let flashClass = '';
-      if (prev !== undefined && price > prev) flashClass = 'flash-up';
-      if (prev !== undefined && price < prev) flashClass = 'flash-down';
-      previousMarketPrices[key] = price;
+  container.innerHTML = coins.map((coin) => {
+    const key = coin.id || coin.symbol;
+    const price = Number(coin.price ?? coin.current_price ?? 0);
+    const prev = previousMarketPrices[key];
+    let flashClass = '';
+    if (prev !== undefined && price > prev) flashClass = 'flash-up';
+    if (prev !== undefined && price < prev) flashClass = 'flash-down';
+    previousMarketPrices[key] = price;
 
-      const change = Number(coin.change24h ?? coin.price_change_percentage_24h ?? 0);
-      const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
+    const change = Number(coin.change24h ?? coin.price_change_percentage_24h ?? coin.change ?? 0);
+    const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
 
-      return `
-        <div class="market-row ${flashClass}">
-          <div class="coin-info">
-            ${coin.image ? `<img class="coin-icon" src="${coin.image}" alt="${coin.symbol}" />` : ''}
-            <div>
-              <div class="coin-symbol">${coin.symbol || ''}<span>/USD</span></div>
-              <div class="coin-name">${coin.name || ''}</div>
-            </div>
-          </div>
-          <div class="coin-price">${formatUsd(price)}</div>
-          <div class="coin-change ${badgeClass}">${formatChange(change)}</div>
-        </div>
-      `;
-    })
-    .join('');
+    return '<div class="market-row ' + flashClass + '">' +
+      '<div class="coin-info">' +
+      (coin.image ? '<img class="coin-icon" src="' + coin.image + '" alt="' + coin.symbol + '" />' : '') +
+      '<div><div class="coin-symbol">' + (coin.symbol || '') + '<span>/USD</span></div><div class="coin-name">' + (coin.name || '') + '</div></div></div>' +
+      '<div class="coin-price">' + formatUsd(price) + '</div>' +
+      '<div class="coin-change ' + badgeClass + '">' + formatChange(change) + '</div></div>';
+  }).join('');
 }
 
 function renderSimpleAssetList(containerId, items, pairLabel = '') {
@@ -100,45 +88,40 @@ function renderSimpleAssetList(containerId, items, pairLabel = '') {
     return;
   }
 
-  container.innerHTML = items
-    .map((item) => {
-      const change = Number(item.change ?? 0);
-      const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
+  container.innerHTML = items.map((item) => {
+    const change = Number(item.change24h ?? item.change ?? 0);
+    const badgeClass = change >= 0 ? 'badge-up' : 'badge-down';
 
-      return `
-        <div class="market-row">
-          <div class="coin-info">
-            <div>
-              <div class="coin-symbol">${item.symbol || ''}${pairLabel ? `<span>${pairLabel}</span>` : ''}</div>
-              <div class="coin-name">${item.name || ''}</div>
-            </div>
-          </div>
-          <div class="coin-price">${formatUsd(item.price)}</div>
-          <div class="coin-change ${badgeClass}">${formatChange(change)}</div>
-        </div>
-      `;
-    })
-    .join('');
+    return '<div class="market-row">' +
+      '<div class="coin-info"><div><div class="coin-symbol">' + (item.symbol || '') + (pairLabel ? '<span>' + pairLabel + '</span>' : '') + '</div><div class="coin-name">' + (item.name || '') + '</div></div></div>' +
+      '<div class="coin-price">' + formatUsd(item.price) + '</div>' +
+      '<div class="coin-change ' + badgeClass + '">' + formatChange(change) + '</div></div>';
+  }).join('');
 }
 
 async function fetchCryptoPrices() {
-  const res = await fetch('/api/market/prices');
+  const res = await fetch('/api/market/prices', { cache: 'no-store' });
   const json = await res.json();
-  if (!res.ok || !json.success) {
-    throw new Error(json.message || `HTTP ${res.status}`);
+  const list = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : Array.isArray(json?.prices) ? json.prices : [];
+  if (!res.ok || json?.success === false || list.length === 0) {
+    throw new Error(json?.error || json?.message || ('HTTP ' + res.status));
   }
-  renderCryptoList(json.data);
-  return Boolean(json.stale);
+  renderCryptoList(list);
+  return Boolean(json?.stale);
 }
 
 async function fetchStocksAndCommodities() {
-  const res = await fetch('/api/market/stocks-commodities');
+  const res = await fetch('/api/market/stocks-commodities', { cache: 'no-store' });
   const json = await res.json();
-  if (!res.ok || !json.success) {
-    throw new Error(json.message || `HTTP ${res.status}`);
+  if (!res.ok || json?.success === false) {
+    throw new Error(json?.error || json?.message || ('HTTP ' + res.status));
   }
-  renderSimpleAssetList('stocks-list', json.stocks, '/USD');
-  renderSimpleAssetList('commodities-list', json.commodities, '/USD');
+  const commoditySymbols = new Set(['GLD', 'SLV', 'USO', 'UNG', 'CPER', 'GOLD', 'SILVER', 'OIL']);
+  const allItems = Array.isArray(json?.data) ? json.data : [];
+  const stocks = Array.isArray(json?.stocks) ? json.stocks : allItems.filter((item) => !commoditySymbols.has(String(item.symbol || '').toUpperCase()));
+  const commodities = Array.isArray(json?.commodities) ? json.commodities : allItems.filter((item) => commoditySymbols.has(String(item.symbol || '').toUpperCase()));
+  renderSimpleAssetList('stocks-list', stocks, '/USD');
+  renderSimpleAssetList('commodities-list', commodities, '/USD');
 }
 
 async function refreshAllMarkets() {
@@ -163,7 +146,7 @@ async function refreshAllMarkets() {
   }
 
   if (errors.length > 0) {
-    renderStatusBanner(`Live fetch failed for: ${errors.join(', ')}.`, 'error');
+    renderStatusBanner('Live fetch failed for: ' + errors.join(', ') + '.', 'error');
   } else if (isStale) {
     renderStatusBanner('Showing cached market data while upstream refreshes.', 'warn');
   } else {
@@ -173,14 +156,12 @@ async function refreshAllMarkets() {
 
 document.addEventListener('DOMContentLoaded', () => {
   syncBottomNavActiveState();
-
   document.querySelectorAll('.market-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       setActiveMarketTab(btn.dataset.tab);
       syncBottomNavActiveState();
     });
   });
-
   refreshAllMarkets();
   setInterval(refreshAllMarkets, MARKET_REFRESH_MS);
 });
