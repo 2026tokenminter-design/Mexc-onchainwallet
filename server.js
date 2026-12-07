@@ -37,6 +37,7 @@ const config = {
   alphaVantageKey: process.env.ALPHA_VANTAGE_KEY || '',
   resendApiKey: process.env.RESEND_API_KEY || '',
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
+  resendOtpTemplate: (process.env.RESEND_TEMPLATE_OTP || '').trim(),
   resendSupportFromEmail: process.env.RESEND_SUPPORT_FROM || 'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
   resendTemplates: {
     welcomeVerify: process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify',
@@ -401,6 +402,32 @@ function mapSymbolToHoldingKey(symbol = 'USDC') {
     ADA: 'cardano'
   };
   return map[sym] || sym.toLowerCase();
+}
+
+function computeUserUsdBalance(holdings, marketCoins = []) {
+  if (!holdings || typeof holdings !== 'object' || Array.isArray(holdings)) return 0;
+  const priceByKey = new Map();
+  if (Array.isArray(marketCoins)) {
+    for (const coin of marketCoins) {
+      const price = Number(coin?.price ?? coin?.current_price ?? 0);
+      if (!Number.isFinite(price) || price <= 0) continue;
+      if (coin?.id) priceByKey.set(String(coin.id).toLowerCase(), price);
+      if (coin?.symbol) priceByKey.set(String(coin.symbol).toLowerCase(), price);
+    }
+  }
+  if (!priceByKey.has('usd-coin')) priceByKey.set('usd-coin', 1);
+  if (!priceByKey.has('usdc')) priceByKey.set('usdc', 1);
+  if (!priceByKey.has('tether')) priceByKey.set('tether', 1);
+  if (!priceByKey.has('usdt')) priceByKey.set('usdt', 1);
+  let total = 0;
+  for (const [rawAsset, rawQty] of Object.entries(holdings)) {
+    const qty = Number(rawQty);
+    if (!Number.isFinite(qty) || qty <= 0) continue;
+    const key = String(rawAsset || '').trim().toLowerCase();
+    const unitPrice = priceByKey.get(key) || 0;
+    total += qty * unitPrice;
+  }
+  return Number.isFinite(total) && total > 0 ? Number(total.toFixed(2)) : 0;
 }
 
 function sanitizePublicUserView(user) {
@@ -780,43 +807,53 @@ app.use((req, res, next) => {
   next();
 });
 
-async function sendResendTemplateEmail({ toEmail, templateKey, subject, variables = {} }) {
+async function sendResendTemplateEmail({ toEmail, templateKey, templateId, fromEmail, subject, variables = {}, fallbackHtml, fallbackText }) {
   const recipient = normalizeEmail(toEmail);
-  const templateId = String(config.resendTemplates?.[templateKey] || '').trim();
+  const resolvedTemplateId = String(templateId || (templateKey ? config.resendTemplates?.[templateKey] : '') || '').trim();
+  const sender = String(fromEmail || config.resendFromEmail || '').trim();
 
-  if (!config.resendApiKey || !recipient || !templateId) {
-    return { ok: false, skipped: true, reason: 'missing_resend_config_or_email' };
+  if (!config.resendApiKey || !recipient) {
+    return { ok: false, skipped: true, reason: 'missing_resend_api_key_or_email' };
   }
+
+  const bodyPayload = resolvedTemplateId
+    ? {
+        from: sender,
+        to: [recipient],
+        ...(subject ? { subject } : {}),
+        template: {
+          id: resolvedTemplateId,
+          variables
+        }
+      }
+    : {
+        from: sender,
+        to: [recipient],
+        subject: subject || 'MEXC-Onchain Notification',
+        html: fallbackHtml || '<p>MEXC-Onchain Notification</p>',
+        ...(fallbackText ? { text: fallbackText } : {})
+      };
 
   const response = await fetchWithTimeout(
     'https://api.resend.com/emails',
     {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${config.resendApiKey}`,
+        Authorization: 'Bearer ' + config.resendApiKey,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        from: config.resendFromEmail,
-        to: [recipient],
-        ...(subject ? { subject } : {}),
-        template: {
-          id: templateId,
-          variables
-        }
-      })
+      body: JSON.stringify(bodyPayload)
     },
     8000
   );
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data?.message || `Resend template (${templateId}) failed (${response.status})`);
+    throw new Error(data?.message || ('Resend email failed (' + response.status + ')'));
   }
 
-  return { ok: true, id: data?.id || null, templateId };
+  return { ok: true, id: data?.id || null, templateId: resolvedTemplateId || null };
 }
-
 function buildUserTemplateVariables(user, extra = {}) {
   const email = String(user?.email || '').trim();
   const displayName =
@@ -2032,99 +2069,6 @@ app.get('/login', (_req, res) => {
   }
   return res.status(404).send('Login page not found');
 });
-
-// Server-side registration OTP store keyed by normalized email (30-minute expiry)
-const REGISTER_OTP_TTL_MS = 30 * 60 * 1000;
-const registerOtpStore = new Map();
-
-function normalizeRegEmail(email) {
-return String(email || '').trim().toLowerCase();
-}
-
-function saveRegisterOtp(email, code) {
-const key = normalizeRegEmail(email);
-if (!key) return null;
-const now = Date.now();
-const record = {
-email: key,
-code: String(code || '').trim(),
-createdAt: now,
-expiresAt: now + REGISTER_OTP_TTL_MS
-};
-registerOtpStore.set(key, record);
-return record;
-}
-
-function getValidRegisterOtpRecord(email) {
-const key = normalizeRegEmail(email);
-const record = registerOtpStore.get(key);
-if (!record) return null;
-if (Date.now() > record.expiresAt) {
-registerOtpStore.delete(key);
-return null;
-}
-return record;
-}
-
-function verifyRegisterOtp(email, submittedCode) {
-const cleanCode = String(submittedCode || '').trim();
-if (!/^\d{6}$/.test(cleanCode)) return false;
-const record = getValidRegisterOtpRecord(email);
-if (!record) return false;
-return record.code === cleanCode;
-}
-
-app.post('/api/auth/register-otp/verify-check', (req, res) => {
-const email = normalizeRegEmail(req.body?.email);
-const code = String(req.body?.code || req.body?.otp || req.body?.verificationCode || '').trim();
-const record = getValidRegisterOtpRecord(email);
-if (!record) {
-return res.status(400).json({ ok: false, error: 'Verification code expired or not requested. Click Get Code.' });
-}
-if (record.code !== code) {
-return res.status(400).json({ ok: false, error: 'Verification code does not match.' });
-}
-return res.json({ ok: true, expiresAt: record.expiresAt });
-});
-
-const RESEND_OTP_SENDER =
-  process.env.RESEND_OTP_FROM ||
-  process.env.OTP_FROM_EMAIL ||
-  'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>';
-
-const RESEND_SUPPORT_SENDER =
-  process.env.RESEND_SUPPORT_FROM ||
-  process.env.SUPPORT_FROM_EMAIL ||
-  'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>';
-
-function getResendSenderForPurpose(purpose = 'otp') {
-  const mode = String(purpose || 'otp').toLowerCase();
-  if (mode === 'welcome' || mode === 'support' || mode === 'registered') {
-    return RESEND_SUPPORT_SENDER;
-  }
-  return RESEND_OTP_SENDER;
-}
-
-async function sendResendEmailByPurpose(purpose, { to, subject, html, text }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    throw new Error('RESEND_API_KEY is not configured in .env');
-  }
-  const from = getResendSenderForPurpose(purpose);
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ from, to, subject, html, text })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.message || data?.error || `Resend send failed (${res.status})`);
-  }
-  return data;
-}
 
 // Live market overview & chart endpoints wired to .env API keys
 const marketCache = new Map();
