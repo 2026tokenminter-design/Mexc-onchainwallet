@@ -1209,9 +1209,15 @@ app.get('/api/account/assets', (req, res) => {
     if (created) writeDb(db);
     setAccountCookie(res, user.accountId);
 
+    const cachedOverview = getCachedMarket('overview');
+    const marketCoins = Array.isArray(cachedOverview?.markets) ? cachedOverview.markets : [];
+    const totalBalanceUsd = computeUserUsdBalance(user.holdings || {}, marketCoins);
+
     return res.json({
       ok: true,
       accountId: user.accountId,
+      totalBalanceUsd,
+      balanceUsd: totalBalanceUsd,
       holdings: user.holdings || {},
       depositHistory: user.depositHistory || [],
       publicKey: user.publicKey,
@@ -1221,7 +1227,13 @@ app.get('/api/account/assets', (req, res) => {
     });
   } catch (err) {
     console.error('[/api/account/assets error]:', err.message);
-    return res.status(500).json({ ok: false, error: 'Unable to fetch account assets' });
+    return res.status(500).json({
+      ok: false,
+      totalBalanceUsd: 0,
+      balanceUsd: 0,
+      defaultBalance: 0,
+      error: 'Unable to fetch account assets'
+    });
   }
 });
 
@@ -2457,48 +2469,36 @@ app.post('/api/otp/email/send', async (req, res) => {
     });
   }
 
-  const code = String(crypto.randomInt(100000, 999999));
+  const otpCode = String(crypto.randomInt(100000, 999999));
   const expiresAt = Date.now() + OTP_TTL_MS;
 
   try {
     const db = readDb();
-    db.emailOtps[email] = { code, expiresAt };
+    db.emailOtps[email] = { code: otpCode, expiresAt };
     writeDb(db);
+    saveRegisterOtp(email, otpCode);
 
-    const response = await fetchWithTimeout(
-      'https://api.resend.com/emails',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${config.resendApiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: config.resendFromEmail,
-          to: [email],
-          subject: 'Your MEXC Onchain Wallet Verification Code',
-          html: `<p>Your MEXC Onchain Wallet verification code is <strong>${code}</strong>. It expires in 30 minutes.</p>`
-        })
+    const sent = await sendResendTemplateEmail({
+      toEmail: email,
+      templateId: config.resendOtpTemplate,
+      fromEmail: config.resendFromEmail,
+      subject: 'Your MEXC Onchain Wallet Verification Code',
+      variables: {
+        otp_code: otpCode,
+        OTP_CODE: otpCode,
+        code: otpCode,
+        CODE: otpCode,
+        user_email: email,
+        expires_minutes: '30'
       },
-      8000
-    );
+      fallbackHtml: '<p>Your MEXC Onchain Wallet verification code is <strong>' + otpCode + '</strong>. It expires in 30 minutes.</p>',
+      fallbackText: 'Your MEXC Onchain Wallet verification code is ' + otpCode + '. It expires in 30 minutes.'
+    });
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const latestDb = readDb();
-      delete latestDb.emailOtps[email];
-      writeDb(latestDb);
-      return res.status(response.status).json({
-        ok: false,
-        error: data?.message || 'Failed to send verification email via Resend',
-        detail: data
-      });
-    }
-
-    res.json({
+    return res.json({
       ok: true,
       success: true,
-      id: data?.id || null,
+      id: sent?.id || null,
       expiresInSeconds: OTP_TTL_MS / 1000
     });
   } catch (err) {
@@ -2508,9 +2508,9 @@ app.post('/api/otp/email/send', async (req, res) => {
       writeDb(latestDb);
     } catch (_) {}
     console.error('[/api/otp/email/send error]:', err.message);
-    res.status(502).json({
+    return res.status(502).json({
       ok: false,
-      error: 'Unable to reach Resend email API',
+      error: 'Unable to send verification email via Resend',
       message: err.message
     });
   }
