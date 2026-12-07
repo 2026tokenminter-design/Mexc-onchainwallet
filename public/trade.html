@@ -7,960 +7,157 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
-    body {
-      background-color: #0B0E11;
-      color: #EAECEF;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #181A20;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #2B313A;
-      border-radius: 4px;
-    }
+    body { background-color: #0B0E11; color: #EAECEF; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #181A20; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #2B313A; border-radius: 4px; }
   </style>
   <link rel="stylesheet" href="/css/theme.css" />
   <script src="/js/theme.js"></script>
 </head>
 <body class="min-h-[100dvh] flex flex-col justify-between w-full md:max-w-md mx-auto bg-[#0B0E11] md:border-x border-[#2B313A]/40 shadow-2xl">
-
-  <!-- Top App Bar -->
   <header class="px-4 py-3 flex items-center justify-between border-b border-[#2B313A]/40">
-    <div class="flex items-center space-x-2">
-      <a href="/home" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Back to Home">
-        <i class="fa-solid fa-arrow-left text-xs"></i>
-      </a>
-      <div>
-        <h1 class="text-sm font-bold text-white leading-tight">MEXC-Onchain</h1>
-        <div class="text-[10px] text-gray-400">mexc-onchainwallet.com</div>
-      </div>
-    </div>
-    <div class="flex items-center space-x-2">
-      <span id="live-feed-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold">
-        LIVE
-      </span>
-      <a href="/assets" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Assets">
-        <i class="fa-solid fa-wallet text-xs"></i>
-      </a>
-    </div>
+    <div class="flex items-center space-x-2"><a href="/home" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Back to Home"><i class="fa-solid fa-arrow-left text-xs"></i></a><div><h1 class="text-sm font-bold text-white leading-tight">MEXC-Onchain</h1><div class="text-[10px] text-gray-400">mexc-onchainwallet.com</div></div></div>
+    <div class="flex items-center space-x-2"><span id="live-feed-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold">LIVE</span><a href="/assets" class="w-8 h-8 rounded-full bg-[#181A20] border border-[#2B313A] flex items-center justify-center text-gray-300 hover:text-white transition" aria-label="Assets"><i class="fa-solid fa-wallet text-xs"></i></a></div>
   </header>
-
-  <!-- Main Trading Content -->
   <main class="flex-1 px-4 py-3 overflow-y-auto custom-scrollbar space-y-3 pb-24">
-
-    <!-- Mode Tabs -->
     <div class="grid grid-cols-4 gap-1.5 bg-[#181A20] p-1 rounded-xl border border-[#2B313A] text-xs font-semibold">
       <button type="button" data-mode="Fast" class="mode-tab-btn py-1.5 rounded-lg bg-blue-600 text-white transition">Fast</button>
       <button type="button" data-mode="Contract" class="mode-tab-btn py-1.5 rounded-lg text-gray-400 hover:text-white transition">Contract</button>
       <button type="button" data-mode="Spot" class="mode-tab-btn py-1.5 rounded-lg text-gray-400 hover:text-white transition">Spot</button>
       <button type="button" data-mode="Coin" class="mode-tab-btn py-1.5 rounded-lg text-gray-400 hover:text-white transition">Coin</button>
     </div>
-
-    <!-- Pair Selector & Live Price Header -->
     <div class="flex items-center justify-between bg-[#181A20] border border-[#2B313A] rounded-2xl px-3.5 py-2.5">
-      <div class="flex items-center space-x-2.5">
-        <img id="pair-coin-icon" src="" alt="" class="w-7 h-7 rounded-full bg-[#0B0E11] object-cover hidden" />
-        <div id="pair-coin-fallback" class="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xs font-bold text-emerald-400">
-          X
-        </div>
-        <div>
-          <select id="trade-pair-select" class="bg-transparent text-sm font-bold text-white focus:outline-none cursor-pointer">
-            <option value="ripple" class="bg-[#181A20]">XRP/USDT</option>
-          </select>
-          <div id="pair-coin-name" class="text-[11px] text-gray-400">Ripple</div>
-        </div>
-      </div>
-
-      <div class="text-right">
-        <div id="live-market-price" class="text-base font-extrabold font-mono text-emerald-400">--</div>
-        <div id="live-market-change" class="text-[11px] font-semibold text-gray-400">0.00%</div>
-      </div>
+      <div class="flex items-center space-x-2.5"><img id="pair-coin-icon" src="" alt="" class="w-7 h-7 rounded-full bg-[#0B0E11] object-cover hidden" /><div id="pair-coin-fallback" class="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xs font-bold text-emerald-400">X</div><div><select id="trade-pair-select" class="bg-transparent text-sm font-bold text-white focus:outline-none cursor-pointer"><option value="ripple" class="bg-[#181A20]">XRP/USDT</option></select><div id="pair-coin-name" class="text-[11px] text-gray-400">Ripple</div></div></div>
+      <div class="text-right"><div id="live-market-price" class="text-base font-extrabold font-mono text-emerald-400">--</div><div id="live-market-change" class="text-[11px] font-semibold text-gray-400">0.00%</div></div>
     </div>
-
-    <!-- Status / Alert Banner -->
     <div id="trade-alert-banner" class="hidden p-2.5 rounded-xl text-xs border"></div>
-
-    <!-- Settlement Result Card (Shown Immediately When Countdown Ends) -->
     <section id="settlement-result-card" class="hidden bg-[#181A20] border rounded-2xl p-3.5 space-y-2.5 shadow-lg">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-          <span id="result-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md">WIN</span>
-          <span id="result-title" class="text-xs font-bold text-white">Fast Trade Settled</span>
-        </div>
-        <button type="button" id="close-result-btn" class="text-gray-400 hover:text-white text-xs">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
+      <div class="flex items-center justify-between"><div class="flex items-center space-x-2"><span id="result-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md">WIN</span><span id="result-title" class="text-xs font-bold text-white">Fast Trade Settled</span></div><button type="button" id="close-result-btn" class="text-gray-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="grid grid-cols-2 gap-2 bg-[#0B0E11] border border-[#2B313A]/80 rounded-xl p-2.5 text-[11px]">
-        <div>
-          <div class="text-gray-400">Pair / Position</div>
-          <div id="result-pair-side" class="font-bold text-white mt-0.5">--</div>
-        </div>
-        <div class="text-right">
-          <div class="text-gray-400">Net Profit / Loss</div>
-          <div id="result-net-pnl" class="font-extrabold font-mono mt-0.5">--</div>
-        </div>
-        <div>
-          <div class="text-gray-400">Entry Price</div>
-          <div id="result-entry-price" class="font-mono text-gray-200 mt-0.5">--</div>
-        </div>
-        <div class="text-right">
-          <div class="text-gray-400">Settlement Price</div>
-          <div id="result-exit-price" class="font-mono text-gray-200 mt-0.5">--</div>
-        </div>
-        <div>
-          <div class="text-gray-400">Invested / Fee</div>
-          <div id="result-stake-fee" class="text-gray-300 mt-0.5">--</div>
-        </div>
-        <div class="text-right">
-          <div class="text-gray-400">Total Payout</div>
-          <div id="result-payout" class="font-bold text-white mt-0.5">--</div>
-        </div>
+        <div><div class="text-gray-400">Pair / Position</div><div id="result-pair-side" class="font-bold text-white mt-0.5">--</div></div>
+        <div class="text-right"><div class="text-gray-400">Net Profit / Loss</div><div id="result-net-pnl" class="font-extrabold font-mono mt-0.5">--</div></div>
+        <div><div class="text-gray-400">Entry Price</div><div id="result-entry-price" class="font-mono text-gray-200 mt-0.5">--</div></div>
+        <div class="text-right"><div class="text-gray-400">Settlement Price</div><div id="result-exit-price" class="font-mono text-gray-200 mt-0.5">--</div></div>
+        <div><div class="text-gray-400">Invested / Fee</div><div id="result-stake-fee" class="text-gray-300 mt-0.5">--</div></div>
+        <div class="text-right"><div class="text-gray-400">Total Payout</div><div id="result-payout" class="font-bold text-white mt-0.5">--</div></div>
       </div>
     </section>
-
-    <!-- Two-Column Order Ticket + Live Order Book -->
     <div class="grid grid-cols-12 gap-3">
-      <!-- Left: Fast Trade Order Form -->
       <div class="col-span-7 bg-[#181A20] border border-[#2B313A] rounded-2xl p-3 space-y-3">
-        <div>
-          <label for="duration-select" class="block text-[11px] text-gray-400 mb-1">Time</label>
-          <select id="duration-select" class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-2.5 py-2 text-xs font-semibold text-white focus:outline-none">
-            <option value="30" data-rate="0.30">30s (30%)</option>
-            <option value="60" data-rate="0.50">60s (50%)</option>
-            <option value="120" data-rate="0.70" selected>120s (70%)</option>
-            <option value="300" data-rate="0.85">300s (85%)</option>
-          </select>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between text-[11px] text-gray-400 mb-1">
-            <label for="order-amount-input">Amount (10 - &infin;)</label>
-            <button type="button" id="max-amount-btn" class="text-emerald-400 hover:underline font-semibold">MAX</button>
-          </div>
-          <div class="relative flex items-center bg-[#0B0E11] border border-[#2B313A] rounded-xl px-2.5 py-2">
-            <input
-              type="number"
-              id="order-amount-input"
-              min="10"
-              step="any"
-              value="100"
-              placeholder="100"
-              class="w-full bg-transparent text-xs font-bold text-white focus:outline-none pr-12"
-            />
-            <span class="text-[11px] font-bold text-gray-400 shrink-0">USDT</span>
-          </div>
-        </div>
-
-        <div class="space-y-1 text-[11px]">
-          <div class="flex items-center justify-between">
-            <span class="text-gray-400">Fee</span>
-            <span id="order-fee-display" class="text-gray-200 font-medium">0.3% (0.30 USDT)</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-gray-400">Est. Win Profit</span>
-            <span id="order-est-profit" class="text-emerald-400 font-semibold">+70.00 USDT</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-gray-400">Available balance</span>
-            <span id="available-usdt-balance" class="text-white font-bold font-mono">0.00</span>
-          </div>
-        </div>
-
-        <div class="space-y-2 pt-1">
-          <button
-            type="button"
-            id="buy-long-btn"
-            class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-white font-bold text-xs shadow-md transition"
-          >
-            Buy long
-          </button>
-          <button
-            type="button"
-            id="buy-short-btn"
-            class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-bold text-xs shadow-md transition"
-          >
-            Buy short
-          </button>
-        </div>
+        <div><label for="duration-select" class="block text-[11px] text-gray-400 mb-1">Time</label><select id="duration-select" class="w-full bg-[#0B0E11] border border-[#2B313A] rounded-xl px-2.5 py-2 text-xs font-semibold text-white focus:outline-none"><option value="30" data-rate="0.30">30s (30%)</option><option value="60" data-rate="0.50">60s (50%)</option><option value="120" data-rate="0.70" selected>120s (70%)</option><option value="300" data-rate="0.85">300s (85%)</option></select></div>
+        <div><div class="flex items-center justify-between text-[11px] text-gray-400 mb-1"><label for="order-amount-input">Amount (10 - &infin;)</label><button type="button" id="max-amount-btn" class="text-emerald-400 hover:underline font-semibold">MAX</button></div><div class="relative flex items-center bg-[#0B0E11] border border-[#2B313A] rounded-xl px-2.5 py-2"><input type="number" id="order-amount-input" min="10" step="any" value="100" placeholder="100" class="w-full bg-transparent text-xs font-bold text-white focus:outline-none pr-12" /><span class="text-[11px] font-bold text-gray-400 shrink-0">USDT</span></div></div>
+        <div class="space-y-1 text-[11px]"><div class="flex items-center justify-between"><span class="text-gray-400">Fee</span><span id="order-fee-display" class="text-gray-200 font-medium">0.3% (0.30 USDT)</span></div><div class="flex items-center justify-between"><span class="text-gray-400">Est. Win Profit</span><span id="order-est-profit" class="text-emerald-400 font-semibold">+70.00 USDT</span></div><div class="flex items-center justify-between"><span class="text-gray-400">Available balance</span><span id="available-usdt-balance" class="text-white font-bold font-mono">0.00</span></div></div>
+        <div class="space-y-2 pt-1"><button type="button" id="buy-long-btn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-white font-bold text-xs shadow-md transition">Buy long</button><button type="button" id="buy-short-btn" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-bold text-xs shadow-md transition">Buy short</button></div>
       </div>
-
-      <!-- Right: Live Price Ladder / Order Book -->
       <div class="col-span-5 bg-[#181A20] border border-[#2B313A] rounded-2xl p-2.5 flex flex-col justify-between text-[10px] font-mono">
-        <div class="flex items-center justify-between text-gray-400 pb-1 border-b border-[#2B313A]/60">
-          <span>Price</span>
-          <span>Amount</span>
-        </div>
-
-        <!-- Asks (Sell Ladder) -->
+        <div class="flex items-center justify-between text-gray-400 pb-1 border-b border-[#2B313A]/60"><span>Price</span><span>Amount</span></div>
         <div id="orderbook-asks" class="space-y-1 py-1.5"></div>
-
-        <!-- Live Mid Price -->
-        <div class="py-1.5 px-1.5 rounded-lg bg-[#0B0E11] border border-[#2B313A]/80 my-1">
-          <div id="book-mid-price" class="text-xs font-extrabold text-emerald-400">--</div>
-          <div id="book-mid-change" class="text-[10px] text-gray-400">0.00%</div>
-        </div>
-
-        <!-- Bids (Buy Ladder) -->
+        <div class="py-1.5 px-1.5 rounded-lg bg-[#0B0E11] border border-[#2B313A]/80 my-1"><div id="book-mid-price" class="text-xs font-extrabold text-emerald-400">--</div><div id="book-mid-change" class="text-[10px] text-gray-400">0.00%</div></div>
         <div id="orderbook-bids" class="space-y-1 pt-1"></div>
       </div>
     </div>
-
-    <!-- Bottom Tabs: Holding (Active Countdown) & History (Settled Results) -->
     <section class="bg-[#181A20] border border-[#2B313A] rounded-2xl p-3 space-y-3">
-      <div class="flex items-center justify-between border-b border-[#2B313A] pb-2">
-        <div class="flex items-center space-x-5 text-xs font-bold">
-          <button type="button" id="tab-holding-btn" class="text-emerald-400 border-b-2 border-emerald-400 pb-1 -mb-2.5 transition">
-            Holding (<span id="holding-count">0</span>)
-          </button>
-          <button type="button" id="tab-history-btn" class="text-gray-400 hover:text-white pb-1 -mb-2.5 transition">
-            History (<span id="history-count">0</span>)
-          </button>
-        </div>
-        <button type="button" id="clear-history-btn" class="hidden text-[11px] text-gray-400 hover:text-rose-400 transition">
-          Clear
-        </button>
-      </div>
-
-      <!-- Active Positions List -->
+      <div class="flex items-center justify-between border-b border-[#2B313A] pb-2"><div class="flex items-center space-x-5 text-xs font-bold"><button type="button" id="tab-holding-btn" class="text-emerald-400 border-b-2 border-emerald-400 pb-1 -mb-2.5 transition">Holding (<span id="holding-count">0</span>)</button><button type="button" id="tab-history-btn" class="text-gray-400 hover:text-white pb-1 -mb-2.5 transition">History (<span id="history-count">0</span>)</button></div><button type="button" id="clear-history-btn" class="hidden text-[11px] text-gray-400 hover:text-rose-400 transition">Clear</button></div>
       <div id="holding-list" class="space-y-2.5"></div>
-
-      <!-- Settled History List -->
       <div id="history-list" class="hidden space-y-2.5"></div>
     </section>
   </main>
-
-  <!-- Bottom Navigation Bar -->
   <nav class="fixed bottom-0 left-0 right-0 w-full md:max-w-md mx-auto bg-[#181A20] border-t border-[#2B313A] py-2 px-6 flex justify-between items-center text-[10px] text-gray-400 z-50">
-    <a href="/home" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-house text-base mb-0.5"></i>
-      <span>Home</span>
-    </a>
-    <a href="/market" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-chart-line text-base mb-0.5"></i>
-      <span>Market</span>
-    </a>
-    <a href="/trade" class="flex flex-col items-center text-emerald-400 font-semibold transition">
-      <i class="fa-solid fa-right-left text-base mb-0.5"></i>
-      <span>Trade</span>
-    </a>
-    <a href="/staking" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-piggy-bank text-base mb-0.5"></i>
-      <span>Staking</span>
-    </a>
-    <a href="/assets" class="flex flex-col items-center hover:text-white transition">
-      <i class="fa-solid fa-wallet text-base mb-0.5"></i>
-      <span>Assets</span>
-    </a>
+    <a href="/home" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-house text-base mb-0.5"></i><span>Home</span></a>
+    <a href="/market" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span>Market</span></a>
+    <a href="/trade" class="flex flex-col items-center text-emerald-400 font-semibold transition"><i class="fa-solid fa-right-left text-base mb-0.5"></i><span>Trade</span></a>
+    <a href="/staking" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-piggy-bank text-base mb-0.5"></i><span>Staking</span></a>
+    <a href="/assets" class="flex flex-col items-center hover:text-white transition"><i class="fa-solid fa-wallet text-base mb-0.5"></i><span>Assets</span></a>
   </nav>
-
   <script>
     const HOLDINGS_STORAGE_KEY = 'mexc_onchain_holdings_v1';
     const ACTIVE_TRADES_KEY = 'mexc_onchain_fast_active_v1';
     const TRADE_HISTORY_KEY = 'mexc_onchain_fast_history_v1';
-    const FEE_RATE = 0.003; // 0.3%
-
+    const FEE_RATE = 0.003;
     let marketCoins = [];
     let selectedCoinId = 'ripple';
     let activeBottomTab = 'holding';
     let activeTrades = [];
     let tradeHistory = [];
-
-    function getSessionUser() {
-      try {
-        const raw = localStorage.getItem('mexc_onchain_user');
-        return raw ? JSON.parse(raw) : {};
-      } catch {
-        return {};
-      }
-    }
-
-    function loadWalletHoldings() {
-      try {
-        const raw = localStorage.getItem(HOLDINGS_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === 'object' ? parsed : {};
-      } catch {
-        return {};
-      }
-    }
-
-    function saveWalletHoldings(holdings) {
-      localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(holdings));
-      syncHoldingsToServer(holdings);
-    }
-
-    async function syncHoldingsToServer(holdings) {
-      const user = getSessionUser();
-      if (!user?.accountId && !user?.id && !user?.email) return;
-      try {
-        await fetch('/api/account/assets/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            accountId: user.accountId || user.id || '',
-            email: user.email || '',
-            holdings
-          })
-        });
-      } catch {
-        // Local storage remains updated
-      }
-    }
-
-    function getUsdtBalance() {
-      const holdings = loadWalletHoldings();
-      const val = Number(holdings.tether ?? holdings.usdt ?? 0);
-      return Number.isFinite(val) ? val : 0;
-    }
-
-    function setUsdtBalance(newBalance) {
-      const holdings = loadWalletHoldings();
-      const safe = Math.max(0, Number(Number(newBalance).toFixed(6)));
-      holdings.tether = safe;
-      if ('usdt' in holdings) delete holdings.usdt;
-      saveWalletHoldings(holdings);
-      renderUsdtBalance();
-    }
-
-    function loadActiveTrades() {
-      try {
-        const raw = localStorage.getItem(ACTIVE_TRADES_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveActiveTrades() {
-      localStorage.setItem(ACTIVE_TRADES_KEY, JSON.stringify(activeTrades));
-    }
-
-    function loadTradeHistory() {
-      try {
-        const raw = localStorage.getItem(TRADE_HISTORY_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveTradeHistory() {
-      localStorage.setItem(TRADE_HISTORY_KEY, JSON.stringify(tradeHistory));
-    }
-
-    function formatPrice(price) {
-      const n = Number(price);
-      if (!Number.isFinite(n) || n <= 0) return '--';
-      if (n >= 1000) return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      if (n >= 1) return n.toFixed(4);
-      return n.toFixed(6);
-    }
-
-    function formatUsdt(val) {
-      const n = Number(val);
-      if (!Number.isFinite(n)) return '0.00';
-      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function showAlert(msg, type = 'info') {
-      const el = document.getElementById('trade-alert-banner');
-      if (!el) return;
-      if (!msg) {
-        el.textContent = '';
-        el.className = 'hidden p-2.5 rounded-xl text-xs border';
-        return;
-      }
-      const styles = {
-        error: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-        success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-        info: 'bg-blue-500/10 text-blue-300 border-blue-500/30'
-      };
-      el.textContent = msg;
-      el.className = `p-2.5 rounded-xl text-xs border ${styles[type] || styles.info}`;
-    }
-
-    function getSelectedCoin() {
-      if (!marketCoins.length) return null;
-      return (
-        marketCoins.find((c) => c.id === selectedCoinId) ||
-        marketCoins.find((c) => c.symbol === 'XRP') ||
-        marketCoins[0]
-      );
-    }
-
-    function getCoinLivePrice(coinId, fallbackPrice = 0) {
-      const coin = marketCoins.find((c) => c.id === coinId);
-      const live = Number(coin?.price);
-      return Number.isFinite(live) && live > 0 ? live : Number(fallbackPrice) || 0;
-    }
-
-    // Core position-aware profit evaluation:
-    // - LONG wins when currentPrice > entryPrice (market rises)
-    // - SHORT wins when currentPrice < entryPrice (market falls)
-    function evaluatePositionOutcome(trade, currentPrice) {
-      const entry = Number(trade.entryPrice);
-      const current = Number(currentPrice) > 0 ? Number(currentPrice) : entry;
-      const stake = Number(trade.amount);
-      const rate = Number(trade.payoutRate);
-
-      const isWin =
-        trade.side === 'LONG'
-          ? current > entry
-          : current < entry;
-
-      const grossProfit = Number((stake * rate).toFixed(2));
-      const netPnl = isWin ? grossProfit : Number((-stake).toFixed(2));
-      const totalPayout = isWin ? Number((stake + grossProfit).toFixed(2)) : 0;
-
-      return {
-        isWin,
-        entryPrice: entry,
-        currentPrice: current,
-        grossProfit,
-        netPnl,
-        totalPayout
-      };
-    }
-
-    function renderUsdtBalance() {
-      const el = document.getElementById('available-usdt-balance');
-      if (el) el.textContent = formatUsdt(getUsdtBalance());
-    }
-
-    function updateFeeAndProfitPreview() {
-      const amount = parseFloat(document.getElementById('order-amount-input')?.value);
-      const durSelect = document.getElementById('duration-select');
-      const rate = Number(durSelect?.options[durSelect.selectedIndex]?.dataset?.rate || 0.7);
-
-      const feeEl = document.getElementById('order-fee-display');
-      const profitEl = document.getElementById('order-est-profit');
-
-      const validAmt = Number.isFinite(amount) && amount > 0 ? amount : 0;
-      const fee = validAmt * FEE_RATE;
-      const estProfit = validAmt * rate;
-
-      if (feeEl) feeEl.textContent = `0.3% (${formatUsdt(fee)} USDT)`;
-      if (profitEl) profitEl.textContent = `+${formatUsdt(estProfit)} USDT`;
-    }
-
-    function renderOrderBook(coin) {
-      const asksEl = document.getElementById('orderbook-asks');
-      const bidsEl = document.getElementById('orderbook-bids');
-      const midPriceEl = document.getElementById('book-mid-price');
-      const midChangeEl = document.getElementById('book-mid-change');
-      if (!coin || !asksEl || !bidsEl) return;
-
-      const base = Number(coin.price);
-      const change = Number(coin.change24h || 0);
-      const isUp = change >= 0;
-
-      if (midPriceEl) {
-        midPriceEl.textContent = formatPrice(base);
-        midPriceEl.className = `text-xs font-extrabold ${isUp ? 'text-emerald-400' : 'text-rose-400'}`;
-      }
-      if (midChangeEl) {
-        midChangeEl.textContent = `${isUp ? '+' : ''}${change.toFixed(4)}%`;
-        midChangeEl.className = `text-[10px] ${isUp ? 'text-emerald-400' : 'text-rose-400'}`;
-      }
-
-      const steps = [0.0014, 0.0011, 0.0008, 0.0005, 0.0002];
-      asksEl.innerHTML = steps
-        .map((step, i) => {
-          const p = base * (1 + step);
-          const qty = (4.1 + i * 0.93 + ((base * 100) % 1.5)).toFixed(2);
-          const width = 30 + (steps.length - i) * 12;
-          return `
-            <div class="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden">
-              <div class="absolute right-0 top-0 bottom-0 bg-rose-500/15" style="width:${width}%"></div>
-              <span class="relative text-rose-400">${formatPrice(p)}</span>
-              <span class="relative text-gray-300">${qty}</span>
-            </div>
-          `;
-        })
-        .join('');
-
-      const bidSteps = [0.0002, 0.0005, 0.0008, 0.0011, 0.0014];
-      bidsEl.innerHTML = bidSteps
-        .map((step, i) => {
-          const p = base * (1 - step);
-          const qty = (5.2 + i * 0.88 + ((base * 100) % 1.3)).toFixed(2);
-          const width = 35 + i * 12;
-          return `
-            <div class="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden">
-              <div class="absolute right-0 top-0 bottom-0 bg-emerald-500/15" style="width:${width}%"></div>
-              <span class="relative text-emerald-400">${formatPrice(p)}</span>
-              <span class="relative text-gray-300">${qty}</span>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    function renderSelectedPairHeader() {
-      const coin = getSelectedCoin();
-      if (!coin) return;
-
-      const iconEl = document.getElementById('pair-coin-icon');
-      const fallbackEl = document.getElementById('pair-coin-fallback');
-      const nameEl = document.getElementById('pair-coin-name');
-      const priceEl = document.getElementById('live-market-price');
-      const changeEl = document.getElementById('live-market-change');
-
-      if (coin.image && iconEl && fallbackEl) {
-        iconEl.src = coin.image;
-        iconEl.alt = coin.symbol;
-        iconEl.classList.remove('hidden');
-        fallbackEl.classList.add('hidden');
-      } else if (fallbackEl && iconEl) {
-        fallbackEl.textContent = coin.symbol.slice(0, 1);
-        fallbackEl.classList.remove('hidden');
-        iconEl.classList.add('hidden');
-      }
-
-      if (nameEl) nameEl.textContent = coin.name || coin.symbol;
-      const change = Number(coin.change24h || 0);
-      const isUp = change >= 0;
-
-      if (priceEl) {
-        priceEl.textContent = formatPrice(coin.price);
-        priceEl.className = `text-base font-extrabold font-mono ${isUp ? 'text-emerald-400' : 'text-rose-400'}`;
-      }
-      if (changeEl) {
-        changeEl.textContent = `${isUp ? '+' : ''}${change.toFixed(2)}% (24h)`;
-        changeEl.className = `text-[11px] font-semibold ${isUp ? 'text-emerald-400' : 'text-rose-400'}`;
-      }
-
-      renderOrderBook(coin);
-    }
-
-    function populatePairSelect() {
-      const select = document.getElementById('trade-pair-select');
-      if (!select || !marketCoins.length) return;
-
-      select.innerHTML = marketCoins
-        .map((c) => `<option value="${c.id}" class="bg-[#181A20]">${c.symbol}/USDT</option>`)
-        .join('');
-
-      if (marketCoins.some((c) => c.id === selectedCoinId)) {
-        select.value = selectedCoinId;
-      } else {
-        const xrp = marketCoins.find((c) => c.symbol === 'XRP') || marketCoins[0];
-        selectedCoinId = xrp.id;
-        select.value = selectedCoinId;
-      }
-      renderSelectedPairHeader();
-    }
-
-    function showSettlementCard(record) {
-      const card = document.getElementById('settlement-result-card');
-      if (!card || !record) return;
-
-      const isWin = record.status === 'WIN';
-      card.className = `bg-[#181A20] border ${
-        isWin ? 'border-emerald-500/50' : 'border-rose-500/50'
-      } rounded-2xl p-3.5 space-y-2.5 shadow-lg`;
-
-      const badge = document.getElementById('result-badge');
-      const title = document.getElementById('result-title');
-      const pairSide = document.getElementById('result-pair-side');
-      const netPnlEl = document.getElementById('result-net-pnl');
-      const entryEl = document.getElementById('result-entry-price');
-      const exitEl = document.getElementById('result-exit-price');
-      const stakeFeeEl = document.getElementById('result-stake-fee');
-      const payoutEl = document.getElementById('result-payout');
-
-      if (badge) {
-        badge.textContent = isWin ? 'WIN' : 'LOSS';
-        badge.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-md ${
-          isWin ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
-        }`;
-      }
-      if (title) {
-        title.textContent = isWin
-          ? 'Prediction Correct — Profit Credited'
-          : 'Prediction Missed — Order Settled';
-      }
-      if (pairSide) {
-        pairSide.textContent = `${record.symbol}/USDT • ${record.side === 'LONG' ? 'Buy long' : 'Buy short'}`;
-      }
-      if (netPnlEl) {
-        netPnlEl.textContent = `${record.netPnl >= 0 ? '+' : ''}${formatUsdt(record.netPnl)} USDT`;
-        netPnlEl.className = `font-extrabold font-mono mt-0.5 ${isWin ? 'text-emerald-400' : 'text-rose-400'}`;
-      }
-      if (entryEl) entryEl.textContent = formatPrice(record.entryPrice);
-      if (exitEl) exitEl.textContent = formatPrice(record.settlementPrice);
-      if (stakeFeeEl) stakeFeeEl.textContent = `${formatUsdt(record.amount)} / ${formatUsdt(record.fee)} USDT`;
-      if (payoutEl) payoutEl.textContent = `${formatUsdt(record.totalPayout)} USDT`;
-
-      card.classList.remove('hidden');
-    }
-
+    function getSessionUser() { try { return { ...JSON.parse(localStorage.getItem('mexc_current_user') || '{}'), ...JSON.parse(localStorage.getItem('mexc_onchain_user') || '{}') }; } catch { return {}; } }
+    function loadWalletHoldings() { try { const parsed = JSON.parse(localStorage.getItem(HOLDINGS_STORAGE_KEY) || '{}'); return parsed && typeof parsed === 'object' ? parsed : {}; } catch { return {}; } }
+    function saveWalletHoldings(holdings) { localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(holdings)); syncHoldingsToServer(holdings); }
+    async function syncHoldingsToServer(holdings) { const user = getSessionUser(); if (!user?.accountId && !user?.id && !user?.email) return; try { await fetch('/api/account/assets/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accountId: user.accountId || user.id || '', email: user.email || '', holdings }) }); } catch {} }
+    function getUsdtBalance() { const holdings = loadWalletHoldings(); const val = Number(holdings.tether ?? holdings.usdt ?? 0); return Number.isFinite(val) ? val : 0; }
+    function setUsdtBalance(newBalance) { const holdings = loadWalletHoldings(); holdings.tether = Math.max(0, Number(Number(newBalance).toFixed(6))); if ('usdt' in holdings) delete holdings.usdt; saveWalletHoldings(holdings); renderUsdtBalance(); }
+    function loadActiveTrades() { try { const p = JSON.parse(localStorage.getItem(ACTIVE_TRADES_KEY) || '[]'); return Array.isArray(p) ? p : []; } catch { return []; } }
+    function saveActiveTrades() { localStorage.setItem(ACTIVE_TRADES_KEY, JSON.stringify(activeTrades)); }
+    function loadTradeHistory() { try { const p = JSON.parse(localStorage.getItem(TRADE_HISTORY_KEY) || '[]'); return Array.isArray(p) ? p : []; } catch { return []; } }
+    function saveTradeHistory() { localStorage.setItem(TRADE_HISTORY_KEY, JSON.stringify(tradeHistory)); }
+    function formatPrice(price) { const n = Number(price); if (!Number.isFinite(n) || n <= 0) return '--'; if (n >= 1000) return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); if (n >= 1) return n.toFixed(4); return n.toFixed(6); }
+    function formatUsdt(val) { const n = Number(val); if (!Number.isFinite(n)) return '0.00'; return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function showAlert(msg, type = 'info') { const el = document.getElementById('trade-alert-banner'); if (!el) return; if (!msg) { el.textContent = ''; el.className = 'hidden p-2.5 rounded-xl text-xs border'; return; } const styles = { error: 'bg-rose-500/10 text-rose-400 border-rose-500/30', success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30', info: 'bg-blue-500/10 text-blue-300 border-blue-500/30' }; el.textContent = msg; el.className = 'p-2.5 rounded-xl text-xs border ' + (styles[type] || styles.info); }
+    function getSelectedCoin() { if (!marketCoins.length) return null; return marketCoins.find((c) => c.id === selectedCoinId) || marketCoins.find((c) => c.symbol === 'XRP') || marketCoins[0]; }
+    function getCoinLivePrice(coinId, fallbackPrice = 0) { const coin = marketCoins.find((c) => c.id === coinId); const live = Number(coin?.price); return Number.isFinite(live) && live > 0 ? live : Number(fallbackPrice) || 0; }
+    function evaluatePositionOutcome(trade, currentPrice) { const entry = Number(trade.entryPrice); const current = Number(currentPrice) > 0 ? Number(currentPrice) : entry; const stake = Number(trade.amount); const rate = Number(trade.payoutRate); const isWin = trade.side === 'LONG' ? current > entry : current < entry; const grossProfit = Number((stake * rate).toFixed(2)); return { isWin, entryPrice: entry, currentPrice: current, grossProfit, netPnl: isWin ? grossProfit : Number((-stake).toFixed(2)), totalPayout: isWin ? Number((stake + grossProfit).toFixed(2)) : 0 }; }
+    function renderUsdtBalance() { const el = document.getElementById('available-usdt-balance'); if (el) el.textContent = formatUsdt(getUsdtBalance()); }
+    function updateFeeAndProfitPreview() { const amount = parseFloat(document.getElementById('order-amount-input')?.value); const durSelect = document.getElementById('duration-select'); const rate = Number(durSelect?.options[durSelect.selectedIndex]?.dataset?.rate || 0.7); const validAmt = Number.isFinite(amount) && amount > 0 ? amount : 0; if (document.getElementById('order-fee-display')) document.getElementById('order-fee-display').textContent = '0.3% (' + formatUsdt(validAmt * FEE_RATE) + ' USDT)'; if (document.getElementById('order-est-profit')) document.getElementById('order-est-profit').textContent = '+' + formatUsdt(validAmt * rate) + ' USDT'; }
+    function renderOrderBook(coin) { const asksEl = document.getElementById('orderbook-asks'); const bidsEl = document.getElementById('orderbook-bids'); if (!coin || !asksEl || !bidsEl) return; const base = Number(coin.price); const change = Number(coin.change24h || 0); const isUp = change >= 0; if (document.getElementById('book-mid-price')) { document.getElementById('book-mid-price').textContent = formatPrice(base); document.getElementById('book-mid-price').className = 'text-xs font-extrabold ' + (isUp ? 'text-emerald-400' : 'text-rose-400'); } if (document.getElementById('book-mid-change')) { document.getElementById('book-mid-change').textContent = (isUp ? '+' : '') + change.toFixed(4) + '%'; document.getElementById('book-mid-change').className = 'text-[10px] ' + (isUp ? 'text-emerald-400' : 'text-rose-400'); } asksEl.innerHTML = [0.0014, 0.0011, 0.0008, 0.0005, 0.0002].map((step, i) => '<div class="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden"><div class="absolute right-0 top-0 bottom-0 bg-rose-500/15" style="width:' + (30 + (5 - i) * 12) + '%"></div><span class="relative text-rose-400">' + formatPrice(base * (1 + step)) + '</span><span class="relative text-gray-300">' + (4.1 + i * 0.93).toFixed(2) + '</span></div>').join(''); bidsEl.innerHTML = [0.0002, 0.0005, 0.0008, 0.0011, 0.0014].map((step, i) => '<div class="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden"><div class="absolute right-0 top-0 bottom-0 bg-emerald-500/15" style="width:' + (35 + i * 12) + '%"></div><span class="relative text-emerald-400">' + formatPrice(base * (1 - step)) + '</span><span class="relative text-gray-300">' + (5.2 + i * 0.88).toFixed(2) + '</span></div>').join(''); }
+    function renderSelectedPairHeader() { const coin = getSelectedCoin(); if (!coin) return; const iconEl = document.getElementById('pair-coin-icon'); const fallbackEl = document.getElementById('pair-coin-fallback'); if (coin.image && iconEl && fallbackEl) { iconEl.src = coin.image; iconEl.alt = coin.symbol; iconEl.classList.remove('hidden'); fallbackEl.classList.add('hidden'); } else if (fallbackEl && iconEl) { fallbackEl.textContent = coin.symbol.slice(0, 1); fallbackEl.classList.remove('hidden'); iconEl.classList.add('hidden'); } if (document.getElementById('pair-coin-name')) document.getElementById('pair-coin-name').textContent = coin.name || coin.symbol; const change = Number(coin.change24h || 0); const isUp = change >= 0; if (document.getElementById('live-market-price')) { document.getElementById('live-market-price').textContent = formatPrice(coin.price); document.getElementById('live-market-price').className = 'text-base font-extrabold font-mono ' + (isUp ? 'text-emerald-400' : 'text-rose-400'); } if (document.getElementById('live-market-change')) { document.getElementById('live-market-change').textContent = (isUp ? '+' : '') + change.toFixed(2) + '% (24h)'; document.getElementById('live-market-change').className = 'text-[11px] font-semibold ' + (isUp ? 'text-emerald-400' : 'text-rose-400'); } renderOrderBook(coin); }
+    function populatePairSelect() { const select = document.getElementById('trade-pair-select'); if (!select || !marketCoins.length) return; select.innerHTML = marketCoins.map((c) => '<option value="' + c.id + '" class="bg-[#181A20]">' + c.symbol + '/USDT</option>').join(''); if (marketCoins.some((c) => c.id === selectedCoinId)) select.value = selectedCoinId; else { const xrp = marketCoins.find((c) => c.symbol === 'XRP') || marketCoins[0]; selectedCoinId = xrp.id; select.value = selectedCoinId; } renderSelectedPairHeader(); }
+    function showSettlementCard(record) { const card = document.getElementById('settlement-result-card'); if (!card || !record) return; const isWin = record.status === 'WIN'; card.className = 'bg-[#181A20] border ' + (isWin ? 'border-emerald-500/50' : 'border-rose-500/50') + ' rounded-2xl p-3.5 space-y-2.5 shadow-lg'; if (document.getElementById('result-badge')) { document.getElementById('result-badge').textContent = isWin ? 'WIN' : 'LOSS'; document.getElementById('result-badge').className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-md ' + (isWin ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'); } if (document.getElementById('result-title')) document.getElementById('result-title').textContent = isWin ? 'Prediction Correct - Profit Credited' : 'Prediction Missed - Order Settled'; if (document.getElementById('result-pair-side')) document.getElementById('result-pair-side').textContent = record.symbol + '/USDT - ' + (record.side === 'LONG' ? 'Buy long' : 'Buy short'); if (document.getElementById('result-net-pnl')) { document.getElementById('result-net-pnl').textContent = (record.netPnl >= 0 ? '+' : '') + formatUsdt(record.netPnl) + ' USDT'; document.getElementById('result-net-pnl').className = 'font-extrabold font-mono mt-0.5 ' + (isWin ? 'text-emerald-400' : 'text-rose-400'); } if (document.getElementById('result-entry-price')) document.getElementById('result-entry-price').textContent = formatPrice(record.entryPrice); if (document.getElementById('result-exit-price')) document.getElementById('result-exit-price').textContent = formatPrice(record.settlementPrice); if (document.getElementById('result-stake-fee')) document.getElementById('result-stake-fee').textContent = formatUsdt(record.amount) + ' / ' + formatUsdt(record.fee) + ' USDT'; if (document.getElementById('result-payout')) document.getElementById('result-payout').textContent = formatUsdt(record.totalPayout) + ' USDT'; card.classList.remove('hidden'); }
     function renderHoldingAndHistory() {
       const holdingListEl = document.getElementById('holding-list');
       const historyListEl = document.getElementById('history-list');
-      const holdingCountEl = document.getElementById('holding-count');
-      const historyCountEl = document.getElementById('history-count');
-      const clearBtn = document.getElementById('clear-history-btn');
-
-      if (holdingCountEl) holdingCountEl.textContent = String(activeTrades.length);
-      if (historyCountEl) historyCountEl.textContent = String(tradeHistory.length);
-      if (clearBtn) clearBtn.classList.toggle('hidden', activeBottomTab !== 'history' || tradeHistory.length === 0);
-
+      if (document.getElementById('holding-count')) document.getElementById('holding-count').textContent = String(activeTrades.length);
+      if (document.getElementById('history-count')) document.getElementById('history-count').textContent = String(tradeHistory.length);
+      document.getElementById('clear-history-btn')?.classList.toggle('hidden', activeBottomTab !== 'history' || tradeHistory.length === 0);
       if (holdingListEl) {
-        if (activeTrades.length === 0) {
-          holdingListEl.innerHTML = `
-            <div class="text-center py-6 text-xs text-gray-500">
-              No active positions. Select Buy long or Buy short above.
-            </div>
-          `;
-        } else {
-          const now = Date.now();
-          holdingListEl.innerHTML = activeTrades
-            .map((trade) => {
-              const remainingSec = Math.max(0, Math.ceil((trade.expiresAt - now) / 1000));
-              const livePrice = getCoinLivePrice(trade.coinId, trade.entryPrice);
-              const evalNow = evaluatePositionOutcome(trade, livePrice);
-              const sideLabel = trade.side === 'LONG' ? 'Buy long' : 'Buy short';
-              const sideColor = trade.side === 'LONG' ? 'text-emerald-400' : 'text-rose-400';
-              const pnlColor = evalNow.isWin ? 'text-emerald-400' : 'text-rose-400';
-              const pnlText = `${evalNow.netPnl >= 0 ? '+' : ''}${formatUsdt(evalNow.netPnl)} USDT`;
-              const statusHint = evalNow.isWin ? 'In Profit' : 'Out of Money';
-
-              return `
-                <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center space-x-2">
-                      <span class="text-xs font-bold ${sideColor}">${sideLabel}</span>
-                      <span class="text-xs font-bold text-white">${trade.symbol}/USDT</span>
-                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#181A20] border border-[#2B313A] text-gray-300 font-semibold">FAST</span>
-                    </div>
-                    <span class="text-xs font-extrabold font-mono ${pnlColor}">${pnlText}</span>
-                  </div>
-
-                  <div class="flex items-center justify-between text-[11px] text-gray-400">
-                    <span>Entry: <strong class="text-gray-200 font-mono">${formatPrice(trade.entryPrice)}</strong></span>
-                    <span>Now: <strong class="font-mono ${pnlColor}">${formatPrice(livePrice)}</strong></span>
-                    <span class="font-bold text-amber-400">${remainingSec}s</span>
-                  </div>
-
-                  <div class="flex items-center justify-between text-[10px] text-gray-400 pt-0.5 border-t border-[#2B313A]/50">
-                    <span>Amt: ${formatUsdt(trade.amount)} USDT • Payout ${(trade.payoutRate * 100).toFixed(0)}%</span>
-                    <span class="font-semibold ${pnlColor}">${statusHint}</span>
-                  </div>
-                </div>
-              `;
-            })
-            .join('');
-        }
+        if (!activeTrades.length) holdingListEl.innerHTML = '<div class="text-center py-6 text-xs text-gray-500">No active positions. Select Buy long or Buy short above.</div>';
+        else { const now = Date.now(); holdingListEl.innerHTML = activeTrades.map((trade) => { const remainingSec = Math.max(0, Math.ceil((trade.expiresAt - now) / 1000)); const livePrice = getCoinLivePrice(trade.coinId, trade.entryPrice); const evalNow = evaluatePositionOutcome(trade, livePrice); const pnlColor = evalNow.isWin ? 'text-emerald-400' : 'text-rose-400'; return '<div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 space-y-1.5"><div class="flex items-center justify-between"><div class="flex items-center space-x-2"><span class="text-xs font-bold ' + (trade.side === 'LONG' ? 'text-emerald-400' : 'text-rose-400') + '">' + (trade.side === 'LONG' ? 'Buy long' : 'Buy short') + '</span><span class="text-xs font-bold text-white">' + trade.symbol + '/USDT</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-[#181A20] border border-[#2B313A] text-gray-300 font-semibold">FAST</span></div><span class="text-xs font-extrabold font-mono ' + pnlColor + '">' + (evalNow.netPnl >= 0 ? '+' : '') + formatUsdt(evalNow.netPnl) + ' USDT</span></div><div class="flex items-center justify-between text-[11px] text-gray-400"><span>Entry: <strong class="text-gray-200 font-mono">' + formatPrice(trade.entryPrice) + '</strong></span><span>Now: <strong class="font-mono ' + pnlColor + '">' + formatPrice(livePrice) + '</strong></span><span class="font-bold text-amber-400">' + remainingSec + 's</span></div><div class="flex items-center justify-between text-[10px] text-gray-400 pt-0.5 border-t border-[#2B313A]/50"><span>Amt: ' + formatUsdt(trade.amount) + ' USDT - Payout ' + (trade.payoutRate * 100).toFixed(0) + '%</span><span class="font-semibold ' + pnlColor + '">' + (evalNow.isWin ? 'In Profit' : 'Out of Money') + '</span></div></div>'; }).join(''); }
       }
-
       if (historyListEl) {
-        if (tradeHistory.length === 0) {
-          historyListEl.innerHTML = `
-            <div class="text-center py-6 text-xs text-gray-500">
-              No completed fast trades in history yet.
-            </div>
-          `;
-        } else {
-          historyListEl.innerHTML = tradeHistory
-            .map((item) => {
-              const isWin = item.status === 'WIN';
-              const sideLabel = item.side === 'LONG' ? 'Buy long' : 'Buy short';
-              const sideColor = item.side === 'LONG' ? 'text-emerald-400' : 'text-rose-400';
-              const pnlColor = isWin ? 'text-emerald-400' : 'text-rose-400';
-              const pnlText = `${item.netPnl >= 0 ? '+' : ''}${formatUsdt(item.netPnl)} USDT`;
-              const settledTime = new Date(item.settledAt).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-              });
-
-              return `
-                <div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center space-x-2">
-                      <span class="text-xs font-bold ${sideColor}">${sideLabel}</span>
-                      <span class="text-xs font-bold text-white">${item.symbol}/USDT</span>
-                      <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${
-                        isWin ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
-                      }">${item.status}</span>
-                    </div>
-                    <span class="text-xs font-extrabold font-mono ${pnlColor}">${pnlText}</span>
-                  </div>
-
-                  <div class="grid grid-cols-2 gap-1 text-[11px] text-gray-400">
-                    <div>Entry: <span class="text-gray-200 font-mono">${formatPrice(item.entryPrice)}</span></div>
-                    <div class="text-right">Settle: <span class="text-gray-200 font-mono">${formatPrice(item.settlementPrice)}</span></div>
-                    <div>Amt: <span class="text-gray-200">${formatUsdt(item.amount)} USDT</span></div>
-                    <div class="text-right">Payout: <span class="text-white font-semibold">${formatUsdt(item.totalPayout)} USDT</span></div>
-                  </div>
-
-                  <div class="flex items-center justify-between text-[10px] text-gray-500 pt-0.5 border-t border-[#2B313A]/50">
-                    <span>Duration: ${item.durationSec}s (${(item.payoutRate * 100).toFixed(0)}%) • Fee: ${formatUsdt(item.fee)}</span>
-                    <span>${settledTime}</span>
-                  </div>
-                </div>
-              `;
-            })
-            .join('');
-        }
+        if (!tradeHistory.length) historyListEl.innerHTML = '<div class="text-center py-6 text-xs text-gray-500">No completed fast trades in history yet.</div>';
+        else historyListEl.innerHTML = tradeHistory.map((item) => { const isWin = item.status === 'WIN'; const pnlColor = isWin ? 'text-emerald-400' : 'text-rose-400'; return '<div class="bg-[#0B0E11] border border-[#2B313A] rounded-xl p-3 space-y-1.5"><div class="flex items-center justify-between"><div class="flex items-center space-x-2"><span class="text-xs font-bold ' + (item.side === 'LONG' ? 'text-emerald-400' : 'text-rose-400') + '">' + (item.side === 'LONG' ? 'Buy long' : 'Buy short') + '</span><span class="text-xs font-bold text-white">' + item.symbol + '/USDT</span><span class="text-[10px] px-1.5 py-0.5 rounded font-bold ' + (isWin ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400') + '">' + item.status + '</span></div><span class="text-xs font-extrabold font-mono ' + pnlColor + '">' + (item.netPnl >= 0 ? '+' : '') + formatUsdt(item.netPnl) + ' USDT</span></div><div class="grid grid-cols-2 gap-1 text-[11px] text-gray-400"><div>Entry: <span class="text-gray-200 font-mono">' + formatPrice(item.entryPrice) + '</span></div><div class="text-right">Settle: <span class="text-gray-200 font-mono">' + formatPrice(item.settlementPrice) + '</span></div><div>Amt: <span class="text-gray-200">' + formatUsdt(item.amount) + ' USDT</span></div><div class="text-right">Payout: <span class="text-white font-semibold">' + formatUsdt(item.totalPayout) + ' USDT</span></div></div></div>'; }).join('');
       }
     }
-
     function processCountdownTick() {
-      const now = Date.now();
-      let settledAny = false;
-      const stillActive = [];
-
+      const now = Date.now(); let settledAny = false; const stillActive = [];
       for (const trade of activeTrades) {
-        if (now >= trade.expiresAt) {
-          const settlementPrice = getCoinLivePrice(trade.coinId, trade.entryPrice);
-          const outcome = evaluatePositionOutcome(trade, settlementPrice);
-
-          if (outcome.isWin && outcome.totalPayout > 0) {
-            setUsdtBalance(getUsdtBalance() + outcome.totalPayout);
-          }
-
-          const historyRecord = {
-            id: trade.id,
-            coinId: trade.coinId,
-            symbol: trade.symbol,
-            side: trade.side,
-            durationSec: trade.durationSec,
-            payoutRate: trade.payoutRate,
-            amount: trade.amount,
-            fee: trade.fee,
-            entryPrice: outcome.entryPrice,
-            settlementPrice: outcome.currentPrice,
-            netPnl: outcome.netPnl,
-            totalPayout: outcome.totalPayout,
-            status: outcome.isWin ? 'WIN' : 'LOSS',
-            createdAt: trade.createdAt,
-            settledAt: new Date().toISOString()
-          };
-
-          tradeHistory.unshift(historyRecord);
-          if (tradeHistory.length > 100) tradeHistory = tradeHistory.slice(0, 100);
-          showSettlementCard(historyRecord);
-          settledAny = true;
-        } else {
-          stillActive.push(trade);
-        }
+        if (now >= trade.expiresAt) { const settlementPrice = getCoinLivePrice(trade.coinId, trade.entryPrice); const outcome = evaluatePositionOutcome(trade, settlementPrice); if (outcome.isWin && outcome.totalPayout > 0) setUsdtBalance(getUsdtBalance() + outcome.totalPayout); const historyRecord = { id: trade.id, coinId: trade.coinId, symbol: trade.symbol, side: trade.side, durationSec: trade.durationSec, payoutRate: trade.payoutRate, amount: trade.amount, fee: trade.fee, entryPrice: outcome.entryPrice, settlementPrice: outcome.currentPrice, netPnl: outcome.netPnl, totalPayout: outcome.totalPayout, status: outcome.isWin ? 'WIN' : 'LOSS', createdAt: trade.createdAt, settledAt: new Date().toISOString() }; tradeHistory.unshift(historyRecord); if (tradeHistory.length > 100) tradeHistory = tradeHistory.slice(0, 100); showSettlementCard(historyRecord); settledAny = true; } else stillActive.push(trade);
       }
-
-      if (settledAny) {
-        activeTrades = stillActive;
-        saveActiveTrades();
-        saveTradeHistory();
-      }
-
+      if (settledAny) { activeTrades = stillActive; saveActiveTrades(); saveTradeHistory(); }
       renderHoldingAndHistory();
     }
-
     function placeFastOrder(side) {
-      showAlert('', 'info');
-      const coin = getSelectedCoin();
-      if (!coin || !Number.isFinite(Number(coin.price)) || Number(coin.price) <= 0) {
-        showAlert('Live market price is still loading. Please wait a moment.', 'error');
-        return;
-      }
-
-      const amount = parseFloat(document.getElementById('order-amount-input')?.value);
-      if (!Number.isFinite(amount) || amount < 10) {
-        showAlert('Minimum order amount is 10 USDT.', 'error');
-        return;
-      }
-
-      const durSelect = document.getElementById('duration-select');
-      const durationSec = Number(durSelect?.value || 120);
-      const payoutRate = Number(durSelect?.options[durSelect.selectedIndex]?.dataset?.rate || 0.7);
-      const fee = Number((amount * FEE_RATE).toFixed(4));
-      const totalRequired = Number((amount + fee).toFixed(4));
-      const available = getUsdtBalance();
-
-      if (available < totalRequired) {
-        showAlert(
-          `Insufficient USDT balance. Required ${formatUsdt(totalRequired)} USDT (incl. ${formatUsdt(fee)} fee), available ${formatUsdt(available)} USDT.`,
-          'error'
-        );
-        return;
-      }
-
-      // Deduct stake + 0.3% fee immediately
+      showAlert('', 'info'); const coin = getSelectedCoin(); if (!coin || !Number.isFinite(Number(coin.price)) || Number(coin.price) <= 0) { showAlert('Live market price is still loading. Please wait a moment.', 'error'); return; }
+      const amount = parseFloat(document.getElementById('order-amount-input')?.value); if (!Number.isFinite(amount) || amount < 10) { showAlert('Minimum order amount is 10 USDT.', 'error'); return; }
+      const durSelect = document.getElementById('duration-select'); const durationSec = Number(durSelect?.value || 120); const payoutRate = Number(durSelect?.options[durSelect.selectedIndex]?.dataset?.rate || 0.7); const fee = Number((amount * FEE_RATE).toFixed(4)); const totalRequired = Number((amount + fee).toFixed(4)); const available = getUsdtBalance();
+      if (available < totalRequired) { showAlert('Insufficient USDT balance. Required ' + formatUsdt(totalRequired) + ' USDT, available ' + formatUsdt(available) + ' USDT.', 'error'); return; }
       setUsdtBalance(available - totalRequired);
-
       const now = Date.now();
-      const newOrder = {
-        id: `FT-${now}-${Math.floor(Math.random() * 1000)}`,
-        coinId: coin.id,
-        symbol: coin.symbol,
-        side, // 'LONG' or 'SHORT'
-        durationSec,
-        payoutRate,
-        amount,
-        fee,
-        entryPrice: Number(coin.price),
-        createdAt: new Date(now).toISOString(),
-        expiresAt: now + durationSec * 1000
-      };
-
-      activeTrades.unshift(newOrder);
-      saveActiveTrades();
-      switchBottomTab('holding');
-      renderHoldingAndHistory();
-
-      showAlert(
-        `${side === 'LONG' ? 'Buy long' : 'Buy short'} ${coin.symbol}/USDT opened at ${formatPrice(
-          newOrder.entryPrice
-        )} for ${durationSec}s.`,
-        'success'
-      );
+      activeTrades.unshift({ id: 'FT-' + now + '-' + Math.floor(Math.random() * 1000), coinId: coin.id, symbol: coin.symbol, side, durationSec, payoutRate, amount, fee, entryPrice: Number(coin.price), createdAt: new Date(now).toISOString(), expiresAt: now + durationSec * 1000 });
+      saveActiveTrades(); switchBottomTab('holding'); renderHoldingAndHistory();
+      showAlert((side === 'LONG' ? 'Buy long' : 'Buy short') + ' ' + coin.symbol + '/USDT opened at ' + formatPrice(coin.price) + ' for ' + durationSec + 's.', 'success');
     }
-
-    function switchBottomTab(tab) {
-      activeBottomTab = tab === 'history' ? 'history' : 'holding';
-      const holdBtn = document.getElementById('tab-holding-btn');
-      const histBtn = document.getElementById('tab-history-btn');
-      const holdList = document.getElementById('holding-list');
-      const histList = document.getElementById('history-list');
-      const clearBtn = document.getElementById('clear-history-btn');
-
-      if (activeBottomTab === 'holding') {
-        holdBtn.className = 'text-emerald-400 border-b-2 border-emerald-400 pb-1 -mb-2.5 transition';
-        histBtn.className = 'text-gray-400 hover:text-white pb-1 -mb-2.5 transition';
-        holdList?.classList.remove('hidden');
-        histList?.classList.add('hidden');
-        clearBtn?.classList.add('hidden');
-      } else {
-        histBtn.className = 'text-emerald-400 border-b-2 border-emerald-400 pb-1 -mb-2.5 transition';
-        holdBtn.className = 'text-gray-400 hover:text-white pb-1 -mb-2.5 transition';
-        histList?.classList.remove('hidden');
-        holdList?.classList.add('hidden');
-        clearBtn?.classList.toggle('hidden', tradeHistory.length === 0);
-      }
-    }
-
-    async function fetchLivePrices() {
-      const badge = document.getElementById('live-feed-badge');
-      try {
-        const res = await fetch('/api/market/prices', { cache: 'no-store' });
-        const json = await res.json();
-        const list = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
-        if (!res.ok || list.length === 0) throw new Error('No live prices');
-
-        const firstLoad = marketCoins.length === 0;
-        marketCoins = list;
-
-        if (firstLoad) {
-          populatePairSelect();
-        } else {
-          renderSelectedPairHeader();
-        }
-
-        if (badge) {
-          badge.textContent = 'LIVE';
-          badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold';
-        }
-      } catch {
-        if (badge) {
-          badge.textContent = 'RECONNECTING';
-          badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 font-semibold';
-        }
-      }
-    }
-
-    async function hydrateBalanceFromServer() {
-      const user = getSessionUser();
-      if (!user?.accountId && !user?.id && !user?.email) {
-        renderUsdtBalance();
-        return;
-      }
-      try {
-        const q = new URLSearchParams({
-          accountId: user.accountId || user.id || '',
-          email: user.email || ''
-        });
-        const res = await fetch(`/api/account/assets?${q.toString()}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (res.ok && data?.ok && data?.holdings) {
-          const local = loadWalletHoldings();
-          const merged = { ...data.holdings, ...local };
-          localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(merged));
-        }
-      } catch {
-        // Fallback to localStorage
-      }
-      renderUsdtBalance();
-    }
-
+    function switchBottomTab(tab) { activeBottomTab = tab === 'history' ? 'history' : 'holding'; document.getElementById('tab-holding-btn').className = activeBottomTab === 'holding' ? 'text-emerald-400 border-b-2 border-emerald-400 pb-1 -mb-2.5 transition' : 'text-gray-400 hover:text-white pb-1 -mb-2.5 transition'; document.getElementById('tab-history-btn').className = activeBottomTab === 'history' ? 'text-emerald-400 border-b-2 border-emerald-400 pb-1 -mb-2.5 transition' : 'text-gray-400 hover:text-white pb-1 -mb-2.5 transition'; document.getElementById('holding-list')?.classList.toggle('hidden', activeBottomTab !== 'holding'); document.getElementById('history-list')?.classList.toggle('hidden', activeBottomTab !== 'history'); document.getElementById('clear-history-btn')?.classList.toggle('hidden', activeBottomTab !== 'history' || tradeHistory.length === 0); }
+    async function fetchLivePrices() { const badge = document.getElementById('live-feed-badge'); try { const res = await fetch('/api/market/prices', { cache: 'no-store' }); const json = await res.json(); const list = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : []; if (!res.ok || !list.length) throw new Error('No live prices'); const firstLoad = marketCoins.length === 0; marketCoins = list; if (firstLoad) populatePairSelect(); else renderSelectedPairHeader(); if (badge) { badge.textContent = 'LIVE'; badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'; } } catch { if (badge) { badge.textContent = 'RECONNECTING'; badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 font-semibold'; } } }
+    async function hydrateBalanceFromServer() { const user = getSessionUser(); if (!user?.accountId && !user?.id && !user?.email) { renderUsdtBalance(); return; } try { const res = await fetch('/api/account/assets?' + new URLSearchParams({ accountId: user.accountId || user.id || '', email: user.email || '' }).toString(), { cache: 'no-store' }); const data = await res.json(); if (res.ok && data?.ok && data?.holdings) { localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify({ ...data.holdings, ...loadWalletHoldings() })); } } catch {} renderUsdtBalance(); }
     document.addEventListener('DOMContentLoaded', async () => {
-      activeTrades = loadActiveTrades();
-      tradeHistory = loadTradeHistory();
-
+      activeTrades = loadActiveTrades(); tradeHistory = loadTradeHistory();
       const params = new URLSearchParams(window.location.search);
-      const qCoin = (params.get('coin') || '').trim().toLowerCase();
-      if (qCoin) selectedCoinId = qCoin;
-
-      document.getElementById('trade-pair-select')?.addEventListener('change', (e) => {
-        selectedCoinId = e.target.value;
-        renderSelectedPairHeader();
-      });
-
+      const qPair = (params.get('pair') || params.get('coin') || '').trim().toLowerCase();
+      if (qPair) selectedCoinId = qPair;
+      document.getElementById('trade-pair-select')?.addEventListener('change', (e) => { selectedCoinId = e.target.value; renderSelectedPairHeader(); });
       document.getElementById('duration-select')?.addEventListener('change', updateFeeAndProfitPreview);
       document.getElementById('order-amount-input')?.addEventListener('input', updateFeeAndProfitPreview);
-
-      document.getElementById('max-amount-btn')?.addEventListener('click', () => {
-        const avail = getUsdtBalance();
-        const maxStake = Math.max(0, Math.floor((avail / (1 + FEE_RATE)) * 100) / 100);
-        const input = document.getElementById('order-amount-input');
-        if (input) {
-          input.value = maxStake > 0 ? String(maxStake) : '';
-          updateFeeAndProfitPreview();
-        }
-      });
-
+      document.getElementById('max-amount-btn')?.addEventListener('click', () => { const avail = getUsdtBalance(); const maxStake = Math.max(0, Math.floor((avail / (1 + FEE_RATE)) * 100) / 100); if (document.getElementById('order-amount-input')) { document.getElementById('order-amount-input').value = maxStake > 0 ? String(maxStake) : ''; updateFeeAndProfitPreview(); } });
       document.getElementById('buy-long-btn')?.addEventListener('click', () => placeFastOrder('LONG'));
       document.getElementById('buy-short-btn')?.addEventListener('click', () => placeFastOrder('SHORT'));
-
       document.getElementById('tab-holding-btn')?.addEventListener('click', () => switchBottomTab('holding'));
       document.getElementById('tab-history-btn')?.addEventListener('click', () => switchBottomTab('history'));
-
-      document.getElementById('close-result-btn')?.addEventListener('click', () => {
-        document.getElementById('settlement-result-card')?.classList.add('hidden');
-      });
-
-      document.getElementById('clear-history-btn')?.addEventListener('click', () => {
-        tradeHistory = [];
-        saveTradeHistory();
-        renderHoldingAndHistory();
-      });
-
-      document.querySelectorAll('.mode-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.mode-tab-btn').forEach((b) => {
-            b.className = 'mode-tab-btn py-1.5 rounded-lg text-gray-400 hover:text-white transition';
-          });
-          btn.className = 'mode-tab-btn py-1.5 rounded-lg bg-blue-600 text-white transition';
-        });
-      });
-
-      await hydrateBalanceFromServer();
-      updateFeeAndProfitPreview();
-      await fetchLivePrices();
-      processCountdownTick();
-
-      setInterval(fetchLivePrices, 5000);
-      setInterval(processCountdownTick, 1000);
+      document.getElementById('close-result-btn')?.addEventListener('click', () => document.getElementById('settlement-result-card')?.classList.add('hidden'));
+      document.getElementById('clear-history-btn')?.addEventListener('click', () => { tradeHistory = []; saveTradeHistory(); renderHoldingAndHistory(); });
+      document.querySelectorAll('.mode-tab-btn').forEach((btn) => btn.addEventListener('click', () => { document.querySelectorAll('.mode-tab-btn').forEach((b) => { b.className = 'mode-tab-btn py-1.5 rounded-lg text-gray-400 hover:text-white transition'; }); btn.className = 'mode-tab-btn py-1.5 rounded-lg bg-blue-600 text-white transition'; }));
+      await hydrateBalanceFromServer(); updateFeeAndProfitPreview(); await fetchLivePrices(); processCountdownTick();
+      setInterval(fetchLivePrices, 5000); setInterval(processCountdownTick, 1000);
     });
   </script>
 </body>
 </html>
-
