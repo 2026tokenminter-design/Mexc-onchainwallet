@@ -30,6 +30,7 @@ const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'users.json');
 const PRIMARY_HOST = (process.env.PRIMARY_HOST || 'mexc-onchainwallet.com').toLowerCase();
 const ENFORCE_DOMAIN = process.env.ENFORCE_DOMAIN === 'true';
+const STRICT_RESEND_TEMPLATES = process.env.RESEND_STRICT_TEMPLATES === 'true';
 
 const config = {
   textbeeApiKey: String(process.env.TEXTBEE_API_KEY || '').trim(),
@@ -44,10 +45,10 @@ const config = {
     String(process.env.RESEND_SUPPORT_FROM || process.env.RESEND_SUPPORT_EMAIL || '').trim() ||
     'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
   resendTemplates: {
-    welcomeVerify: String(process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify').trim(),
-    kycPending: String(process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending').trim(),
-    kycApproved: String(process.env.RESEND_TEMPLATE_KYC_APPROVED || 'kyc-approved').trim(),
-    kycRejected: String(process.env.RESEND_TEMPLATE_KYC_REJECTED || 'kyc-rejected').trim(),
+    welcomeVerify: String(process.env.RESEND_TEMPLATE_WELCOME_VERIFY || '').trim(),
+    kycPending: String(process.env.RESEND_TEMPLATE_KYC_PENDING || '').trim(),
+    kycApproved: String(process.env.RESEND_TEMPLATE_KYC_APPROVED || '').trim(),
+    kycRejected: String(process.env.RESEND_TEMPLATE_KYC_REJECTED || '').trim(),
     supportAlert: String(process.env.RESEND_TEMPLATE_SUPPORT_ALERT || '').trim()
   },
   adminPanelToken: String(process.env.ADMIN_PANEL_TOKEN || process.env.ADMIN_API_KEY || '').trim(),
@@ -494,7 +495,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timeoutId);
   }
 }
 
@@ -813,6 +814,45 @@ app.use((req, res, next) => {
   next();
 });
 
+function sanitizeResendVariables(variables = {}) {
+  const reservedKeys = new Set(['EMAIL', 'FIRST_NAME', 'LAST_NAME', 'UNSUBSCRIBE_URL', 'RESEND_UNSUBSCRIBE_URL']);
+  const cleaned = {};
+  for (const [key, val] of Object.entries(variables || {})) {
+    const cleanKey = String(key || '').trim();
+    if (!cleanKey || reservedKeys.has(cleanKey.toUpperCase())) continue;
+    if (val !== undefined && val !== null) {
+      cleaned[cleanKey] = val;
+    }
+  }
+  return cleaned;
+}
+
+async function postResendEmail(payload) {
+  const response = await fetchWithTimeout(
+    'https://api.resend.com/emails',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.resendApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    },
+    10000
+  );
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = data?.message || data?.error || `Resend email failed (${response.status})`;
+    const err = new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    err.statusCode = response.status;
+    err.resendDetail = data;
+    throw err;
+  }
+
+  return data;
+}
+
 async function sendResendTemplateEmail({
   toEmail,
   templateKey,
@@ -839,44 +879,41 @@ async function sendResendTemplateEmail({
     throw new Error('RESEND_FROM_EMAIL is missing');
   }
 
-  const bodyPayload = resolvedTemplateId
-    ? {
+  const htmlContent = fallbackHtml || '<p>MEXC-Onchain Notification</p>';
+  const textContent = fallbackText || 'MEXC-Onchain Notification';
+
+  if (resolvedTemplateId) {
+    try {
+      const templatePayload = {
         from: sender,
         to: [recipient],
         ...(subject ? { subject } : {}),
         template: {
           id: resolvedTemplateId,
-          variables
+          variables: sanitizeResendVariables(variables)
         }
-      }
-    : {
-        from: sender,
-        to: [recipient],
-        subject: subject || 'MEXC-Onchain Notification',
-        html: fallbackHtml || '<p>MEXC-Onchain Notification</p>',
-        ...(fallbackText ? { text: fallbackText } : {})
       };
-
-  const response = await fetchWithTimeout(
-    'https://api.resend.com/emails',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.resendApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(bodyPayload)
-    },
-    8000
-  );
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const detail = data?.message || data?.error || `Resend email failed (${response.status})`;
-    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      const data = await postResendEmail(templatePayload);
+      return { ok: true, id: data?.id || null, templateId: resolvedTemplateId };
+    } catch (templateErr) {
+      if (STRICT_RESEND_TEMPLATES) {
+        throw templateErr;
+      }
+      console.warn(
+        `[Resend Template Fallback] Template "${resolvedTemplateId}" failed (${templateErr.message}). Falling back to direct HTML send.`
+      );
+    }
   }
 
-  return { ok: true, id: data?.id || null, templateId: resolvedTemplateId || null };
+  const fallbackPayload = {
+    from: sender,
+    to: [recipient],
+    subject: subject || 'MEXC-Onchain Notification',
+    html: htmlContent,
+    text: textContent
+  };
+  const data = await postResendEmail(fallbackPayload);
+  return { ok: true, id: data?.id || null, templateId: null };
 }
 
 function buildUserTemplateVariables(user, extra = {}) {
@@ -894,8 +931,8 @@ function buildUserTemplateVariables(user, extra = {}) {
     USER_NAME: displayName,
     account_id: acctStr,
     ACCOUNT_ID: acctStr,
-    email,
-    EMAIL: email,
+    user_email: email,
+    USER_EMAIL: email,
     reject_reason: reasonStr,
     REJECT_REASON: reasonStr
   };
