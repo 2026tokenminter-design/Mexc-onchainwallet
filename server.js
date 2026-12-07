@@ -2136,17 +2136,23 @@ app.get('/api/market/overview', async (req, res) => {
     const cached = getCachedMarket('overview');
     if (cached) return res.json(cached);
 
-    const cgKey = process.env.COINGECKO_API_KEY || process.env.CG_API_KEY || config.coingeckoApiKey || '';
-    const avKey = process.env.ALPHA_VANTAGE_KEY || config.alphaVantageKey || '';
+    const cgKey = String(process.env.COINGECKO_API_KEY || process.env.CG_API_KEY || (typeof config !== 'undefined' && config.coingeckoApiKey) || '').trim().replace(/^["']|["']$/g, '');
+    const avKey = String(process.env.ALPHA_VANTAGE_KEY || (typeof config !== 'undefined' && config.alphaVantageKey) || '').trim().replace(/^["']|["']$/g, '');
     const headers = { Accept: 'application/json' };
     if (cgKey) {
-      headers['x-cg-demo-api-key'] = cgKey;
-      headers['x-cg-pro-api-key'] = cgKey;
+      if (cgKey.startsWith('CG-')) {
+        headers['x-cg-demo-api-key'] = cgKey;
+      } else {
+        headers['x-cg-pro-api-key'] = cgKey;
+      }
     }
 
     const ids = 'bitcoin,ethereum,solana,binancecoin';
     const cgUrl = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=10&page=1&sparkline=false&price_change_percentage=24h`;
-    const cgRes = await fetchWithTimeout(cgUrl, { headers }, 8000);
+    let cgRes = await fetchWithTimeout(cgUrl, { headers }, 8000);
+    if ((cgRes.status === 400 || cgRes.status === 401 || cgRes.status === 403) && cgKey) {
+      cgRes = await fetchWithTimeout(cgUrl, { headers: { Accept: 'application/json' } }, 8000);
+    }
     if (!cgRes.ok) {
       const errBody = await cgRes.text().catch(() => '');
       return res.status(cgRes.status).json({
