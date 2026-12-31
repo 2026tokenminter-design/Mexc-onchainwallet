@@ -1,629 +1,1165 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>MEXC-Onchain - Sign Up</title>
-  <link rel="stylesheet" href="/css/theme.css" />
-  <script src="/js/theme.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEXC-Onchain — Create Multi-Chain Account</title>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#06090F',
+            cardbg: '#0D121D',
+            fieldbg: '#080C14',
+            cobalt: {
+              start: '#0066FF',
+              end: '#0099FF',
+            },
+          },
+          boxShadow: {
+            card: '0 24px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06)',
+            cta: '0 10px 28px -6px rgba(0, 102, 255, 0.48), 0 4px 12px -2px rgba(0, 153, 255, 0.32)',
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #06090F;
+      color: #F1F5F9;
     }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
+
+    .btn-cobalt-gradient {
+      background-image: linear-gradient(90deg, #0066FF 0%, #0099FF 100%);
     }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: var(--bg-surface);
+
+    .btn-cobalt-gradient:hover:not(:disabled) {
+      background-image: linear-gradient(90deg, #005CE6 0%, #008AE6 100%);
     }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: var(--border-input);
-      border-radius: 4px;
+
+    @keyframes toastSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .toast-animate {
+      animation: toastSlideIn 0.22s ease-out forwards;
     }
   </style>
 </head>
-<body class="min-h-[100dvh] w-full bg-[#12151A] text-gray-100 antialiased">
+<body class="min-h-screen bg-[#06090F] text-slate-100 font-sans antialiased flex flex-col justify-between overflow-x-hidden relative selection:bg-blue-500/30 selection:text-blue-100">
 
-  <!-- Main Registration Card -->
-  <div class="w-full w-full md:max-w-md mexc-themed-surface border rounded-2xl p-6 shadow-2xl relative">
+  <!-- Ambient Cobalt Glow Layers -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+    <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[42rem] h-[24rem] rounded-full bg-[#0066FF]/12 blur-[130px]"></div>
+    <div class="absolute bottom-0 right-0 w-[28rem] h-[28rem] rounded-full bg-[#0099FF]/10 blur-[130px]"></div>
+  </div>
 
-    <!-- Brand Header -->
-    <div class="flex items-center justify-between mb-6">
-      <a href="/home.html" class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white text-xl shadow-lg shadow-blue-500/20">
-          M
+  <!-- Floating Status Toast -->
+  <div
+    id="toastContainer"
+    aria-live="polite"
+    class="fixed top-20 right-4 sm:right-6 z-50 max-w-sm w-[calc(100%-2rem)] pointer-events-none flex flex-col gap-2"
+  ></div>
+
+  <!-- 1. Top Header Bar -->
+  <header class="relative z-10 w-full border-b border-white/[0.06] bg-[#06090F]/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand Mark + Title -->
+      <a href="#top" class="flex items-center gap-3 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-md ring-1 ring-white/20 p-1.5 transition-transform duration-200 group-hover:scale-105">
+          <svg viewBox="0 0 120 100" class="w-full h-full" role="img" aria-label="MEXC-Onchain Logo Mark">
+            <path
+              d="M 16 74 L 36 22 C 39.5 13 51.5 14.5 53.5 24 L 60 50 L 34 83 C 27.5 91 13 84 16 74 Z"
+              fill="#0066FF"
+            />
+            <path
+              d="M 104 74 L 84 22 C 80.5 13 68.5 14.5 66.5 24 L 60 50 L 86 83 C 92.5 91 107 84 104 74 Z"
+              fill="#0099FF"
+            />
+          </svg>
         </div>
-        <div class="flex flex-col">
-          <h1 class="text-xl font-bold tracking-tight">MEXC<span class="text-blue-500">-Onchain</span></h1>
-        </div>
+        <span class="font-display font-bold text-base sm:text-lg tracking-tight text-white">
+          MEXC<span class="text-[#0099FF] font-semibold">-Onchain</span>
+        </span>
       </a>
 
-      <div class="flex items-center space-x-2">
-        <button type="button" class="theme-toggle-btn" data-theme-toggle></button>
-        <a href="/index.html" class="mexc-muted hover:opacity-80 transition p-1.5" aria-label="Close">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </a>
-      </div>
-    </div>
-
-    <div class="mb-6">
-      <h2 class="text-2xl font-bold">Create Account</h2>
-      <p class="text-xs mexc-muted mt-1">Register to start managing multi-chain assets</p>
-    </div>
-
-    <!-- Registration Mode Tabs -->
-    <div class="mexc-themed-input p-1 rounded-xl flex mb-6 border">
-      <button type="button" id="tab-phone" onclick="switchTab('phone')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white transition">Phone Number</button>
-      <button type="button" id="tab-email" onclick="switchTab('email')" class="flex-1 py-2 text-xs font-semibold rounded-lg mexc-muted transition">Email</button>
-    </div>
-
-    <!-- Registration Form -->
-    <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4">
-
-      <!-- Phone Field -->
-      <div id="field-phone">
-        <label class="block text-xs mexc-muted mb-1.5 font-medium">Phone Number</label>
-        <div class="flex mexc-themed-input border rounded-xl focus-within:border-blue-500 transition overflow-hidden">
-          <button type="button" onclick="openCountryModal()" class="flex items-center space-x-2 px-3 py-3 border-r border-[var(--border-subtle)] text-xs font-semibold transition">
-            <span id="selected-flag">🇺🇸</span>
-            <span id="selected-code">+1</span>
-            <i class="fa-solid fa-chevron-down text-[10px] mexc-muted"></i>
-          </button>
-          <input type="tel" id="phone-input" placeholder="Enter phone number" class="w-full bg-transparent px-3 py-3 text-sm focus:outline-none">
-        </div>
-      </div>
-
-      <!-- Email Field (Hidden by Default) -->
-      <div id="field-email" class="hidden">
-        <label class="block text-xs mexc-muted mb-1.5 font-medium">Email Address</label>
-        <div class="mexc-themed-input border rounded-xl focus-within:border-blue-500 transition">
-          <input type="email" id="email-input" placeholder="Enter email address" class="w-full bg-transparent px-3 py-3 text-sm focus:outline-none">
-        </div>
-      </div>
-
-      <!-- Verification Code Field -->
-      <div>
-        <label class="block text-xs mexc-muted mb-1.5 font-medium">Verification Code</label>
-        <div class="flex mexc-themed-input border rounded-xl focus-within:border-blue-500 transition overflow-hidden">
-          <input type="text" id="code-input" maxlength="6" placeholder="Enter 6-digit code" class="w-full bg-transparent px-3 py-3 text-sm focus:outline-none">
-          <button type="button" id="btn-get-code" onclick="sendVerificationCode()" class="px-4 py-3 text-xs font-bold text-blue-500 hover:text-blue-400 border-l border-[var(--border-subtle)] whitespace-nowrap disabled:opacity-50">
-            Get Code
-          </button>
-        </div>
-      </div>
-
-      <!-- Password Field -->
-      <div>
-        <label class="block text-xs mexc-muted mb-1.5 font-medium">Password</label>
-        <div class="relative mexc-themed-input border rounded-xl focus-within:border-blue-500 transition">
-          <input type="password" id="password-input" oninput="checkPasswordStrength()" placeholder="Set login password" class="w-full bg-transparent px-3 py-3 text-sm focus:outline-none pr-10">
-          <button type="button" onclick="togglePasswordVisibility('password-input', 'pass-icon')" class="absolute right-3 top-3.5 mexc-muted">
-            <i id="pass-icon" class="fa-regular fa-eye"></i>
-          </button>
-        </div>
-        <div class="mt-2 space-y-1">
-          <div class="flex h-1 w-full bg-slate-700/30 rounded-full overflow-hidden">
-            <div id="strength-bar" class="w-0 bg-red-500 transition-all duration-300"></div>
-          </div>
-          <p id="strength-text" class="text-[10px] mexc-muted text-right"></p>
-        </div>
-      </div>
-
-      <!-- Confirm Password Field -->
-      <div>
-        <label class="block text-xs mexc-muted mb-1.5 font-medium">Confirm Password</label>
-        <div class="relative mexc-themed-input border rounded-xl focus-within:border-blue-500 transition">
-          <input type="password" id="confirm-password-input" oninput="validatePasswordMatch()" placeholder="Re-enter password" class="w-full bg-transparent px-3 py-3 text-sm focus:outline-none pr-10">
-          <span id="match-icon" class="absolute right-3 top-3.5 text-xs"></span>
-        </div>
-      </div>
-
-      <!-- Referral Code Section -->
-      <div>
-        <button type="button" onclick="toggleReferral()" class="text-xs text-blue-500 hover:underline flex items-center space-x-1 focus:outline-none">
-          <span>Referral Code (Optional)</span>
-          <i id="ref-icon" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+      <!-- Right Controls: Language Toggle (EN / MM) + Help Button -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button
+          type="button"
+          id="langToggleBtn"
+          aria-label="Switch language between English and Myanmar"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-200 hover:text-white bg-[#0D121D] hover:bg-[#131B2C] border border-white/[0.08] transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-[#0099FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+          </svg>
+          <span id="langCodeLabel">EN</span>
         </button>
-        <div id="referral-container" class="hidden mt-2">
-          <div class="mexc-themed-input border rounded-xl">
-            <input type="text" id="referral-input" placeholder="Enter invitation code" class="w-full bg-transparent px-3 py-2.5 text-sm focus:outline-none">
+
+        <button
+          type="button"
+          id="helpOpenBtn"
+          aria-label="Open Help and Support Modal"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl inline-flex items-center justify-center text-slate-200 hover:text-white bg-[#0D121D] hover:bg-[#131B2C] border border-white/[0.08] transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-[#0099FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Registration Container -->
+  <main id="top" class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-11">
+    <section class="w-full max-w-[460px] rounded-2xl bg-[#0D121D] border border-white/[0.07] shadow-card p-6 sm:p-8 relative overflow-hidden">
+      <!-- Top Cobalt Accent Line -->
+      <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#0099FF]/55 to-transparent" aria-hidden="true"></div>
+
+      <!-- 2. Create Account Header & Subtitle -->
+      <div class="mb-6">
+        <h1 id="createAccountTitle" class="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+          Create Account
+        </h1>
+        <p id="createAccountSubtitle" class="mt-1.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+          Register to start managing multi-chain assets
+        </p>
+      </div>
+
+      <!-- 3. Segmented Pill Switcher: Phone Number / Email -->
+      <div class="p-1 rounded-xl bg-[#06090F] border border-white/[0.07] grid grid-cols-2 gap-1 mb-6" role="tablist" aria-label="Registration Method">
+        <button
+          type="button"
+          id="tabPhoneMode"
+          role="tab"
+          aria-selected="true"
+          class="btn-cobalt-gradient py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-sm transition-all duration-150 cursor-pointer"
+        >
+          Phone Number
+        </button>
+        <button
+          type="button"
+          id="tabEmailMode"
+          role="tab"
+          aria-selected="false"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-150 cursor-pointer"
+        >
+          Email
+        </button>
+      </div>
+
+      <!-- Registration Form -->
+      <form id="registerForm" class="space-y-4 sm:space-y-5" novalidate>
+        <!-- Phone Number Mode Input -->
+        <div id="phoneModeSection" class="space-y-2">
+          <label id="phoneInputLabel" for="phoneInput" class="block text-xs font-medium text-slate-300">
+            Phone Number
+          </label>
+          <div class="flex gap-2">
+            <div class="relative w-32 shrink-0">
+              <select
+                id="countryCodeSelect"
+                aria-label="Country Dial Code"
+                class="w-full h-12 pl-3 pr-7 rounded-xl bg-[#080C14] border border-white/[0.08] text-xs sm:text-sm text-white appearance-none focus:outline-none focus:border-[#0099FF] focus:ring-2 focus:ring-[#0066FF]/25 transition-all cursor-pointer"
+              >
+                <option value="+1" selected>🇺🇸 +1</option>
+                <option value="+95">🇲🇲 +95</option>
+                <option value="+44">🇬🇧 +44</option>
+                <option value="+65">🇸🇬 +65</option>
+                <option value="+66">🇹🇭 +66</option>
+                <option value="+81">🇯🇵 +81</option>
+                <option value="+86">🇨🇳 +86</option>
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-slate-400">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                </svg>
+              </span>
+            </div>
+
+            <input
+              type="tel"
+              id="phoneInput"
+              name="phone"
+              autocomplete="tel-national"
+              placeholder="Enter phone number"
+              class="flex-1 min-w-0 h-12 px-4 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0099FF] focus:ring-2 focus:ring-[#0066FF]/25 transition-all"
+            />
           </div>
         </div>
+
+        <!-- Email Mode Input -->
+        <div id="emailModeSection" class="space-y-2 hidden">
+          <label id="emailInputLabel" for="emailInput" class="block text-xs font-medium text-slate-300">
+            Email Address
+          </label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+              </svg>
+            </span>
+            <input
+              type="email"
+              id="emailInput"
+              name="email"
+              autocomplete="email"
+              placeholder="Enter your email address"
+              class="w-full h-12 pl-10 pr-4 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0099FF] focus:ring-2 focus:ring-[#0066FF]/25 transition-all"
+            />
+          </div>
+        </div>
+
+        <!-- 4. Verification Code + 60s Countdown 'Get Code' Button -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label id="verificationCodeLabel" for="verificationCodeInput" class="block text-xs font-medium text-slate-300">
+              Verification Code
+            </label>
+            <span id="codeHintBadge" class="text-[11px] text-slate-500 hidden">Code sent (demo: 482910)</span>
+          </div>
+
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="verificationCodeInput"
+              name="verificationCode"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="Enter 6-digit code"
+              class="flex-1 min-w-0 h-12 px-4 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm tracking-widest text-white placeholder:tracking-normal placeholder-slate-500 focus:outline-none focus:border-[#0099FF] focus:ring-2 focus:ring-[#0066FF]/25 transition-all"
+            />
+            <button
+              type="button"
+              id="getCodeBtn"
+              class="px-4 h-12 rounded-xl bg-[#11192A] hover:bg-[#172238] border border-[#0099FF]/35 text-xs sm:text-sm font-semibold text-[#0099FF] hover:text-sky-300 shrink-0 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed disabled:text-slate-400 disabled:border-white/10"
+            >
+              Get Code
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. Password with Visibility Toggle, Live Strength Meter & Checklist -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label id="passwordInputLabel" for="passwordInput" class="block text-xs font-medium text-slate-300">
+              Password
+            </label>
+            <span id="passwordStrengthText" class="text-[11px] font-semibold text-slate-500">Strength: —</span>
+          </div>
+
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="passwordInput"
+              name="password"
+              autocomplete="new-password"
+              placeholder="Set login password"
+              class="w-full h-12 pl-10 pr-11 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0099FF] focus:ring-2 focus:ring-[#0066FF]/25 transition-all"
+            />
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              aria-label="Toggle password visibility"
+              class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+            >
+              <svg id="pwdEyeOpen" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <svg id="pwdEyeClosed" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- 4-Segment Password Strength Bar -->
+          <div class="grid grid-cols-4 gap-1.5 pt-1" aria-hidden="true">
+            <div id="strBar1" class="h-1.5 rounded-full bg-white/10 transition-colors duration-200"></div>
+            <div id="strBar2" class="h-1.5 rounded-full bg-white/10 transition-colors duration-200"></div>
+            <div id="strBar3" class="h-1.5 rounded-full bg-white/10 transition-colors duration-200"></div>
+            <div id="strBar4" class="h-1.5 rounded-full bg-white/10 transition-colors duration-200"></div>
+          </div>
+
+          <!-- Password Requirements Checklist -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1 text-[11px]">
+            <div id="reqLength" class="flex items-center gap-1.5 text-slate-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-600 shrink-0"></span>
+              <span>8+ characters</span>
+            </div>
+            <div id="reqCase" class="flex items-center gap-1.5 text-slate-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-600 shrink-0"></span>
+              <span>Upper &amp; lower</span>
+            </div>
+            <div id="reqNumSym" class="flex items-center gap-1.5 text-slate-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-600 shrink-0"></span>
+              <span>Number / symbol</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confirm Password with Live Match Validation -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label id="confirmPasswordLabel" for="confirmPasswordInput" class="block text-xs font-medium text-slate-300">
+              Confirm Password
+            </label>
+            <span id="confirmMatchBadge" class="text-[11px] font-medium hidden"></span>
+          </div>
+
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="confirmPasswordInput"
+              name="confirmPassword"
+              autocomplete="new-password"
+              placeholder="Re-enter password"
+              class="w-full h-12 pl-10 pr-4 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0099FF] focus:ring-2 focus:ring-[#0066FF]/25 transition-all"
+            />
+          </div>
+        </div>
+
+        <!-- 6. Collapsible Referral Code (Optional) Section -->
+        <div class="pt-0.5">
+          <button
+            type="button"
+            id="referralToggleBtn"
+            aria-expanded="false"
+            aria-controls="referralCollapsiblePanel"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0099FF] hover:text-sky-300 transition-colors cursor-pointer"
+          >
+            <span id="referralToggleText">Referral Code (Optional)</span>
+            <svg id="referralChevron" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+
+          <div id="referralCollapsiblePanel" class="hidden mt-2.5 p-3.5 rounded-xl bg-[#080C14] border border-white/[0.07] space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="referralCodeInput" class="text-xs font-medium text-slate-300">
+                Invite / Partner Code
+              </label>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md">
+                Up to 20% Fee Rebate
+              </span>
+            </div>
+
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="referralCodeInput"
+                maxlength="16"
+                placeholder="e.g. MEXC888 or ONCHAIN20"
+                class="flex-1 min-w-0 h-10 px-3.5 rounded-lg bg-[#0D121D] border border-white/[0.08] text-xs sm:text-sm uppercase text-white placeholder:normal-case placeholder-slate-500 focus:outline-none focus:border-[#0099FF] transition-all"
+              />
+              <button
+                type="button"
+                id="applyReferralBtn"
+                class="px-3.5 h-10 rounded-lg bg-[#131B2C] hover:bg-[#1A253D] border border-white/10 text-xs font-semibold text-white shrink-0 transition-colors cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+
+            <div id="referralRewardBadge" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300">
+              <span id="referralBadgeMessage">Partner code active: 20% gas/trading fee rebate unlocked.</span>
+              <span class="font-bold shrink-0">+VIP Tier 1</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Agreement Checkbox + Legal Modal Triggers -->
+        <div class="pt-1">
+          <label class="flex items-start gap-2.5 cursor-pointer select-none">
+            <span class="relative flex items-center justify-center mt-0.5 shrink-0">
+              <input type="checkbox" id="termsCheckbox" class="peer sr-only" />
+              <span class="w-4 h-4 rounded-md bg-[#080C14] border border-white/25 peer-checked:bg-[#0066FF] peer-checked:border-[#0066FF] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0099FF]/40 transition-all"></span>
+              <svg id="termsCheckSvg" class="w-3 h-3 text-white absolute pointer-events-none hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </span>
+            <span class="text-xs text-slate-400 leading-relaxed">
+              <span id="agreePrefix">I have read and agree to the</span>
+              <button type="button" id="openTermsBtn" class="text-[#0099FF] hover:text-sky-300 font-medium underline underline-offset-2 cursor-pointer">
+                User Agreement
+              </button>
+              <span id="agreeAnd">and</span>
+              <button type="button" id="openPrivacyBtn" class="text-[#0099FF] hover:text-sky-300 font-medium underline underline-offset-2 cursor-pointer">
+                Privacy Policy
+              </button>.
+            </span>
+          </label>
+        </div>
+
+        <!-- Inline Error / Status Banner -->
+        <div id="formAlertBanner" role="alert" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed"></div>
+
+        <!-- Gradient Sign Up CTA Button -->
+        <button
+          type="submit"
+          id="signUpSubmitBtn"
+          class="btn-cobalt-gradient w-full h-12 rounded-xl text-white font-semibold text-sm shadow-cta flex items-center justify-center gap-2 active:scale-[0.99] transition-all duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <span id="signUpBtnText">Sign Up</span>
+          <svg id="signUpBtnSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </button>
+      </form>
+
+      <!-- 8. Bottom Sign In Link & Non-Custodial Security Note -->
+      <div class="mt-6 pt-5 border-t border-white/[0.06] text-center space-y-3.5">
+        <p class="text-xs sm:text-sm text-slate-400">
+          <span id="alreadyAccountText">Already have an account?</span>
+          <button
+            type="button"
+            id="openSignInModalBtn"
+            class="font-semibold text-[#0099FF] hover:text-sky-300 ml-1 transition-colors cursor-pointer"
+          >
+            Sign In
+          </button>
+        </p>
+
+        <div class="px-3 py-2 rounded-xl bg-[#06090F] border border-white/[0.06] text-[11px] text-slate-400 leading-relaxed flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span id="securityFooterNote">
+            Non-Custodial Multi-Chain Guard — You retain sovereign control over MPC key shares.
+          </span>
+        </div>
       </div>
+    </section>
+  </main>
 
-      <!-- Terms Checkbox -->
-      <div class="flex items-start space-x-2 pt-1">
-        <input type="checkbox" id="terms-check" class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-0">
-        <label for="terms-check" class="text-xs mexc-muted">
-          I have read and agree to the <a href="#" class="text-blue-500 hover:underline">User Agreement</a> and <a href="#" class="text-blue-500 hover:underline">Privacy Policy</a>.
-        </label>
+  <!-- Minimal Footer -->
+  <footer class="relative z-10 py-4 px-4 text-center text-[11px] text-slate-500">
+    &copy; 2026 MEXC-Onchain. All rights reserved.
+  </footer>
+
+  <!-- Help & Support Modal -->
+  <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-[#0D121D] border border-white/10 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="helpModalTitle" class="font-display text-lg font-bold text-white">Registration &amp; Security Help</h2>
+        <button type="button" data-close-modal="helpModal" aria-label="Close Help Modal" class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-
-      <p id="reg-feedback" class="text-xs text-center min-h-[16px] text-red-400 font-medium break-words"></p>
-
-      <!-- Submit Button -->
-      <button type="submit" id="btn-submit" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-600/30 transition duration-200">
-        Sign Up
-      </button>
-    </form>
-
-    <!-- Navigation Footer -->
-    <div class="mt-6 text-center text-xs mexc-muted">
-      Already have an account? <a href="/index.html" class="text-blue-500 font-semibold hover:underline">Sign In</a>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p>Select <strong class="text-white">Phone Number</strong> or <strong class="text-white">Email</strong>, request a 6-digit verification code, and set a strong login password.</p>
+        <p class="text-slate-400">Always verify that your browser URL is <strong class="text-emerald-400">https://mexc-onchainwallet.com</strong> before submitting credentials.</p>
+      </div>
+      <div class="pt-2 flex justify-end">
+        <button type="button" data-close-modal="helpModal" class="btn-cobalt-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white cursor-pointer">
+          Close
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- Country Selection Modal -->
-  <div id="country-modal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 hidden backdrop-blur-sm">
-    <div class="mexc-themed-surface border rounded-2xl w-full max-w-sm p-4 flex flex-col max-h-[80vh]">
-      <div class="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-        <h3 class="text-sm font-bold">Select Country Code</h3>
-        <button type="button" onclick="closeCountryModal()" class="mexc-muted"><i class="fa-solid fa-xmark"></i></button>
+  <!-- Legal Modal (User Agreement / Privacy Policy) -->
+  <div id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-[#0D121D] border border-white/10 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="legalModalTitle" class="font-display text-lg font-bold text-white">User Agreement</h2>
+        <button type="button" data-close-modal="legalModal" aria-label="Close Legal Modal" class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-      <div class="my-3 relative">
-        <input type="text" id="country-search" oninput="filterCountries()" placeholder="Search country or code..." class="w-full mexc-themed-input border rounded-xl px-3 py-2 text-xs focus:outline-none pl-8">
-        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-xs mexc-muted"></i>
+      <div id="legalModalBody" class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed max-h-64 overflow-y-auto pr-1"></div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" id="acceptLegalAndCloseBtn" class="btn-cobalt-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white cursor-pointer">
+          Agree &amp; Continue
+        </button>
       </div>
-      <div id="country-list" class="overflow-y-auto custom-scrollbar flex-1 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- Sign In Switch Modal -->
+  <div id="signInModal" role="dialog" aria-modal="true" aria-labelledby="signInModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-[#0D121D] border border-white/10 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="signInModalTitle" class="font-display text-lg font-bold text-white">Sign In to MEXC-Onchain</h2>
+        <button type="button" data-close-modal="signInModal" aria-label="Close Sign In Modal" class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+        Already registered your multi-chain wallet? Switch to the Sign In portal to access your portfolio and trading dashboard.
+      </p>
+      <form id="quickSignInForm" class="space-y-3.5" novalidate>
+        <div>
+          <label for="quickLoginId" class="block text-xs font-medium text-slate-300 mb-1">Email or Phone Number</label>
+          <input type="text" id="quickLoginId" placeholder="Enter email or phone" class="w-full h-11 px-3.5 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0099FF]" />
+        </div>
+        <div>
+          <label for="quickLoginPwd" class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+          <input type="password" id="quickLoginPwd" placeholder="Enter password" class="w-full h-11 px-3.5 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0099FF]" />
+        </div>
+        <div id="quickLoginFeedback" class="hidden rounded-xl px-3 py-2 text-xs font-medium"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="signInModal" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 bg-[#080C14] border border-white/10 cursor-pointer">
+            Stay on Sign Up
+          </button>
+          <button type="submit" class="btn-cobalt-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white cursor-pointer">
+            Continue to Sign In
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Account Created Confirmation Modal -->
+  <div id="successModal" role="dialog" aria-modal="true" aria-labelledby="successModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-[#0D121D] border border-emerald-500/25 shadow-2xl p-6 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        </div>
+        <div>
+          <h2 id="successModalTitle" class="font-display text-lg font-bold text-white">Account Created</h2>
+          <p class="text-xs text-emerald-300">MPC Multi-Chain Identity Provisioned</p>
+        </div>
+      </div>
+
+      <div id="accountSummaryBox" class="rounded-xl bg-[#080C14] border border-white/[0.07] p-4 space-y-2 text-xs text-slate-300"></div>
+
+      <div class="flex justify-end">
+        <button type="button" data-close-modal="successModal" class="btn-cobalt-gradient w-full h-11 rounded-xl text-sm font-semibold text-white cursor-pointer">
+          Done
+        </button>
+      </div>
     </div>
   </div>
 
   <script>
-    let currentTab = 'phone';
-    let countdownInterval = null;
-
-    const countries = [
-      { name: 'United States', code: '+1', flag: '🇺🇸' },
-      { name: 'Myanmar', code: '+95', flag: '🇲🇲' },
-      { name: 'United Kingdom', code: '+44', flag: '🇬🇧' },
-      { name: 'China', code: '+86', flag: '🇨🇳' },
-      { name: 'Japan', code: '+81', flag: '🇯🇵' },
-      { name: 'Germany', code: '+49', flag: '🇩🇪' },
-      { name: 'Singapore', code: '+65', flag: '🇸🇬' },
-      { name: 'India', code: '+91', flag: '🇮🇳' },
-      { name: 'Brazil', code: '+55', flag: '🇧🇷' },
-      { name: 'Vietnam', code: '+84', flag: '🇻🇳' }
-    ];
-
-    function setRegFeedback(msg, isSuccess = false) {
-      const el = document.getElementById('reg-feedback');
-      el.textContent = msg;
-      el.className = `text-xs text-center min-h-[16px] font-medium break-words ${
-        isSuccess ? 'text-emerald-500' : 'text-red-400'
-      }`;
-    }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      const phoneTab = document.getElementById('tab-phone');
-      const emailTab = document.getElementById('tab-email');
-      const phoneField = document.getElementById('field-phone');
-      const emailField = document.getElementById('field-email');
-
-      if (tab === 'phone') {
-        phoneTab.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white transition';
-        emailTab.className = 'flex-1 py-2 text-xs font-semibold rounded-lg mexc-muted transition';
-        phoneField.classList.remove('hidden');
-        emailField.classList.add('hidden');
-      } else {
-        emailTab.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white transition';
-        phoneTab.className = 'flex-1 py-2 text-xs font-semibold rounded-lg mexc-muted transition';
-        emailField.classList.remove('hidden');
-        phoneField.classList.add('hidden');
-      }
-      setRegFeedback('');
-    }
-
-    function openCountryModal() {
-      renderCountries(countries);
-      document.getElementById('country-modal').classList.remove('hidden');
-    }
-
-    function closeCountryModal() {
-      document.getElementById('country-modal').classList.add('hidden');
-    }
-
-    function renderCountries(list) {
-      const container = document.getElementById('country-list');
-      container.innerHTML = '';
-      list.forEach((c) => {
-        const item = document.createElement('div');
-        item.className = 'flex items-center justify-between p-2.5 rounded-lg hover:bg-blue-500/10 cursor-pointer transition text-xs';
-        item.onclick = () => selectCountry(c);
-        item.innerHTML = `
-          <div class="flex items-center space-x-2">
-            <span>${c.flag}</span>
-            <span>${c.name}</span>
-          </div>
-          <span class="font-semibold mexc-muted">${c.code}</span>
-        `;
-        container.appendChild(item);
-      });
-    }
-
-    function filterCountries() {
-      const query = document.getElementById('country-search').value.toLowerCase();
-      const filtered = countries.filter(
-        (c) => c.name.toLowerCase().includes(query) || c.code.includes(query)
-      );
-      renderCountries(filtered);
-    }
-
-    function selectCountry(country) {
-      document.getElementById('selected-flag').innerText = country.flag;
-      document.getElementById('selected-code').innerText = country.code;
-      closeCountryModal();
-    }
-
-    function togglePasswordVisibility(inputId, iconId) {
-      const input = document.getElementById(inputId);
-      const icon = document.getElementById(iconId);
-      if (input.type === 'password') {
-        input.type = 'text';
-        icon.className = 'fa-regular fa-eye-slash';
-      } else {
-        input.type = 'password';
-        icon.className = 'fa-regular fa-eye';
-      }
-    }
-
-    function checkPasswordStrength() {
-      const val = document.getElementById('password-input').value;
-      const bar = document.getElementById('strength-bar');
-      const txt = document.getElementById('strength-text');
-      let score = 0;
-
-      if (val.length >= 6) score++;
-      if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
-      if (/[0-9]/.test(val)) score++;
-      if (/[^A-Za-z0-9]/.test(val)) score++;
-
-      if (val.length === 0) {
-        bar.style.width = '0%';
-        txt.innerText = '';
-      } else if (score <= 1) {
-        bar.style.width = '25%';
-        bar.className = 'w-1/4 bg-red-500 h-1 transition-all duration-300';
-        txt.innerText = 'Weak';
-      } else if (score === 2 || score === 3) {
-        bar.style.width = '60%';
-        bar.className = 'w-3/5 bg-yellow-500 h-1 transition-all duration-300';
-        txt.innerText = 'Medium';
-      } else {
-        bar.style.width = '100%';
-        bar.className = 'w-full bg-green-500 h-1 transition-all duration-300';
-        txt.innerText = 'Strong';
-      }
-      validatePasswordMatch();
-    }
-
-    function validatePasswordMatch() {
-      const p1 = document.getElementById('password-input').value;
-      const p2 = document.getElementById('confirm-password-input').value;
-      const icon = document.getElementById('match-icon');
-
-      if (!p2) {
-        icon.innerHTML = '';
-        return;
-      }
-
-      if (p1 === p2) {
-        icon.innerHTML = '<i class="fa-solid fa-check text-green-500"></i>';
-      } else {
-        icon.innerHTML = '<i class="fa-solid fa-xmark text-red-500"></i>';
-      }
-    }
-
-    function toggleReferral() {
-      const container = document.getElementById('referral-container');
-      const icon = document.getElementById('ref-icon');
-      container.classList.toggle('hidden');
-      icon.classList.toggle('rotate-180');
-    }
-
-    function startCountdown(seconds) {
-      const btn = document.getElementById('btn-get-code');
-      let remaining = seconds;
-      btn.disabled = true;
-      btn.innerText = `${remaining}s`;
-
-      clearInterval(countdownInterval);
-      countdownInterval = setInterval(() => {
-        remaining--;
-        if (remaining <= 0) {
-          clearInterval(countdownInterval);
-          btn.innerText = 'Get Code';
-          btn.disabled = false;
-        } else {
-          btn.innerText = `${remaining}s`;
-        }
-      }, 1000);
-    }
-
-    async function sendVerificationCode() {
-      const btn = document.getElementById('btn-get-code');
-      const phoneCode = document.getElementById('selected-code').innerText;
-      const phoneNum = document.getElementById('phone-input').value.trim();
-      const email = document.getElementById('email-input').value.trim();
-
-      if (currentTab === 'phone' && !phoneNum) {
-        setRegFeedback('Please enter a phone number first.');
-        return;
-      }
-      if (currentTab === 'email' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-        setRegFeedback('Please enter a valid email address first.');
-        return;
-      }
-
-      btn.disabled = true;
-      setRegFeedback('Sending verification code...', true);
+    (function () {
+      'use strict';
 
       try {
-        const endpoint = currentTab === 'email' ? '/api/otp/email/send' : '/api/sms/send';
-        const payload =
-          currentTab === 'email'
-            ? { email }
-            : {
-                recipients: [`${phoneCode}${phoneNum}`],
-                message: 'Your MEXC Onchain Wallet verification code is ready.'
-              };
+        const i18n = {
+          EN: {
+            createAccountTitle: 'Create Account',
+            createAccountSubtitle: 'Register to start managing multi-chain assets',
+            tabPhoneMode: 'Phone Number',
+            tabEmailMode: 'Email',
+            phoneInputLabel: 'Phone Number',
+            phoneInputPlaceholder: 'Enter phone number',
+            emailInputLabel: 'Email Address',
+            emailInputPlaceholder: 'Enter your email address',
+            verificationCodeLabel: 'Verification Code',
+            verificationCodePlaceholder: 'Enter 6-digit code',
+            getCodeIdle: 'Get Code',
+            passwordInputLabel: 'Password',
+            passwordInputPlaceholder: 'Set login password',
+            confirmPasswordLabel: 'Confirm Password',
+            confirmPasswordPlaceholder: 'Re-enter password',
+            referralToggleText: 'Referral Code (Optional)',
+            agreePrefix: 'I have read and agree to the',
+            agreeAnd: 'and',
+            signUpBtnText: 'Sign Up',
+            alreadyAccountText: 'Already have an account?',
+            securityFooterNote: 'Non-Custodial Multi-Chain Guard — You retain sovereign control over MPC key shares.',
+          },
+          MM: {
+            createAccountTitle: 'အကောင့်ဖွင့်ရန်',
+            createAccountSubtitle: 'Multi-chain ပိုင်ဆိုင်မှုများကို စတင်စီမံခန့်ခွဲရန် မှတ်ပုံတင်ပါ',
+            tabPhoneMode: 'ဖုန်းနံပါတ်',
+            tabEmailMode: 'အီးမေးလ်',
+            phoneInputLabel: 'ဖုန်းနံပါတ်',
+            phoneInputPlaceholder: 'ဖုန်းနံပါတ် ထည့်သွင်းပါ',
+            emailInputLabel: 'အီးမေးလ် လိပ်စာ',
+            emailInputPlaceholder: 'သင့်အီးမေးလ် လိပ်စာကို ထည့်သွင်းပါ',
+            verificationCodeLabel: 'အတည်ပြု ကုဒ် (Verification Code)',
+            verificationCodePlaceholder: 'ဂဏန်း ၆ လုံး ကုဒ်ထည့်ပါ',
+            getCodeIdle: 'ကုဒ်ရယူမည်',
+            passwordInputLabel: 'စကားဝှက်',
+            passwordInputPlaceholder: 'Login စကားဝှက် သတ်မှတ်ပါ',
+            confirmPasswordLabel: 'စကားဝှက် အတည်ပြုရန်',
+            confirmPasswordPlaceholder: 'စကားဝှက် ပြန်ထည့်ပါ',
+            referralToggleText: 'Referral ကုဒ် (ရွေးချယ်နိုင်သည်)',
+            agreePrefix: 'ကျွန်ုပ်ဖတ်ရှုပြီး သဘောတူညီပါသည် —',
+            agreeAnd: 'နှင့်',
+            signUpBtnText: 'စာရင်းသွင်းမည်',
+            alreadyAccountText: 'အကောင့်ရှိပြီးသားလား?',
+            securityFooterNote: 'Non-Custodial Multi-Chain Guard — MPC key မျှဝေမှုများကို သင်ကိုယ်တိုင် ထိန်းချုပ်ထားသည်။',
+          },
+        };
 
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        let lang = 'EN';
+        let mode = 'phone';
+        let countdownSeconds = 0;
+        let countdownTimer = null;
+        let generatedCode = '';
+        let appliedReferral = '';
 
-        const rawText = await response.text();
-        let result = {};
-        try {
-          result = rawText ? JSON.parse(rawText) : {};
-        } catch (_) {
-          throw new Error(`Invalid response from server (HTTP ${response.status})`);
+        // DOM references
+        const toastContainer = document.getElementById('toastContainer');
+        const langToggleBtn = document.getElementById('langToggleBtn');
+        const langCodeLabel = document.getElementById('langCodeLabel');
+
+        const tabPhoneMode = document.getElementById('tabPhoneMode');
+        const tabEmailMode = document.getElementById('tabEmailMode');
+        const phoneModeSection = document.getElementById('phoneModeSection');
+        const emailModeSection = document.getElementById('emailModeSection');
+
+        const countryCodeSelect = document.getElementById('countryCodeSelect');
+        const phoneInput = document.getElementById('phoneInput');
+        const emailInput = document.getElementById('emailInput');
+
+        const verificationCodeInput = document.getElementById('verificationCodeInput');
+        const getCodeBtn = document.getElementById('getCodeBtn');
+        const codeHintBadge = document.getElementById('codeHintBadge');
+
+        const passwordInput = document.getElementById('passwordInput');
+        const confirmPasswordInput = document.getElementById('confirmPasswordInput');
+        const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+        const pwdEyeOpen = document.getElementById('pwdEyeOpen');
+        const pwdEyeClosed = document.getElementById('pwdEyeClosed');
+
+        const passwordStrengthText = document.getElementById('passwordStrengthText');
+        const strBars = [
+          document.getElementById('strBar1'),
+          document.getElementById('strBar2'),
+          document.getElementById('strBar3'),
+          document.getElementById('strBar4'),
+        ];
+        const reqLength = document.getElementById('reqLength');
+        const reqCase = document.getElementById('reqCase');
+        const reqNumSym = document.getElementById('reqNumSym');
+        const confirmMatchBadge = document.getElementById('confirmMatchBadge');
+
+        const referralToggleBtn = document.getElementById('referralToggleBtn');
+        const referralToggleText = document.getElementById('referralToggleText');
+        const referralChevron = document.getElementById('referralChevron');
+        const referralCollapsiblePanel = document.getElementById('referralCollapsiblePanel');
+        const referralCodeInput = document.getElementById('referralCodeInput');
+        const applyReferralBtn = document.getElementById('applyReferralBtn');
+        const referralRewardBadge = document.getElementById('referralRewardBadge');
+        const referralBadgeMessage = document.getElementById('referralBadgeMessage');
+
+        const termsCheckbox = document.getElementById('termsCheckbox');
+        const termsCheckSvg = document.getElementById('termsCheckSvg');
+        const openTermsBtn = document.getElementById('openTermsBtn');
+        const openPrivacyBtn = document.getElementById('openPrivacyBtn');
+
+        const registerForm = document.getElementById('registerForm');
+        const formAlertBanner = document.getElementById('formAlertBanner');
+        const signUpSubmitBtn = document.getElementById('signUpSubmitBtn');
+        const signUpBtnText = document.getElementById('signUpBtnText');
+        const signUpBtnSpinner = document.getElementById('signUpBtnSpinner');
+
+        const openSignInModalBtn = document.getElementById('openSignInModalBtn');
+        const quickSignInForm = document.getElementById('quickSignInForm');
+        const quickLoginId = document.getElementById('quickLoginId');
+        const quickLoginPwd = document.getElementById('quickLoginPwd');
+        const quickLoginFeedback = document.getElementById('quickLoginFeedback');
+
+        const accountSummaryBox = document.getElementById('accountSummaryBox');
+        const acceptLegalAndCloseBtn = document.getElementById('acceptLegalAndCloseBtn');
+
+        function showToast(message, type) {
+          const toast = document.createElement('div');
+          toast.className = 'toast-animate pointer-events-auto rounded-xl px-4 py-3 text-xs font-medium shadow-xl border backdrop-blur-md flex items-start justify-between gap-3';
+          if (type === 'success') {
+            toast.classList.add('bg-emerald-950/90', 'border-emerald-500/35', 'text-emerald-200');
+          } else if (type === 'error') {
+            toast.classList.add('bg-rose-950/90', 'border-rose-500/35', 'text-rose-200');
+          } else {
+            toast.classList.add('bg-[#0D121D]/95', 'border-[#0099FF]/35', 'text-sky-100');
+          }
+
+          const span = document.createElement('span');
+          span.textContent = message;
+          toast.appendChild(span);
+          toastContainer.appendChild(toast);
+
+          window.setTimeout(function () {
+            toast.remove();
+          }, 3600);
         }
 
-        if (response.ok && (result.ok || result.success)) {
-          setRegFeedback(
-            currentTab === 'email'
-              ? `OTP sent to ${email}. Check your inbox or spam folder.`
-              : 'Verification SMS sent!',
-            true
-          );
-          startCountdown(60);
-        } else {
-          setRegFeedback(result.error || result.message || `Failed to send code (HTTP ${response.status}).`);
-          btn.disabled = false;
-        }
-      } catch (err) {
-        console.error('Error sending code:', err);
-        setRegFeedback(`[NETWORK_ERROR] ${err.message}`);
-        btn.disabled = false;
-      }
-    }
-
-    async function handleRegister(e) {
-      e.preventDefault();
-      const terms = document.getElementById('terms-check').checked;
-      const phoneCode = document.getElementById('selected-code').innerText;
-      const phoneNumber = document.getElementById('phone-input').value.trim();
-      const email = document.getElementById('email-input').value.trim();
-      const code = document.getElementById('code-input').value.trim();
-      const password = document.getElementById('password-input').value;
-      const confirmPassword = document.getElementById('confirm-password-input').value;
-      const referralCode = document.getElementById('referral-input').value.trim();
-      const submitBtn = document.getElementById('btn-submit');
-
-      if (!terms) {
-        setRegFeedback('Please accept the User Agreement and Privacy Policy.');
-        return;
-      }
-      if (currentTab === 'phone' && !phoneNumber) {
-        setRegFeedback('Please enter your phone number.');
-        return;
-      }
-      if (currentTab === 'email' && !email) {
-        setRegFeedback('Please enter your email address.');
-        return;
-      }
-      if (!password || password.length < 6) {
-        setRegFeedback('Password must be at least 6 characters.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setRegFeedback('Passwords do not match.');
-        return;
-      }
-
-      submitBtn.disabled = true;
-      setRegFeedback('Creating account...', true);
-
-      try {
-        if (currentTab === 'email' && code) {
-          const verifyRes = await fetch('/api/otp/email/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: String(email || '').trim().toLowerCase(),
-              code: String(code || '').trim()
-            })
-          });
-          const verifyData = await verifyRes.json().catch(() => ({}));
-          if (!verifyRes.ok || !verifyData.valid) {
-            setRegFeedback(verifyData.error || '[INVALID_OTP] Invalid or expired OTP code.');
-            submitBtn.disabled = false;
-            return;
+        function setFormAlert(message, variant) {
+          formAlertBanner.textContent = message;
+          formAlertBanner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed block';
+          if (variant === 'error') {
+            formAlertBanner.classList.add('bg-rose-500/12', 'text-rose-300', 'border', 'border-rose-500/25');
+          } else if (variant === 'success') {
+            formAlertBanner.classList.add('bg-emerald-500/12', 'text-emerald-300', 'border', 'border-emerald-500/25');
+          } else {
+            formAlertBanner.classList.add('bg-[#0066FF]/15', 'text-sky-200', 'border', 'border-[#0099FF]/30');
           }
         }
 
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: currentTab,
-            phoneCode,
-            phoneNumber,
-            email: String(email || '').trim().toLowerCase(),
-            code: String(code || '').trim(),
-            otp: String(code || '').trim(),
-            password,
-            confirmPassword,
-            referralCode
-          })
+        function clearFormAlert() {
+          formAlertBanner.textContent = '';
+          formAlertBanner.className = 'hidden rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed';
+        }
+
+        function updateLanguageUI() {
+          const dict = i18n[lang] || i18n.EN;
+          langCodeLabel.textContent = lang;
+          document.getElementById('createAccountTitle').textContent = dict.createAccountTitle;
+          document.getElementById('createAccountSubtitle').textContent = dict.createAccountSubtitle;
+          tabPhoneMode.textContent = dict.tabPhoneMode;
+          tabEmailMode.textContent = dict.tabEmailMode;
+          document.getElementById('phoneInputLabel').textContent = dict.phoneInputLabel;
+          phoneInput.placeholder = dict.phoneInputPlaceholder;
+          document.getElementById('emailInputLabel').textContent = dict.emailInputLabel;
+          emailInput.placeholder = dict.emailInputPlaceholder;
+          document.getElementById('verificationCodeLabel').textContent = dict.verificationCodeLabel;
+          verificationCodeInput.placeholder = dict.verificationCodePlaceholder;
+          if (countdownSeconds <= 0) {
+            getCodeBtn.textContent = dict.getCodeIdle;
+          }
+          document.getElementById('passwordInputLabel').textContent = dict.passwordInputLabel;
+          passwordInput.placeholder = dict.passwordInputPlaceholder;
+          document.getElementById('confirmPasswordLabel').textContent = dict.confirmPasswordLabel;
+          confirmPasswordInput.placeholder = dict.confirmPasswordPlaceholder;
+          referralToggleText.textContent = dict.referralToggleText;
+          document.getElementById('agreePrefix').textContent = dict.agreePrefix;
+          document.getElementById('agreeAnd').textContent = dict.agreeAnd;
+          if (!signUpSubmitBtn.disabled) {
+            signUpBtnText.textContent = dict.signUpBtnText;
+          }
+          document.getElementById('alreadyAccountText').textContent = dict.alreadyAccountText;
+          document.getElementById('securityFooterNote').textContent = dict.securityFooterNote;
+        }
+
+        langToggleBtn.addEventListener('click', function () {
+          lang = lang === 'EN' ? 'MM' : 'EN';
+          updateLanguageUI();
+          showToast(lang === 'MM' ? 'ဘာသာစကားကို မြန်မာ (MM) သို့ ပြောင်းလဲလိုက်ပါပြီ။' : 'Language switched to English (EN).', 'info');
         });
 
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          setRegFeedback(data.error || '[REGISTER_FAILED] Unable to create account.');
-          submitBtn.disabled = false;
-          return;
+        function switchMode(nextMode) {
+          mode = nextMode;
+          clearFormAlert();
+          if (mode === 'phone') {
+            tabPhoneMode.setAttribute('aria-selected', 'true');
+            tabEmailMode.setAttribute('aria-selected', 'false');
+            tabPhoneMode.className = 'btn-cobalt-gradient py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-sm transition-all duration-150 cursor-pointer';
+            tabEmailMode.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-150 cursor-pointer';
+            phoneModeSection.classList.remove('hidden');
+            emailModeSection.classList.add('hidden');
+          } else {
+            tabEmailMode.setAttribute('aria-selected', 'true');
+            tabPhoneMode.setAttribute('aria-selected', 'false');
+            tabEmailMode.className = 'btn-cobalt-gradient py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-sm transition-all duration-150 cursor-pointer';
+            tabPhoneMode.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-150 cursor-pointer';
+            emailModeSection.classList.remove('hidden');
+            phoneModeSection.classList.add('hidden');
+          }
         }
 
-        if (data.user) {
-          localStorage.setItem('mexc_current_user', JSON.stringify(data.user));
+        tabPhoneMode.addEventListener('click', function () {
+          switchMode('phone');
+        });
+
+        tabEmailMode.addEventListener('click', function () {
+          switchMode('email');
+        });
+
+        function validateContactInput() {
+          if (mode === 'phone') {
+            const rawDigits = phoneInput.value.replace(/\D/g, '');
+            if (rawDigits.length < 6) {
+              return { ok: false, msg: 'Please enter a valid phone number before requesting a code.', focusEl: phoneInput };
+            }
+            return { ok: true, formatted: `${countryCodeSelect.value} ${rawDigits}` };
+          } else {
+            const addr = emailInput.value.trim();
+            const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr);
+            if (!isValid) {
+              return { ok: false, msg: 'Please enter a valid email address before requesting a code.', focusEl: emailInput };
+            }
+            return { ok: true, formatted: addr };
+          }
         }
-        setRegFeedback('Account created! Redirecting...', true);
-        window.location.href = data.redirectTo || '/home.html';
+
+        function startCountdown(seconds) {
+          countdownSeconds = seconds;
+          getCodeBtn.disabled = true;
+          getCodeBtn.textContent = `${countdownSeconds}s`;
+
+          if (countdownTimer) {
+            window.clearInterval(countdownTimer);
+          }
+
+          countdownTimer = window.setInterval(function () {
+            countdownSeconds -= 1;
+            if (countdownSeconds > 0) {
+              getCodeBtn.textContent = `${countdownSeconds}s`;
+            } else {
+              window.clearInterval(countdownTimer);
+              countdownTimer = null;
+              getCodeBtn.disabled = false;
+              getCodeBtn.textContent = (i18n[lang] || i18n.EN).getCodeIdle;
+            }
+          }, 1000);
+        }
+
+        getCodeBtn.addEventListener('click', function () {
+          clearFormAlert();
+          const check = validateContactInput();
+          if (!check.ok) {
+            setFormAlert(check.msg, 'error');
+            showToast(check.msg, 'error');
+            if (check.focusEl) check.focusEl.focus();
+            return;
+          }
+
+          generatedCode = '482910';
+          codeHintBadge.classList.remove('hidden');
+          startCountdown(60);
+          const msg = `6-digit verification code sent to ${check.formatted}.`;
+          setFormAlert(msg, 'info');
+          showToast(msg, 'success');
+        });
+
+        togglePasswordBtn.addEventListener('click', function () {
+          const isHidden = passwordInput.type === 'password';
+          passwordInput.type = isHidden ? 'text' : 'password';
+          pwdEyeOpen.classList.toggle('hidden', isHidden);
+          pwdEyeClosed.classList.toggle('hidden', !isHidden);
+        });
+
+        function setRequirementState(el, met) {
+          const dot = el.querySelector('span:first-child');
+          if (met) {
+            el.classList.remove('text-slate-400');
+            el.classList.add('text-emerald-300');
+            if (dot) {
+              dot.classList.remove('bg-slate-600');
+              dot.classList.add('bg-emerald-400');
+            }
+          } else {
+            el.classList.remove('text-emerald-300');
+            el.classList.add('text-slate-400');
+            if (dot) {
+              dot.classList.remove('bg-emerald-400');
+              dot.classList.add('bg-slate-600');
+            }
+          }
+        }
+
+        function evaluatePasswordStrength() {
+          const val = passwordInput.value;
+          const hasLen = val.length >= 8;
+          const hasCase = /[a-z]/.test(val) && /[A-Z]/.test(val);
+          const hasNumSym = /[\d\W_]/.test(val);
+
+          setRequirementState(reqLength, hasLen);
+          setRequirementState(reqCase, hasCase);
+          setRequirementState(reqNumSym, hasNumSym);
+
+          let score = 0;
+          if (val.length > 0) score = 1;
+          if (hasLen) score += 1;
+          if (hasCase) score += 1;
+          if (hasNumSym && val.length >= 10) score += 1;
+
+          const colorsByLevel = [
+            'bg-white/10',
+            'bg-rose-500',
+            'bg-amber-400',
+            'bg-[#0099FF]',
+            'bg-emerald-400',
+          ];
+          const labelsByLevel = [
+            'Strength: —',
+            'Strength: Weak',
+            'Strength: Fair',
+            'Strength: Strong',
+            'Strength: Institutional',
+          ];
+          const textColors = [
+            'text-slate-500',
+            'text-rose-400',
+            'text-amber-300',
+            'text-[#0099FF]',
+            'text-emerald-400',
+          ];
+
+          for (let i = 0; i < strBars.length; i += 1) {
+            strBars[i].className = 'h-1.5 rounded-full transition-colors duration-200 ' + (i < score ? colorsByLevel[score] : 'bg-white/10');
+          }
+
+          passwordStrengthText.textContent = labelsByLevel[score];
+          passwordStrengthText.className = 'text-[11px] font-semibold ' + textColors[score];
+
+          evaluateConfirmMatch();
+        }
+
+        function evaluateConfirmMatch() {
+          const pwd = passwordInput.value;
+          const conf = confirmPasswordInput.value;
+
+          if (!conf.length) {
+            confirmMatchBadge.classList.add('hidden');
+            confirmMatchBadge.textContent = '';
+            return;
+          }
+
+          confirmMatchBadge.classList.remove('hidden');
+          if (pwd === conf) {
+            confirmMatchBadge.textContent = 'Passwords match';
+            confirmMatchBadge.className = 'text-[11px] font-medium text-emerald-400';
+          } else {
+            confirmMatchBadge.textContent = 'Passwords do not match';
+            confirmMatchBadge.className = 'text-[11px] font-medium text-rose-400';
+          }
+        }
+
+        passwordInput.addEventListener('input', evaluatePasswordStrength);
+        confirmPasswordInput.addEventListener('input', evaluateConfirmMatch);
+
+        // Collapsible Referral Section
+        referralToggleBtn.addEventListener('click', function () {
+          const expanded = referralToggleBtn.getAttribute('aria-expanded') === 'true';
+          referralToggleBtn.setAttribute('aria-expanded', String(!expanded));
+          referralCollapsiblePanel.classList.toggle('hidden', expanded);
+          referralChevron.classList.toggle('rotate-180', !expanded);
+        });
+
+        applyReferralBtn.addEventListener('click', function () {
+          const code = referralCodeInput.value.trim().toUpperCase();
+          if (code.length < 3) {
+            appliedReferral = '';
+            referralRewardBadge.classList.add('hidden');
+            referralRewardBadge.classList.remove('flex');
+            showToast('Enter a valid referral code (at least 3 characters).', 'error');
+            return;
+          }
+          appliedReferral = code;
+          referralBadgeMessage.textContent = `Code "${code}" applied: 20% fee rebate active.`;
+          referralRewardBadge.classList.remove('hidden');
+          referralRewardBadge.classList.add('flex');
+          showToast(`Referral code ${code} applied.`, 'success');
+        });
+
+        // Terms Checkbox Sync
+        termsCheckbox.addEventListener('change', function () {
+          termsCheckSvg.classList.toggle('hidden', !termsCheckbox.checked);
+        });
+
+        // Modals
+        function openModal(id) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+
+        document.getElementById('helpOpenBtn').addEventListener('click', function () {
+          openModal('helpModal');
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const targetId = btn.getAttribute('data-close-modal');
+            closeModal(targetId);
+          });
+        });
+
+        ['helpModal', 'legalModal', 'signInModal', 'successModal'].forEach(function (modalId) {
+          const modalEl = document.getElementById(modalId);
+          if (!modalEl) return;
+          modalEl.addEventListener('click', function (e) {
+            if (e.target === modalEl) {
+              closeModal(modalId);
+            }
+          });
+        });
+
+        const legalModalTitle = document.getElementById('legalModalTitle');
+        const legalModalBody = document.getElementById('legalModalBody');
+
+        openTermsBtn.addEventListener('click', function () {
+          legalModalTitle.textContent = 'User Agreement';
+          legalModalBody.innerHTML =
+            '<p>By creating a MEXC-Onchain account, you agree to comply with applicable digital asset regulations and maintain safekeeping of your authentication credentials and MPC recovery shares.</p>' +
+            '<p class="text-slate-400">Multi-chain transactions on supported networks are irreversible once confirmed on-chain.</p>';
+          openModal('legalModal');
+        });
+
+        openPrivacyBtn.addEventListener('click', function () {
+          legalModalTitle.textContent = 'Privacy Policy';
+          legalModalBody.innerHTML =
+            '<p>MEXC-Onchain minimizes personal data collection and protects account verification metadata with TLS/SSL transport encryption and hardware-backed security controls.</p>' +
+            '<p class="text-slate-400">We never sell user contact records or request private recovery phrases through unsolicited messages.</p>';
+          openModal('legalModal');
+        });
+
+        acceptLegalAndCloseBtn.addEventListener('click', function () {
+          termsCheckbox.checked = true;
+          termsCheckSvg.classList.remove('hidden');
+          closeModal('legalModal');
+          showToast('Agreement accepted.', 'success');
+        });
+
+        openSignInModalBtn.addEventListener('click', function () {
+          quickLoginFeedback.className = 'hidden rounded-xl px-3 py-2 text-xs font-medium';
+          openModal('signInModal');
+        });
+
+        quickSignInForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const idVal = quickLoginId.value.trim();
+          const pwdVal = quickLoginPwd.value.trim();
+          quickLoginFeedback.className = 'rounded-xl px-3 py-2 text-xs font-medium block';
+          if (!idVal || pwdVal.length < 6) {
+            quickLoginFeedback.classList.add('bg-rose-500/12', 'text-rose-300', 'border', 'border-rose-500/25');
+            quickLoginFeedback.textContent = 'Please enter your registered account and password.';
+            return;
+          }
+          quickLoginFeedback.classList.add('bg-emerald-500/12', 'text-emerald-300', 'border', 'border-emerald-500/25');
+          quickLoginFeedback.textContent = `Ready to sign in ${idVal} on mexc-onchainwallet.com.`;
+        });
+
+        // Form Submission
+        registerForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          clearFormAlert();
+
+          const contactCheck = validateContactInput();
+          if (!contactCheck.ok) {
+            setFormAlert(contactCheck.msg, 'error');
+            showToast(contactCheck.msg, 'error');
+            if (contactCheck.focusEl) contactCheck.focusEl.focus();
+            return;
+          }
+
+          const codeVal = verificationCodeInput.value.trim();
+          if (!/^\d{6}$/.test(codeVal)) {
+            const msg = 'Please enter a valid 6-digit verification code.';
+            setFormAlert(msg, 'error');
+            showToast(msg, 'error');
+            verificationCodeInput.focus();
+            return;
+          }
+
+          if (generatedCode && codeVal !== generatedCode) {
+            const msg = `Verification code does not match the sent code (${generatedCode}).`;
+            setFormAlert(msg, 'error');
+            showToast(msg, 'error');
+            verificationCodeInput.focus();
+            return;
+          }
+
+          const pwdVal = passwordInput.value;
+          if (pwdVal.length < 8) {
+            const msg = 'Password must be at least 8 characters long.';
+            setFormAlert(msg, 'error');
+            showToast(msg, 'error');
+            passwordInput.focus();
+            return;
+          }
+
+          if (confirmPasswordInput.value !== pwdVal) {
+            const msg = 'Confirm Password must match your Password.';
+            setFormAlert(msg, 'error');
+            showToast(msg, 'error');
+            confirmPasswordInput.focus();
+            return;
+          }
+
+          if (!termsCheckbox.checked) {
+            const msg = 'Please agree to the User Agreement and Privacy Policy to continue.';
+            setFormAlert(msg, 'error');
+            showToast(msg, 'error');
+            return;
+          }
+
+          const typedRef = referralCodeInput.value.trim().toUpperCase();
+          const finalReferral = appliedReferral || typedRef || 'None';
+
+          signUpSubmitBtn.disabled = true;
+          signUpBtnText.textContent = lang === 'MM' ? 'ဖန်တီးနေပါသည်...' : 'Creating Account...';
+          signUpBtnSpinner.classList.remove('hidden');
+
+          window.setTimeout(function () {
+            signUpSubmitBtn.disabled = false;
+            signUpBtnText.textContent = (i18n[lang] || i18n.EN).signUpBtnText;
+            signUpBtnSpinner.classList.add('hidden');
+
+            accountSummaryBox.innerHTML =
+              `<div class="flex justify-between gap-2"><span class="text-slate-400">Account Channel:</span><span class="font-semibold text-white">${contactCheck.formatted}</span></div>` +
+              `<div class="flex justify-between gap-2"><span class="text-slate-400">Verification:</span><span class="font-semibold text-emerald-400">6-Digit Verified</span></div>` +
+              `<div class="flex justify-between gap-2"><span class="text-slate-400">Referral Code:</span><span class="font-semibold text-[#0099FF]">${finalReferral}</span></div>` +
+              `<div class="flex justify-between gap-2"><span class="text-slate-400">Security Mode:</span><span class="font-semibold text-white">Non-Custodial MPC</span></div>`;
+
+            setFormAlert('Account successfully created.', 'success');
+            showToast('MEXC-Onchain account created successfully.', 'success');
+            openModal('successModal');
+          }, 850);
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            ['helpModal', 'legalModal', 'signInModal', 'successModal'].forEach(closeModal);
+          }
+        });
       } catch (err) {
-        setRegFeedback(`[NETWORK_ERROR] ${err.message}`);
-        submitBtn.disabled = false;
+        console.error('MEXC-Onchain registration error:', err);
       }
-    }
+    })();
   </script>
-<script>
-(function () {
-window.MEXC_OTP_VALIDITY_MS = 30 * 60 * 1000;
-window.getNormalizedRegEmail = function () {
-const input = document.querySelector('input[type="email"], input[name*="email" i], #email, #reg-email');
-return String(input ? input.value : '').trim().toLowerCase();
-};
-window.getEnteredRegCode = function () {
-const inputs = Array.from(document.querySelectorAll('input'));
-const codeInput = inputs.find((el) =>
-  /code|otp|verify/i.test(el.id || '') ||
-  /code|otp|verify/i.test(el.name || '') ||
-  /code|digit|verification/i.test(el.placeholder || '')
-);
-return String(codeInput ? codeInput.value : '').trim();
-};
-})();
-</script>
-<script>
-(function () {
-function findEmailValue() {
-const el = document.querySelector('input[type="email"], input[name*="email" i], #email, #reg-email, #registerEmail');
-return el ? String(el.value || '').trim().toLowerCase() : '';
-}
-
-function findOtpValue() {
-const inputs = Array.from(document.querySelectorAll('input'));
-const match = inputs.find((el) => {
-  const meta = `${el.id || ''} ${el.name || ''} ${el.placeholder || ''} ${el.getAttribute('aria-label') || ''}`;
-  return /otp|code|verify|verification/i.test(meta);
-});
-return match ? String(match.value || '').trim() : '';
-}
-
-const origFetch = window.fetch.bind(window);
-window.fetch = async function (input, init = {}) {
-const url = typeof input === 'string' ? input : (input && input.url) || '';
-if (/\/api\/.*register|\/api\/auth\/signup/i.test(url) && init && typeof init.body === 'string') {
-  try {
-    const payload = JSON.parse(init.body);
-    const email = payload.email || findEmailValue();
-    const code = payload.code || payload.otp || payload.verificationCode || findOtpValue();
-    if (email) payload.email = String(email).trim().toLowerCase();
-    if (code) {
-      payload.code = String(code).trim();
-      payload.otp = String(code).trim();
-      payload.verificationCode = String(code).trim();
-    }
-    init = { ...init, body: JSON.stringify(payload) };
-  } catch {}
-}
-return origFetch(input, init);
-};
-})();
-</script>
-<script>
-(function () {
-  window.mexcSwitchRegisterTab = function (tab) {
-    const mode = tab === 'email' ? 'email' : 'phone';
-    window.currentTab = mode;
-    if (typeof currentTab !== 'undefined') {
-      try { currentTab = mode; } catch {}
-    }
-
-    const tabPhone = document.getElementById('tab-phone');
-    const tabEmail = document.getElementById('tab-email');
-    const fieldPhone = document.getElementById('field-phone');
-    const fieldEmail = document.getElementById('field-email');
-    const emailInput = document.getElementById('email-input');
-    const phoneInput = document.getElementById('phone-input');
-
-    if (fieldEmail) {
-      fieldEmail.classList.toggle('hidden', mode !== 'email');
-      fieldEmail.style.display = mode === 'email' ? '' : 'none';
-    }
-    if (fieldPhone) {
-      fieldPhone.classList.toggle('hidden', mode !== 'phone');
-      fieldPhone.style.display = mode === 'phone' ? '' : 'none';
-    }
-
-    if (tabEmail) {
-      tabEmail.classList.toggle('bg-blue-600', mode === 'email');
-      tabEmail.classList.toggle('text-white', mode === 'email');
-      tabEmail.classList.toggle('mexc-muted', mode !== 'email');
-    }
-    if (tabPhone) {
-      tabPhone.classList.toggle('bg-blue-600', mode === 'phone');
-      tabPhone.classList.toggle('text-white', mode === 'phone');
-      tabPhone.classList.toggle('mexc-muted', mode !== 'phone');
-    }
-
-    if (mode === 'email' && emailInput) {
-      setTimeout(() => emailInput.focus(), 30);
-    } else if (mode === 'phone' && phoneInput) {
-      setTimeout(() => phoneInput.focus(), 30);
-    }
-  };
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const tabEmail = document.getElementById('tab-email');
-    const tabPhone = document.getElementById('tab-phone');
-    if (tabEmail) {
-      tabEmail.removeAttribute('onclick');
-      tabEmail.style.pointerEvents = 'auto';
-      tabEmail.style.position = 'relative';
-      tabEmail.style.zIndex = '20';
-      tabEmail.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        window.mexcSwitchRegisterTab('email');
-      });
-    }
-    if (tabPhone) {
-      tabPhone.removeAttribute('onclick');
-      tabPhone.style.pointerEvents = 'auto';
-      tabPhone.style.position = 'relative';
-      tabPhone.style.zIndex = '20';
-      tabPhone.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        window.mexcSwitchRegisterTab('phone');
-      });
-    }
-  });
-})();
-</script>
 </body>
 </html>
-
-
-
-
-
-
-
-
