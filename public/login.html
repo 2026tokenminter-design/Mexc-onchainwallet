@@ -632,16 +632,17 @@
           rememberCheckIcon.classList.toggle('hidden', !rememberPasswordCheckbox.checked);
         });
 
-        authForm.addEventListener('submit', function (event) {
+        authForm.addEventListener('submit', async function (event) {
           event.preventDefault();
           clearStatus();
 
           const pwd = passwordField.value.trim();
+          const email = emailField.value.trim().toLowerCase();
+          const phoneCode = countryCodeSelect.value;
+          const phoneNumber = phoneField.value.replace(/\D/g, '');
 
           if (authTab === 'email') {
-            const addr = emailField.value.trim();
-            const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr);
-            if (!validEmail) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
               setStatus(
                 currentLang === 'MM'
                   ? 'ကျေးဇူးပြု၍ မှန်ကန်သော အီးမေးလ် လိပ်စာ ထည့်သွင်းပါ။'
@@ -651,18 +652,15 @@
               emailField.focus();
               return;
             }
-          } else {
-            const digits = phoneField.value.replace(/\D/g, '');
-            if (digits.length < 6) {
-              setStatus(
-                currentLang === 'MM'
-                  ? 'ကျေးဇူးပြု၍ မှန်ကန်သော ဖုန်းနံပါတ် ထည့်သွင်းပါ။'
-                  : 'Please enter a valid phone number.',
-                'error'
-              );
-              phoneField.focus();
-              return;
-            }
+          } else if (phoneNumber.length < 6) {
+            setStatus(
+              currentLang === 'MM'
+                ? 'ကျေးဇူးပြု၍ မှန်ကန်သော ဖုန်းနံပါတ် ထည့်သွင်းပါ။'
+                : 'Please enter a valid phone number.',
+              'error'
+            );
+            phoneField.focus();
+            return;
           }
 
           if (pwd.length < 6) {
@@ -681,33 +679,63 @@
           signInBtnArrow.classList.add('hidden');
           signInBtnSpinner.classList.remove('hidden');
 
-          window.setTimeout(function () {
+          try {
+            const res = await fetch('/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: authTab,
+                email: authTab === 'email' ? email : '',
+                phoneCode,
+                phoneNumber: authTab === 'phone' ? phoneNumber : '',
+                password: pwd,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok || data.ok === false || !data.user) {
+              setStatus(
+                data.error ||
+                  (currentLang === 'MM'
+                    ? 'ဤအကောင့် မရှိပါ သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။'
+                    : 'Account not found or invalid credentials.'),
+                'error'
+              );
+              return;
+            }
+
+            localStorage.setItem('mexc_current_user', JSON.stringify(data.user));
+            if (rememberPasswordCheckbox.checked) {
+              localStorage.setItem(
+                'mexc_remember_login',
+                JSON.stringify({ type: authTab, email, phoneCode, phoneNumber })
+              );
+            } else {
+              localStorage.removeItem('mexc_remember_login');
+            }
+
+            setStatus(
+              currentLang === 'MM' ? 'ဝင်ရောက်မှု အောင်မြင်ပါသည်။' : 'Signed in. Redirecting...',
+              'success'
+            );
+            window.location.assign('/home');
+          } catch (err) {
+            setStatus(
+              currentLang === 'MM'
+                ? 'ဆာဗာသို့ ချိတ်ဆက်၍ မရပါ။'
+                : 'Unable to reach server. Please try again.',
+              'error'
+            );
+          } finally {
             signInSubmitBtn.disabled = false;
             signInBtnLabel.textContent = translations[currentLang].signInBtn;
             signInBtnArrow.classList.remove('hidden');
             signInBtnSpinner.classList.add('hidden');
-
-            const targetIdentity =
-              authTab === 'email'
-                ? emailField.value.trim()
-                : countryCodeSelect.value + ' ' + phoneField.value.trim();
-
-            setStatus(
-              currentLang === 'MM'
-                ? `${targetIdentity} အတွက် လုံခြုံရေး အတည်ပြုချက် (2FA) ပေးပို့ပြီးပါပြီ။`
-                : `2FA verification prompt sent for ${targetIdentity}. Session encrypted via MPC Guard.`,
-              'success'
-            );
-          }, 900);
+          }
         });
 
         signUpTriggerBtn.addEventListener('click', function () {
-          setStatus(
-            currentLang === 'MM'
-              ? 'အကောင့်သစ် ဖွင့်ခြင်း လုပ်ငန်းစဉ်ကို ပြင်ဆင်နေပါသည်။'
-              : 'New MPC non-custodial wallet onboarding initialized.',
-            'info'
-          );
+          window.location.assign('/register');
         });
 
         // Modal Helpers
