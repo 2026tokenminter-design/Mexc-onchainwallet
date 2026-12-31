@@ -1178,5 +1178,48 @@
       }
     })();
   </script>
+
+  <script>
+    (function () {
+      const i18n = {
+        EN: { title: 'Create Account', sub: 'Register to start managing multi-chain assets', submit: 'Sign Up' },
+        MM: { title: 'အကောင့်ဖွင့်ရန်', sub: 'Multi-chain ပိုင်ဆိုင်မှုများ စီမံရန် စာရင်းသွင်းပါ', submit: 'စာရင်းသွင်းမည်' },
+        ZH: { title: '创建账户', sub: '注册以开始管理多链资产', submit: '注册' },
+        JA: { title: 'アカウント作成', sub: 'マルチチェーン資産の管理を開始', submit: '登録する' },
+        KO: { title: '계정 만들기', sub: '멀티체인 자산 관리를 시작하세요', submit: '가입하기' },
+        TH: { title: 'สร้างบัญชี', sub: 'ลงทะเบียนเพื่อเริ่มจัดการสินทรัพย์หลายเชน', submit: 'สมัครสมาชิก' },
+        ES: { title: 'Crear cuenta', sub: 'Regístrate para gestionar activos multicadena', submit: 'Registrarse' },
+        FR: { title: 'Créer un compte', sub: 'Inscrivez-vous pour gérer vos actifs multi-chaînes', submit: 'S’inscrire' },
+        DE: { title: 'Konto erstellen', sub: 'Registrieren, um Multi-Chain-Assets zu verwalten', submit: 'Registrieren' }
+      };
+      const btn = document.getElementById('regLangToggleBtn');
+      const menu = document.getElementById('langMenu');
+      const codeEl = document.getElementById('regLangCode');
+      if (!btn || !menu) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.classList.toggle('hidden');
+      });
+      menu.querySelectorAll('.lang-option').forEach((el) => {
+        el.addEventListener('click', () => {
+          const lang = el.getAttribute('data-lang') || 'EN';
+          const t = i18n[lang] || i18n.EN;
+          if (codeEl) codeEl.textContent = lang;
+          const h2 = document.querySelector('h2');
+          const sub = h2 && h2.nextElementSibling;
+          const submit = document.getElementById('btn-submit');
+          if (h2) h2.textContent = t.title;
+          if (sub) sub.textContent = t.sub;
+          if (submit) submit.textContent = t.submit;
+          menu.classList.add('hidden');
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!menu.classList.contains('hidden') && !e.target.closest('#langPickerWrap')) {
+          menu.classList.add('hidden');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
