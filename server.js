@@ -30,40 +30,32 @@ const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'users.json');
 const PRIMARY_HOST = (process.env.PRIMARY_HOST || 'mexc-onchainwallet.com').toLowerCase();
 const ENFORCE_DOMAIN = process.env.ENFORCE_DOMAIN === 'true';
-const STRICT_RESEND_TEMPLATES = process.env.RESEND_STRICT_TEMPLATES === 'true';
 
 const config = {
-  textbeeApiKey: String(process.env.TEXTBEE_API_KEY || '').trim(),
-  coingeckoApiKey: String(process.env.COINGECKO_API_KEY || '').trim(),
-  alphaVantageKey: String(process.env.ALPHA_VANTAGE_KEY || '').trim(),
-  resendApiKey: String(process.env.RESEND_API_KEY || '').trim(),
-  resendFromEmail:
-    String(process.env.RESEND_FROM_EMAIL || '').trim() ||
-    'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
-  resendOtpTemplate: String(process.env.RESEND_TEMPLATE_OTP || '').trim(),
-  resendSupportFromEmail:
-    String(process.env.RESEND_SUPPORT_FROM || process.env.RESEND_SUPPORT_EMAIL || '').trim() ||
-    'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
+  textbeeApiKey: process.env.TEXTBEE_API_KEY || '',
+  coingeckoApiKey: process.env.COINGECKO_API_KEY || '',
+  alphaVantageKey: process.env.ALPHA_VANTAGE_KEY || '',
+  resendApiKey: process.env.RESEND_API_KEY || '',
+  resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
+  resendOtpTemplate: (process.env.RESEND_TEMPLATE_OTP || '').trim(),
+  resendSupportFromEmail: process.env.RESEND_SUPPORT_FROM || 'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
   resendTemplates: {
-    welcomeVerify: String(process.env.RESEND_TEMPLATE_WELCOME_VERIFY || '').trim(),
-    kycPending: String(process.env.RESEND_TEMPLATE_KYC_PENDING || '').trim(),
-    kycApproved: String(process.env.RESEND_TEMPLATE_KYC_APPROVED || '').trim(),
-    kycRejected: String(process.env.RESEND_TEMPLATE_KYC_REJECTED || '').trim(),
-    supportAlert: String(process.env.RESEND_TEMPLATE_SUPPORT_ALERT || '').trim()
-  },
-  adminPanelToken: String(process.env.ADMIN_PANEL_TOKEN || process.env.ADMIN_API_KEY || '').trim(),
-  alchemyApiKey: String(process.env.ALCHEMY_API_KEY || '').trim(),
-  trongridApiKey: String(process.env.TRONGRID_API_KEY || '').trim(),
-  walletEncryptionKey: String(process.env.WALLET_ENCRYPTION_KEY || '').trim()
+    welcomeVerify: process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify',
+    kycPending: process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending',
+    kycApproved: process.env.RESEND_TEMPLATE_KYC_APPROVED || 'kyc-approved',
+    kycRejected: process.env.RESEND_TEMPLATE_KYC_REJECTED || 'kyc-rejected'
+  },  adminPanelToken: process.env.ADMIN_PANEL_TOKEN || process.env.ADMIN_API_KEY || '',
+  alchemyApiKey: process.env.ALCHEMY_API_KEY || '',
+  trongridApiKey: process.env.TRONGRID_API_KEY || '',
+  walletEncryptionKey: process.env.WALLET_ENCRYPTION_KEY || ''
 };
 
-const OTP_TTL_MS = 30 * 60 * 1000;
+const OTP_TTL_MS = (30 * 60 * 1000);
 const USDC_ERC20_CONTRACT = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 const USDT_ERC20_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
 
 app.set('trust proxy', 1);
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
 function parseCookies(req) {
   const header = req.headers?.cookie || '';
@@ -350,6 +342,7 @@ function resolveOrCreateUserWallet(db, { accountId, email, phone } = {}) {
       email: cleanEmail || null,
       phone: cleanPhone || null,
       verified: false,
+
       kycStatus: 'unverified',
       vipLevel: 0,
       holdings: {},
@@ -814,129 +807,100 @@ app.use((req, res, next) => {
   next();
 });
 
-function sanitizeResendVariables(variables = {}) {
-  const reservedKeys = new Set(['EMAIL', 'FIRST_NAME', 'LAST_NAME', 'UNSUBSCRIBE_URL', 'RESEND_UNSUBSCRIBE_URL']);
-  const cleaned = {};
-  for (const [key, val] of Object.entries(variables || {})) {
-    const cleanKey = String(key || '').trim();
-    if (!cleanKey || reservedKeys.has(cleanKey.toUpperCase())) continue;
-    if (val !== undefined && val !== null) {
-      cleaned[cleanKey] = val;
-    }
-  }
-  return cleaned;
-}
-
-async function postResendEmail(payload) {
-  const response = await fetchWithTimeout(
-    'https://api.resend.com/emails',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.resendApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    },
-    10000
-  );
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const detail = data?.message || data?.error || `Resend email failed (${response.status})`;
-    const err = new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
-    err.statusCode = response.status;
-    err.resendDetail = data;
-    throw err;
-  }
-
-  return data;
-}
-
-async function sendResendTemplateEmail({
-  toEmail,
-  templateKey,
-  templateId,
-  fromEmail,
-  subject,
-  variables = {},
-  fallbackHtml,
-  fallbackText
-}) {
+async function sendResendTemplateEmail({ toEmail, templateKey, templateId, fromEmail, subject, variables = {}, fallbackHtml, fallbackText }) {
   const recipient = normalizeEmail(toEmail);
-  const resolvedTemplateId = String(
-    templateId || (templateKey ? config.resendTemplates?.[templateKey] : '') || ''
-  ).trim();
+  const resolvedTemplateId = String(templateId || (templateKey ? config.resendTemplates?.[templateKey] : '') || '').trim();
   const sender = String(fromEmail || config.resendFromEmail || '').trim();
 
-  if (!config.resendApiKey) {
-    throw new Error('RESEND_API_KEY is missing in .env');
-  }
-  if (!recipient) {
-    throw new Error('Recipient email is missing');
-  }
-  if (!sender) {
-    throw new Error('RESEND_FROM_EMAIL is missing');
+  if (!config.resendApiKey || !recipient) {
+    return { ok: false, skipped: true, reason: 'missing_resend_api_key_or_email' };
   }
 
-  const htmlContent = fallbackHtml || '<p>MEXC-Onchain Notification</p>';
-  const textContent = fallbackText || 'MEXC-Onchain Notification';
-
-  if (resolvedTemplateId) {
-    try {
-      const templatePayload = {
+  const bodyPayload = resolvedTemplateId
+    ? {
         from: sender,
         to: [recipient],
         ...(subject ? { subject } : {}),
         template: {
           id: resolvedTemplateId,
-          variables: sanitizeResendVariables(variables)
+          variables
         }
-      };
-      const data = await postResendEmail(templatePayload);
-      return { ok: true, id: data?.id || null, templateId: resolvedTemplateId };
-    } catch (templateErr) {
-      if (STRICT_RESEND_TEMPLATES) {
-        throw templateErr;
       }
-      console.warn(
-        `[Resend Template Fallback] Template "${resolvedTemplateId}" failed (${templateErr.message}). Falling back to direct HTML send.`
-      );
-    }
+    : {
+        from: sender,
+        to: [recipient],
+        subject: subject || 'MEXC-Onchain Notification',
+        html: fallbackHtml || '<p>MEXC-Onchain Notification</p>',
+        ...(fallbackText ? { text: fallbackText } : {})
+      };
+
+  const response = await fetchWithTimeout(
+    'https://api.resend.com/emails',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + config.resendApiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(bodyPayload)
+    },
+    8000
+  );
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.message || ('Resend email failed (' + response.status + ')'));
   }
 
-  const fallbackPayload = {
-    from: sender,
-    to: [recipient],
-    subject: subject || 'MEXC-Onchain Notification',
-    html: htmlContent,
-    text: textContent
-  };
-  const data = await postResendEmail(fallbackPayload);
-  return { ok: true, id: data?.id || null, templateId: null };
+  return { ok: true, id: data?.id || null, templateId: resolvedTemplateId || null };
 }
-
 function buildUserTemplateVariables(user, extra = {}) {
   const email = String(user?.email || '').trim();
   const displayName =
     String(extra.userName || user?.kyc?.fullName || user?.name || '').trim() ||
     (email ? email.split('@')[0] : `User ${user?.accountId || ''}`);
   const acctStr = String(user?.accountId || user?.id || '');
-  const reasonStr = String(
-    extra.reason || user?.kyc?.rejectReason || 'Verification details did not match.'
-  );
+  const reasonStr = String(extra.reason || user?.kyc?.rejectReason || 'Verification details did not match.');
 
   return {
     user_name: displayName,
     USER_NAME: displayName,
     account_id: acctStr,
     ACCOUNT_ID: acctStr,
-    user_email: email,
-    USER_EMAIL: email,
+    email,
+    EMAIL: email,
     reject_reason: reasonStr,
     REJECT_REASON: reasonStr
   };
 }
+
+app.post('/api/auth/check-exists', (req, res) => {
+  try {
+    const type = req.body?.type === 'email' ? 'email' : 'phone';
+    const email = normalizeEmail(req.body?.email);
+    const phoneCode = String(req.body?.phoneCode || '+1').trim();
+    const phone = normalizePhone(req.body?.phoneNumber || req.body?.phone);
+
+    const db = readDb();
+    const exists =
+      type === 'email'
+        ? Boolean(email) && db.users.some((u) => normalizeEmail(u.email) === email)
+        : Boolean(phone) &&
+          db.users.some(
+            (u) =>
+              normalizePhone(u.phone) === phone ||
+              normalizePhone(`${u.phoneCode || ''}${u.phone || ''}`) ===
+                normalizePhone(`${phoneCode}${phone}`)
+          );
+
+    return res.json({ ok: true, exists });
+  } catch (err) {
+    console.error('[/api/auth/check-exists error]:', err.message);
+    return res
+      .status(500)
+      .json({ ok: false, exists: false, error: 'Unable to check account existence.' });
+  }
+});
 
 app.post('/api/auth/register', (req, res) => {
   try {
@@ -1049,6 +1013,7 @@ app.post('/api/auth/register', (req, res) => {
         passwordHash: hashPassword(password),
         referralCode,
         verified: false,
+
         kycStatus: 'unverified',
         vipLevel: 0,
         holdings: {},
@@ -1070,11 +1035,8 @@ app.post('/api/auth/register', (req, res) => {
       sendResendTemplateEmail({
         toEmail: newUser.email,
         templateKey: 'welcomeVerify',
-        fromEmail: config.resendSupportFromEmail,
-        subject: 'Welcome to MEXC-Onchain — Verify Your Account',
-        variables: buildUserTemplateVariables(newUser),
-        fallbackHtml: `<p>Welcome to <strong>MEXC-Onchain</strong>! Your Account ID is <strong>${newUser.accountId}</strong>.</p>`,
-        fallbackText: `Welcome to MEXC-Onchain! Your Account ID is ${newUser.accountId}.`
+        subject: 'Welcome to MEXC-Onchain — Verify Your Account', from: config.resendSupportFromEmail || 'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
+        variables: buildUserTemplateVariables(newUser)
       }).catch((err) => {
         console.error('[Resend welcome-verify Error]:', err.message);
       });
@@ -1547,13 +1509,10 @@ app.post('/api/admin/wallets/:accountId/kyc-decision', requireAdminAuth, async (
         emailResult = await sendResendTemplateEmail({
           toEmail: updated.email,
           templateKey: isApproved ? 'kycApproved' : 'kycRejected',
-          fromEmail: config.resendSupportFromEmail,
           subject: isApproved
             ? 'MEXC-Onchain — KYC Verification Approved'
             : 'MEXC-Onchain — KYC Verification Rejected',
-          variables: buildUserTemplateVariables(updated, { reason: rejectReason }),
-          fallbackHtml: `<p>Your KYC status for Account <strong>${updated.accountId}</strong> is now: <strong>${isApproved ? 'Approved' : 'Rejected'}</strong>.</p>`,
-          fallbackText: `Your KYC status for Account ${updated.accountId} is ${isApproved ? 'Approved' : 'Rejected'}.`
+          variables: buildUserTemplateVariables(updated, { reason: rejectReason })
         });
       } catch (mailErr) {
         console.error('[Resend KYC Decision Email Error]:', mailErr.message);
@@ -1648,26 +1607,20 @@ app.post(
         sendResendTemplateEmail({
           toEmail: updated.email,
           templateKey: 'kycPending',
-          fromEmail: config.resendSupportFromEmail,
           subject: 'MEXC-Onchain — KYC Verification Under Review',
-          variables: buildUserTemplateVariables(updated, { userName: verificationRecord.fullName }),
-          fallbackHtml: `<p>Your KYC submission for Account <strong>${updated.accountId}</strong> is under review.</p>`,
-          fallbackText: `Your KYC submission for Account ${updated.accountId} is under review.`
+          variables: buildUserTemplateVariables(updated, { userName: verificationRecord.fullName })
         }).catch((err) => console.error('[Resend kyc-pending Error]:', err.message));
       }
 
-      if (config.resendSupportFromEmail) {
+      if (config.resendSupportEmail) {
         sendResendTemplateEmail({
-          toEmail: config.resendSupportFromEmail,
+          toEmail: config.resendSupportEmail,
           templateKey: 'supportAlert',
-          fromEmail: config.resendFromEmail,
           subject: `New KYC Submission — Account ID ${updated.accountId}`,
           variables: buildUserTemplateVariables(updated, {
             userName: verificationRecord.fullName,
             reason: `New KYC (${verificationRecord.docType}) submitted by ${updated.email || updated.accountId}`
-          }),
-          fallbackHtml: `<p>New KYC (${verificationRecord.docType}) submitted by Account <strong>${updated.accountId}</strong> (${updated.email || 'no email'}).</p>`,
-          fallbackText: `New KYC submitted by Account ${updated.accountId}.`
+          })
         }).catch((err) => console.error('[Resend supportAlert KYC Error]:', err.message));
       }
 
@@ -1755,13 +1708,10 @@ app.post('/api/admin/kyc/decision', requireAdminAuth, async (req, res) => {
       sendResendTemplateEmail({
         toEmail: updated.email,
         templateKey: isApproved ? 'kycApproved' : 'kycRejected',
-        fromEmail: config.resendSupportFromEmail,
         subject: isApproved
           ? 'MEXC-Onchain — KYC Verification Approved'
           : 'MEXC-Onchain — KYC Verification Rejected',
-        variables: buildUserTemplateVariables(updated, { reason: rejectReason }),
-        fallbackHtml: `<p>Your KYC status for Account <strong>${updated.accountId}</strong> is now: <strong>${isApproved ? 'Approved' : 'Rejected'}</strong>.</p>`,
-        fallbackText: `Your KYC status for Account ${updated.accountId} is ${isApproved ? 'Approved' : 'Rejected'}.`
+        variables: buildUserTemplateVariables(updated, { reason: rejectReason })
       }).catch((err) => console.error('[Resend KYC Decision Error]:', err.message));
     }
 
@@ -1777,6 +1727,7 @@ app.post('/api/admin/kyc/decision', requireAdminAuth, async (req, res) => {
     return res.status(500).json({ ok: false, message: 'Failed to update KYC decision.' });
   }
 });
+
 
 function hashUserSecret(secret, saltHex = null) {
   const salt = saltHex || crypto.randomBytes(16).toString('hex');
@@ -2128,19 +2079,6 @@ app.post('/api/account/security/withdrawal-password', (req, res) => {
   }
 });
 
-app.get(['/markets', '/market'], (_req, res) => {
-  const candidates = [
-    path.join(PUBLIC_DIR, 'market.html'),
-    path.join(PUBLIC_DIR, 'market_2.html'),
-    path.join(PUBLIC_DIR, 'markets.html')
-  ];
-  const found = candidates.find((filePath) => fs.existsSync(filePath));
-  if (found) {
-    return res.sendFile(found);
-  }
-  return res.status(404).send('Market page not found');
-});
-
 app.get('/security', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'security.html'));
 });
@@ -2160,6 +2098,7 @@ app.get('/login', (_req, res) => {
   return res.status(404).send('Login page not found');
 });
 
+// Live market overview & chart endpoints wired to .env API keys
 const marketCache = new Map();
 
 function getCachedMarket(key) {
@@ -2181,8 +2120,8 @@ app.get('/api/market/overview', async (req, res) => {
     const cached = getCachedMarket('overview');
     if (cached) return res.json(cached);
 
-    const cgKey = config.coingeckoApiKey;
-    const avKey = config.alphaVantageKey;
+    const cgKey = String(process.env.COINGECKO_API_KEY || process.env.CG_API_KEY || (typeof config !== 'undefined' && config.coingeckoApiKey) || '').trim().replace(/^["']|["']$/g, '');
+    const avKey = String(process.env.ALPHA_VANTAGE_KEY || (typeof config !== 'undefined' && config.alphaVantageKey) || '').trim().replace(/^["']|["']$/g, '');
     const headers = { Accept: 'application/json' };
     if (cgKey) {
       if (cgKey.startsWith('CG-')) {
@@ -2251,7 +2190,7 @@ app.get('/api/market/chart', async (req, res) => {
     const cached = getCachedMarket(cacheKey);
     if (cached) return res.json(cached);
 
-    const cgKey = config.coingeckoApiKey;
+    const cgKey = process.env.COINGECKO_API_KEY || process.env.CG_API_KEY || config.coingeckoApiKey || '';
     const headers = { Accept: 'application/json' };
     if (cgKey) {
       headers['x-cg-demo-api-key'] = cgKey;
@@ -2291,10 +2230,14 @@ app.get('/api/health', (req, res) => {
       coingeckoConfigured: Boolean(config.coingeckoApiKey),
       alphaVantageConfigured: Boolean(config.alphaVantageKey),
       resendConfigured: Boolean(config.resendApiKey),
-      resendFromEmail: config.resendFromEmail,
-      resendSupportFromEmail: config.resendSupportFromEmail,
-      resendTemplates: config.resendTemplates,
-      adminPanelConfigured: Boolean(config.adminPanelToken),
+      resendFromEmail: process.env.RESEND_FROM_EMAIL || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>',
+  resendSupportFromEmail: process.env.RESEND_SUPPORT_FROM || 'MEXC-Onchain Support <support-team@mexc-onchainwallet.com>',
+  resendTemplates: {
+    welcomeVerify: process.env.RESEND_TEMPLATE_WELCOME_VERIFY || 'welcome-verify',
+    kycPending: process.env.RESEND_TEMPLATE_KYC_PENDING || 'kyc-pending',
+    kycApproved: process.env.RESEND_TEMPLATE_KYC_APPROVED || 'kyc-approved',
+    kycRejected: process.env.RESEND_TEMPLATE_KYC_REJECTED || 'kyc-rejected'
+  },      adminPanelConfigured: Boolean(config.adminPanelToken),
       alchemyConfigured: Boolean(config.alchemyApiKey),
       trongridConfigured: Boolean(config.trongridApiKey),
       walletEncryptionConfigured: Boolean(config.walletEncryptionKey)
@@ -2425,50 +2368,38 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
     .filter((s) => /^[A-Z0-9.:-]{1,20}$/.test(s));
 
   const symbols = requested.length > 0 ? requested.slice(0, 12) : defaultSymbols;
-  const cacheKey = `stocks_commodities:${symbols.join(',')}`;
-  const forceRefresh = String(req.query.refresh || '') === '1';
-
-  if (!forceRefresh) {
-    const cached = getCachedMarket(cacheKey);
-    if (cached) {
-      return res.json(cached);
-    }
-  }
 
   try {
-    const results = await Promise.all(
-      symbols.map(async (symbol) => {
-        const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(
-          symbol
-        )}&apikey=${encodeURIComponent(config.alphaVantageKey)}`;
+    const quotes = [];
 
-        const response = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 8000);
-        if (!response.ok) return null;
+    for (const symbol of symbols) {
+      const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(
+        symbol
+      )}&apikey=${encodeURIComponent(config.alphaVantageKey)}`;
 
-        const payload = await response.json();
-        const q = payload?.['Global Quote'];
-        const price = Number(q?.['05. price']);
+      const response = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 8000);
+      if (!response.ok) continue;
 
-        if (q && Number.isFinite(price) && price > 0) {
-          const cleanSym = String(q['01. symbol'] || symbol).toUpperCase();
-          const rawChangePct = String(q['10. change percent'] || '0').replace('%', '');
-          const changeNum = Number(rawChangePct) || 0;
-          return {
-            id: cleanSym.toLowerCase(),
-            symbol: cleanSym,
-            name: cleanSym,
-            price,
-            change24h: changeNum,
-            change: changeNum,
-            changePercent: q['10. change percent'] || null,
-            latestTradingDay: q['07. latest trading day'] || null
-          };
-        }
-        return null;
-      })
-    );
+      const payload = await response.json();
+      const q = payload?.['Global Quote'];
+      const price = Number(q?.['05. price']);
 
-    const quotes = results.filter(Boolean);
+      if (q && Number.isFinite(price) && price > 0) {
+        const cleanSym = String(q['01. symbol'] || symbol).toUpperCase();
+        const rawChangePct = String(q['10. change percent'] || '0').replace('%', '');
+        const changeNum = Number(rawChangePct) || 0;
+        quotes.push({
+          id: cleanSym.toLowerCase(),
+          symbol: cleanSym,
+          name: cleanSym,
+          price,
+          change24h: changeNum,
+          change: changeNum,
+          changePercent: q['10. change percent'] || null,
+          latestTradingDay: q['07. latest trading day'] || null
+        });
+      }
+    }
 
     if (quotes.length === 0) {
       return res.status(502).json({
@@ -2479,23 +2410,51 @@ app.get('/api/market/stocks-commodities', async (req, res) => {
     const stocks = quotes.filter((item) => !commoditySet.has(item.symbol));
     const commodities = quotes.filter((item) => commoditySet.has(item.symbol));
 
-    const responsePayload = {
+    res.json({
       data: quotes,
       stocks,
       commodities,
       updatedAt: new Date().toISOString()
-    };
-
-    setCachedMarket(cacheKey, responsePayload, 60000);
-    return res.json(responsePayload);
+    });
   } catch (err) {
     console.error('[/api/market/stocks-commodities error]:', err.message);
-    return res.status(502).json({
+    res.status(502).json({
       error: 'Unable to fetch stocks and commodities data',
       message: err.message
     });
   }
 });
+
+async function sendAutomaticEmail({
+  toEmail,
+  templateId,
+  templateKey,
+  fromEmail,
+  subject,
+  variables = {},
+  fallbackHtml,
+  fallbackText
+}) {
+  const recipient = normalizeEmail(toEmail);
+  const sender = String(
+    fromEmail || config.resendFromEmail || 'MEXC Onchain Wallet <otp@mexc-onchainwallet.com>'
+  ).trim();
+
+  if (!config.resendApiKey) {
+    throw new Error('[RESEND_NOT_CONFIGURED] RESEND_API_KEY is missing in .env.');
+  }
+
+  return sendResendTemplateEmail({
+    toEmail: recipient,
+    templateId,
+    templateKey,
+    fromEmail: sender,
+    subject,
+    variables,
+    fallbackHtml,
+    fallbackText
+  });
+}
 
 app.post('/api/otp/email/send', async (req, res) => {
   if (!config.resendApiKey) {
@@ -2521,7 +2480,7 @@ app.post('/api/otp/email/send', async (req, res) => {
     db.emailOtps[email] = { code: otpCode, expiresAt };
     writeDb(db);
 
-    const sent = await sendResendTemplateEmail({
+    const sent = await sendAutomaticEmail({
       toEmail: email,
       templateId: config.resendOtpTemplate,
       fromEmail: config.resendFromEmail,
@@ -2669,3 +2628,17 @@ app.get('/', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on 0.0.0.0:${PORT} for ${PRIMARY_HOST}`);
 });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
