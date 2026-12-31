@@ -90,7 +90,8 @@
 
       <!-- Right Controls: EN / MM Language Toggle + Help Modal Button -->
       <div class="flex items-center gap-2 sm:gap-2.5">
-        <button
+        <div class="relative" id="langPickerWrap">
+          <button
           type="button"
           id="langToggleBtn"
           aria-label="Toggle Language between EN and MM"
@@ -101,6 +102,18 @@
           </svg>
           <span id="langCodeText">EN</span>
         </button>
+          <div id="langMenu" class="hidden absolute right-0 mt-2 w-44 rounded-xl bg-[#0D121D] border border-white/10 shadow-2xl py-1.5 z-50 text-xs">
+            <button type="button" data-lang="EN" class="lang-option w-full px-3.5 py-2 text-left text-white hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>English</span><span class="text-slate-400">EN</span></button>
+            <button type="button" data-lang="MM" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Myanmar</span><span class="text-slate-400">MM</span></button>
+            <button type="button" data-lang="ZH" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>中文 (简体)</span><span class="text-slate-400">ZH</span></button>
+            <button type="button" data-lang="JA" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>日本語</span><span class="text-slate-400">JA</span></button>
+            <button type="button" data-lang="KO" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>한국어</span><span class="text-slate-400">KO</span></button>
+            <button type="button" data-lang="TH" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>ไทย</span><span class="text-slate-400">TH</span></button>
+            <button type="button" data-lang="ES" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Español</span><span class="text-slate-400">ES</span></button>
+            <button type="button" data-lang="FR" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Français</span><span class="text-slate-400">FR</span></button>
+            <button type="button" data-lang="DE" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Deutsch</span><span class="text-slate-400">DE</span></button>
+          </div>
+        </div>
 
         <button
           type="button"
@@ -213,14 +226,17 @@
                 aria-label="Country Calling Code"
                 class="w-full h-12 pl-3 pr-7 rounded-xl bg-[#080C14] border border-white/[0.08] text-sm text-white appearance-none focus:outline-none focus:border-[#0099FF] focus:ring-2 focus:ring-[#0066FF]/25 transition-all cursor-pointer"
               >
-                <option value="+95">🇲🇲 +95</option>
-                <option value="+1">🇺🇸 +1</option>
-                <option value="+44">🇬🇧 +44</option>
-                <option value="+65">🇸🇬 +65</option>
-                <option value="+66">🇹🇭 +66</option>
-                <option value="+81">🇯🇵 +81</option>
-                <option value="+82">🇰🇷 +82</option>
-                <option value="+971">🇦🇪 +971</option>
+                <option value="+1" selected>US +1</option>
+                <option value="+34">ES +34</option>
+                <option value="+33">FR +33</option>
+                <option value="+49">DE +49</option>
+                <option value="+95">MM +95</option>
+                <option value="+44">GB +44</option>
+                <option value="+65">SG +65</option>
+                <option value="+66">TH +66</option>
+                <option value="+81">JP +81</option>
+                <option value="+82">KR +82</option>
+                <option value="+971">AE +971</option>
               </select>
               <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-slate-400">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -490,6 +506,125 @@
             newUserPrompt: 'အကောင့်သစ်လား?',
             signUpText: 'ယခုပဲ စာရင်းသွင်းပါ',
           },
+          ZH: {
+            welcomeHeading: '欢迎回来',
+            welcomeSubtitle: '安全访问您的多链资产与高级交易面板',
+            tabEmail: '邮箱',
+            tabPhone: '手机号',
+            emailLabel: '邮箱地址',
+            emailPlaceholder: '输入您的邮箱地址',
+            phoneLabel: '手机号码',
+            phonePlaceholder: '输入手机号码',
+            passwordLabel: '密码',
+            passwordPlaceholder: '输入登录密码',
+            rememberText: '记住密码',
+            forgotText: '忘记密码？',
+            signInBtn: '登录',
+            newUserPrompt: '新用户？',
+            signUpText: '立即注册',
+          },
+          JA: {
+            welcomeHeading: 'おかえりなさい',
+            welcomeSubtitle: 'マルチチェーン資産と高度な取引ダッシュボードへ安全にアクセス',
+            tabEmail: 'メール',
+            tabPhone: '電話番号',
+            emailLabel: 'メールアドレス',
+            emailPlaceholder: 'メールアドレスを入力',
+            phoneLabel: '電話番号',
+            phonePlaceholder: '電話番号を入力',
+            passwordLabel: 'パスワード',
+            passwordPlaceholder: 'ログインパスワードを入力',
+            rememberText: 'パスワードを保存',
+            forgotText: 'パスワードをお忘れですか？',
+            signInBtn: 'サインイン',
+            newUserPrompt: '初めてですか？',
+            signUpText: '今すぐ登録',
+          },
+          KO: {
+            welcomeHeading: '다시 오신 것을 환영합니다',
+            welcomeSubtitle: '멀티체인 자산 및 트레이딩 대시보드에 안전하게 접속하세요',
+            tabEmail: '이메일',
+            tabPhone: '전화번호',
+            emailLabel: '이메일 주소',
+            emailPlaceholder: '이메일 주소를 입력하세요',
+            phoneLabel: '전화번호',
+            phonePlaceholder: '전화번호를 입력하세요',
+            passwordLabel: '비밀번호',
+            passwordPlaceholder: '로그인 비밀번호를 입력하세요',
+            rememberText: '비밀번호 기억',
+            forgotText: '비밀번호를 잊으셨나요?',
+            signInBtn: '로그인',
+            newUserPrompt: '새 사용자이신가요?',
+            signUpText: '지금 가입하기',
+          },
+          TH: {
+            welcomeHeading: 'ยินดีต้อนรับกลับ',
+            welcomeSubtitle: 'เข้าถึงสินทรัพย์หลายเชนและแดชบอร์ดเทรดอย่างปลอดภัย',
+            tabEmail: 'อีเมล',
+            tabPhone: 'หมายเลขโทรศัพท์',
+            emailLabel: 'ที่อยู่อีเมล',
+            emailPlaceholder: 'กรอกที่อยู่อีเมลของคุณ',
+            phoneLabel: 'หมายเลขโทรศัพท์',
+            phonePlaceholder: 'กรอกหมายเลขโทรศัพท์',
+            passwordLabel: 'รหัสผ่าน',
+            passwordPlaceholder: 'กรอกรหัสผ่านเข้าสู่ระบบ',
+            rememberText: 'จดจำรหัสผ่าน',
+            forgotText: 'ลืมรหัสผ่าน?',
+            signInBtn: 'เข้าสู่ระบบ',
+            newUserPrompt: 'ผู้ใช้ใหม่?',
+            signUpText: 'สมัครเลย',
+          },
+          ES: {
+            welcomeHeading: 'Bienvenido de nuevo',
+            welcomeSubtitle: 'Accede de forma segura a tus activos multicadena y al panel de trading avanzado',
+            tabEmail: 'Correo',
+            tabPhone: 'Teléfono',
+            emailLabel: 'Correo electrónico',
+            emailPlaceholder: 'Introduce tu correo electrónico',
+            phoneLabel: 'Número de teléfono',
+            phonePlaceholder: 'Introduce tu número de teléfono',
+            passwordLabel: 'Contraseña',
+            passwordPlaceholder: 'Introduce la contraseña de acceso',
+            rememberText: 'Recordar contraseña',
+            forgotText: '¿Olvidaste tu contraseña?',
+            signInBtn: 'Iniciar sesión',
+            newUserPrompt: '¿Usuario nuevo?',
+            signUpText: 'Regístrate ahora',
+          },
+          FR: {
+            welcomeHeading: 'Bon retour',
+            welcomeSubtitle: 'Accédez en toute sécurité à vos actifs multi-chaînes et à votre tableau de bord',
+            tabEmail: 'E-mail',
+            tabPhone: 'Téléphone',
+            emailLabel: 'Adresse e-mail',
+            emailPlaceholder: 'Entrez votre adresse e-mail',
+            phoneLabel: 'Numéro de téléphone',
+            phonePlaceholder: 'Entrez votre numéro de téléphone',
+            passwordLabel: 'Mot de passe',
+            passwordPlaceholder: 'Entrez le mot de passe de connexion',
+            rememberText: 'Mémoriser le mot de passe',
+            forgotText: 'Mot de passe oublié ?',
+            signInBtn: 'Connexion',
+            newUserPrompt: 'Nouvel utilisateur ?',
+            signUpText: 'S’inscrire maintenant',
+          },
+          DE: {
+            welcomeHeading: 'Willkommen zurück',
+            welcomeSubtitle: 'Greifen Sie sicher auf Ihre Multi-Chain-Assets und das Trading-Dashboard zu',
+            tabEmail: 'E-Mail',
+            tabPhone: 'Telefonnummer',
+            emailLabel: 'E-Mail-Adresse',
+            emailPlaceholder: 'E-Mail-Adresse eingeben',
+            phoneLabel: 'Telefonnummer',
+            phonePlaceholder: 'Telefonnummer eingeben',
+            passwordLabel: 'Passwort',
+            passwordPlaceholder: 'Login-Passwort eingeben',
+            rememberText: 'Passwort speichern',
+            forgotText: 'Passwort vergessen?',
+            signInBtn: 'Anmelden',
+            newUserPrompt: 'Neu hier?',
+            signUpText: 'Jetzt registrieren',
+          },
         };
 
         let currentLang = 'EN';
@@ -578,9 +713,23 @@
           }
         }
 
-        langToggleBtn.addEventListener('click', function () {
-          currentLang = currentLang === 'EN' ? 'MM' : 'EN';
-          applyLanguage(currentLang);
+        const langMenu = document.getElementById('langMenu');
+        langToggleBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          langMenu.classList.toggle('hidden');
+        });
+        document.querySelectorAll('.lang-option').forEach(function (opt) {
+          opt.addEventListener('click', function () {
+            const chosen = opt.getAttribute('data-lang') || 'EN';
+            currentLang = chosen;
+            applyLanguage(currentLang);
+            langMenu.classList.add('hidden');
+          });
+        });
+        document.addEventListener('click', function (e) {
+          if (langMenu && !langMenu.classList.contains('hidden') && !e.target.closest('#langPickerWrap')) {
+            langMenu.classList.add('hidden');
+          }
         });
 
         function selectTab(mode) {
@@ -610,6 +759,9 @@
 
             phoneInputGroup.classList.remove('hidden');
             emailInputGroup.classList.add('hidden');
+            if (countryCodeSelect && !countryCodeSelect.dataset.userTouched) {
+              countryCodeSelect.value = '+1';
+            }
           }
         }
 
