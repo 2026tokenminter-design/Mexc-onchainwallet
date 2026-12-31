@@ -56,6 +56,23 @@
     .btn-cobalt-gradient:hover {
       background-image: linear-gradient(90deg, #005CE6 0%, #008AE6 100%);
     }
+  
+    #langMenu {
+      max-height: min(15rem, 55dvh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    }
+    #langMenu::-webkit-scrollbar {
+      width: 5px;
+    }
+    #langMenu::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+
   </style>
 </head>
 <body class="min-h-screen bg-[#06090F] text-slate-100 font-sans antialiased flex flex-col justify-between overflow-x-hidden relative selection:bg-blue-500/30 selection:text-blue-100">
@@ -102,16 +119,16 @@
           </svg>
           <span id="langCodeText">EN</span>
         </button>
-          <div id="langMenu" class="hidden absolute right-0 mt-2 w-44 rounded-xl bg-[#0D121D] border border-white/10 shadow-2xl py-1.5 z-50 text-xs">
-            <button type="button" data-lang="EN" class="lang-option w-full px-3.5 py-2 text-left text-white hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>English</span><span class="text-slate-400">EN</span></button>
-            <button type="button" data-lang="MM" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Myanmar</span><span class="text-slate-400">MM</span></button>
-            <button type="button" data-lang="ZH" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>中文 (简体)</span><span class="text-slate-400">ZH</span></button>
-            <button type="button" data-lang="JA" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>日本語</span><span class="text-slate-400">JA</span></button>
-            <button type="button" data-lang="KO" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>한국어</span><span class="text-slate-400">KO</span></button>
-            <button type="button" data-lang="TH" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>ไทย</span><span class="text-slate-400">TH</span></button>
-            <button type="button" data-lang="ES" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Español</span><span class="text-slate-400">ES</span></button>
-            <button type="button" data-lang="FR" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Français</span><span class="text-slate-400">FR</span></button>
-            <button type="button" data-lang="DE" class="lang-option w-full px-3.5 py-2 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Deutsch</span><span class="text-slate-400">DE</span></button>
+          <div id="langMenu" class="hidden absolute right-0 mt-2 w-52 max-h-64 overflow-y-auto overscroll-contain rounded-xl bg-[#0D121D] border border-white/10 shadow-2xl py-1.5 z-50 text-xs">
+            <button type="button" data-lang="EN" class="lang-option w-full px-3.5 py-2.5 text-left text-white hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>English</span><span class="text-slate-400">EN</span></button>
+            <button type="button" data-lang="MM" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Myanmar</span><span class="text-slate-400">MM</span></button>
+            <button type="button" data-lang="ZH" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>中文 (简体)</span><span class="text-slate-400">ZH</span></button>
+            <button type="button" data-lang="JA" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>日本語</span><span class="text-slate-400">JA</span></button>
+            <button type="button" data-lang="KO" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>한국어</span><span class="text-slate-400">KO</span></button>
+            <button type="button" data-lang="TH" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>ไทย</span><span class="text-slate-400">TH</span></button>
+            <button type="button" data-lang="ES" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Español</span><span class="text-slate-400">ES</span></button>
+            <button type="button" data-lang="FR" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Français</span><span class="text-slate-400">FR</span></button>
+            <button type="button" data-lang="DE" class="lang-option w-full px-3.5 py-2.5 text-left text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer"><span>Deutsch</span><span class="text-slate-400">DE</span></button>
           </div>
         </div>
 
