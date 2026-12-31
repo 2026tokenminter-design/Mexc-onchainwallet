@@ -72,6 +72,23 @@
     .toast-animate {
       animation: toastSlideIn 0.22s ease-out forwards;
     }
+  
+    #langMenu {
+      max-height: min(15rem, 55dvh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    }
+    #langMenu::-webkit-scrollbar {
+      width: 5px;
+    }
+    #langMenu::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+
   </style>
 </head>
 <body class="min-h-screen bg-[#06090F] text-slate-100 font-sans antialiased flex flex-col justify-between overflow-x-hidden relative selection:bg-blue-500/30 selection:text-blue-100">
